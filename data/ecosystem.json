@@ -2189,6 +2189,93 @@
         "requirements_zh": "安装到已核对的 vLLM/vLLM-Ascend 0.23 环境，并保持组件默认关闭。canonical workload、tokenizer、公开源码版本和正式原始数据已经公开。runtime-effective 证据尚未隔离到每个正式窗口，benchmark 客户端源码关联仍待补齐，不宣称性能因果归因。"
       },
       "evidence_level": "hardware_verified"
+    },
+    {
+      "id": "specbudget",
+      "name": "SpecBudget",
+      "name_en": "SpecBudget",
+      "name_zh": "SpecBudget",
+      "artifact_type": "runtime_component",
+      "system_role": "decoding_mechanism",
+      "integration_contracts": [
+        "vllm_hust.extension_manifest.v0.3-experimental",
+        "vllm.speculative-decode.verification-budget.v1"
+      ],
+      "integration_surfaces": [
+        "vllm.general_plugins",
+        "vllm.v1.worker.worker_base.load_general_plugins",
+        "AdaptiveVerificationManager.get_num_tokens"
+      ],
+      "execution_planes": [
+        "worker"
+      ],
+      "deployment_topology": "in_process",
+      "delivery_model": "python_distribution",
+      "ownership": "original_contributor_maintained",
+      "repository_relationship": "organization_native",
+      "repository_visibility": "private",
+      "maturity": "incubating",
+      "maintainers": [
+        "xiehanlong834-gif"
+      ],
+      "maintainer_profiles": [
+        {
+          "login": "xiehanlong834-gif",
+          "name": "谢汉龙"
+        }
+      ],
+      "advisors": [
+        {
+          "name_zh": "张书豪",
+          "name_en": "Shuhao Zhang",
+          "relationship": "internal"
+        }
+      ],
+      "canonical_repository": "https://github.com/vLLM-HUST/vllm-hust-specbudget",
+      "upstream_repository": null,
+      "summary_en": "Default-off worker-side plugin that adds a KV-pressure shadow price to the host adaptive-verification cost model. It never exceeds the upstream budget and is bit-identical to the host decision when VLLM_HUST_SPECBUDGET_WEIGHT=0.",
+      "summary_zh": "默认关闭的 worker 侧插件，在宿主自适应验证的成本模型里加一项 KV 压力影子价格；预算永不大于上游，且 VLLM_HUST_SPECBUDGET_WEIGHT=0 时与宿主决策逐位相同。",
+      "public_effect_en": "Real A/B on 2x910B2 with adaptive verification (8 x 2782-token concurrent prompts, each arm freshly restarted): 15 s -> 18 s total (+20%), acceptance 45.8% -> 14.1%, draft tokens +66%. The plugin buys KV headroom, not speed; performance_claims stays empty.",
+      "public_effect_zh": "2x910B2 上开启自适应验证的真实 A/B（8 路 x 2782-token 并发，两臂各自独立重起）：总耗时 15 s -> 18 s（+20%），接受率 45.8% -> 14.1%，draft token +66%。它买的是 KV 余量而非速度，performance_claims 保持为空。",
+      "public_effect_status": "not-beneficial-in-tested-cell",
+      "public_effect_url": "https://github.com/vLLM-HUST/vllm-hust-specbudget/blob/main/docs/npu-adapt-report-vllm031.md",
+      "functional_compatibility": {
+        "status": "passed",
+        "scope": "Qwen2.5-14B target + Qwen2.5-7B draft · Ascend 2x910B2 · enable_adaptive_verification=true"
+      },
+      "effectiveness_qualifications": [
+        {
+          "status": "not-beneficial-in-tested-cell",
+          "scope": "8 x 2782-token concurrent prompts at weight=1.0; KV-rich cells untested"
+        }
+      ],
+      "runtime_state_dimensions": [
+        "installed",
+        "configured",
+        "enabled",
+        "runtimeEffective"
+      ],
+      "compatibility": {
+        "status": "experimental",
+        "host": "vLLM-HUST",
+        "versions": [
+          "vllm-hust-specbudget 0.1.0 (PyPI)",
+          "host vllm-hust 0.31.1.post1.dev1+g186a081",
+          "ECPA manifest 0.3"
+        ],
+        "platforms": [
+          "Ascend NPU · 2x910B2 · adaptive verification enabled"
+        ],
+        "models": [
+          "Qwen2.5-14B target + Qwen2.5-7B draft — end-to-end serving verified"
+        ],
+        "python": [
+          ">=3.10"
+        ],
+        "requirements_en": "Host must enable adaptive verification, otherwise the manager is never created and the plugin cannot intervene. Weight defaults to 0 (bit-identical passthrough). Runtime effective requires nonzero decided/fallbacks counters from specbudget.status(); installed and enabled are intent states only.",
+        "requirements_zh": "宿主必须开启自适应验证，否则 manager 不会被创建，插件无从介入。weight 默认为 0（逐位透传）。runtime effective 要求 specbudget.status() 的 decided 非零且 fallbacks 为零；installed 与 enabled 只是意图状态。"
+      },
+      "evidence_level": "hardware_verified"
     }
 
   ]
