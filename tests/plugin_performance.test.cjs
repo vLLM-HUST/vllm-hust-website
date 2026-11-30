@@ -69,7 +69,8 @@ test('published paired runs expose both gains and regressions without precompute
     const superload = results.get('superload');
     assert.equal(superload.source, 'published-comparison');
     assert.equal(superload.gain.toFixed(2), '11.62');
-    assert.match(superload.review.evidence_url, /\/KimmoZAG\/SuperLoad\/tree\//);
+    assert.match(superload.review.evidence_url,
+      /\/vLLM-HUST\/vllm-hust-benchmark\/blob\/[0-9a-f]{40}\/reports\/superload-sharegpt-20261130\/README\.md$/);
   }
   const diagnostic = results.get('simllm-migration');
   assert.equal(diagnostic.gain, null);
