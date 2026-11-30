@@ -404,9 +404,9 @@ def main():
                         launch = card.locator(".plugin-launch-icon")
                         launch.click()
                         expect(launch).to_have_attribute("aria-expanded", "true")
-                        expect(card.locator(".plugin-launch-tooltip code")).to_contain_text(
-                            'VLLM_HUST_SUPERLOAD_ENABLE=1'
-                        )
+                        expect(
+                            card.locator(".plugin-launch-tooltip code")
+                        ).to_contain_text("VLLM_HUST_SUPERLOAD_ENABLE=1")
                         launch.press("Escape")
                         expect(launch).to_have_attribute("aria-expanded", "false")
                     for component_id in (
