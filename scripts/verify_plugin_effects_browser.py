@@ -396,6 +396,19 @@ def main():
                     components = {
                         c["id"]: c for c in payloads["ecosystem.json"]["components"]
                     }
+                    if "superload" in components:
+                        card = page.locator("#superload")
+                        expect(card).to_be_visible()
+                        names = card.locator(".plugin-maintainer strong")
+                        expect(names).to_have_text(["黄振业", "张睿诚"])
+                        launch = card.locator(".plugin-launch-icon")
+                        launch.click()
+                        expect(launch).to_have_attribute("aria-expanded", "true")
+                        expect(card.locator(".plugin-launch-tooltip code")).to_contain_text(
+                            'VLLM_HUST_SUPERLOAD_ENABLE=1'
+                        )
+                        launch.press("Escape")
+                        expect(launch).to_have_attribute("aria-expanded", "false")
                     for component_id in (
                         "traceloom",
                         "latchmoe",
