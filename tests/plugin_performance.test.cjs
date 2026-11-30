@@ -5,6 +5,7 @@ const M = require('../assets/plugin-performance.js');
 const data = JSON.parse(fs.readFileSync('data/plugin-performance.json'));
 const frontier = JSON.parse(fs.readFileSync('data/leaderboard_frontier.json'));
 const points = new Map(frontier.points.map(point => [point.id, point]));
+const hasSuperLoad = data.entries.some(entry => entry.id === 'superload');
 
 test('empty withdrawn comparison sets do not suppress unrelated public measurements', () => {
   const projected = structuredClone(data);
@@ -62,7 +63,15 @@ test('published paired runs expose both gains and regressions without precompute
     assert.ok(result.published_comparisons.every(row => row.baseline > 0));
     assert.ok(result.published_comparisons.every(row => row.candidate > 0));
   }
-  assert.equal([...results.values()].filter(result => Number.isFinite(result.gain)).length, 12);
+  assert.equal([...results.values()].filter(result => Number.isFinite(result.gain)).length,
+    hasSuperLoad ? 13 : 12);
+  if (hasSuperLoad) {
+    const superload = results.get('superload');
+    assert.equal(superload.source, 'published-comparison');
+    assert.equal(superload.gain.toFixed(2), '11.62');
+    assert.match(superload.review.evidence_url,
+      /\/vLLM-HUST\/vllm-hust-benchmark\/blob\/[0-9a-f]{40}\/reports\/superload-sharegpt-20261130\/README\.md$/);
+  }
   const diagnostic = results.get('simllm-migration');
   assert.equal(diagnostic.gain, null);
   assert.equal(diagnostic.diagnostic_only, true);
@@ -91,7 +100,8 @@ test('review metadata exposes normalized settings and identifies legacy summarie
 
 test('model-scoped summaries expose and rank only measurements from the selected model', () => {
   assert.deepEqual(M.models(data, frontier), [
-    'Qwen2.5-14B', 'Qwen2.5-7B-Instruct', 'Qwen2.5-Coder-14B', 'Qwen3-30B-A3B', 'Qwen3-30B-A3B-W8A8',
+    'Qwen2.5-14B', ...(hasSuperLoad ? ['Qwen2.5-3B-Instruct'] : []),
+    'Qwen2.5-7B-Instruct', 'Qwen2.5-Coder-14B', 'Qwen3-30B-A3B', 'Qwen3-30B-A3B-W8A8',
     'Qwen3.5-35B-A3B', 'Qwen3.5-35B-A3B W8A8'
   ]);
   const qwen25 = M.summarize(data, frontier, 'Qwen2.5-14B');
@@ -104,6 +114,11 @@ test('model-scoped summaries expose and rank only measurements from the selected
   assert.equal(qwen35.get('bidkv').gain.toFixed(2), '13.83');
   assert.equal(qwen35.get('kv-materialization-arrival-control').gain.toFixed(2), '7.13');
   assert.equal(qwen35.get('pegaflow-vllm-connectors').gain.toFixed(2), '6.34');
+  if (hasSuperLoad) {
+    assert.equal(qwen35.get('superload').gain, null);
+    const qwen25SuperLoad = M.summarize(data, frontier, 'Qwen2.5-3B-Instruct').get('superload');
+    assert.equal(qwen25SuperLoad.gain.toFixed(2), '11.62');
+  }
   const qwen25Kvmat = M.summarize(data, frontier, 'Qwen2.5-7B-Instruct')
     .get('kv-materialization-arrival-control');
   assert.equal(qwen25Kvmat.source, 'published-comparison');
@@ -320,7 +335,8 @@ test('catalog sorts every measured percentage from gain through regression', () 
   const real = M.summarize(data, frontier);
   const sorted = [...real.values()].sort((a, b) => M.compare(a, b, real));
   assert.deepEqual(sorted.map(row => row.id), [
-    'vspec', 'betterscale', 'muxpd', 'bidkv', 'pipeline-microbatch-migration',
+    'vspec', 'betterscale', 'muxpd', 'bidkv', ...(hasSuperLoad ? ['superload'] : []),
+    'pipeline-microbatch-migration',
     'kv-materialization-arrival-control', 'pegaflow-vllm-connectors', 'adm', 'dla', 'kv-tiering-migration',
     'kvcompress-ascend', 'latchmoe', 'simllm-migration'
   ]);
