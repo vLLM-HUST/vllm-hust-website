@@ -120,6 +120,40 @@ def verify_publications(page, product, language):
     return len(entries)
 
 
+def verify_engine_release(page, language):
+    """The featured build, report, MODs and downloads must agree."""
+    report = "./b0-b1.html?release=r11"
+    expect(page.locator("#engine-hero-benchmark")).to_have_attribute("href", report)
+    expect(page.locator("#product-details .section-heading")).to_contain_text(
+        "R12 仍在验证" if language == "zh" else "R12 is under evaluation",
+        use_inner_text=True,
+    )
+    for anchor in ("results", "composition", "release"):
+        section = page.locator(f"#{anchor}")
+        fold = page.locator(".engine-fold").filter(has=section)
+        summary = fold.locator(":scope > summary")
+        expect(summary).to_contain_text("R11", use_inner_text=True)
+        summary.focus()
+        page.keyboard.press("Enter")
+        expect(section).to_be_visible()
+        assert "r8" not in section.inner_text().lower()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.keyboard.press("Enter")
+        expect(section).not_to_be_visible()
+    for selector, url in {
+        "#engine-assessment": report + "#submission-v2",
+        "#engine-mod-link": "./plugins.html#r11-mods",
+        "#engine-hero-release": "https://pypi.org/project/vllm-hust-engine/2026.11.26.11/",
+        "#engine-profile-link": (
+            "https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/"
+            "full-answer-b1-20261126-r11"
+        ),
+    }.items():
+        expect(page.locator(selector)).to_have_attribute("href", url)
+    expect(page.locator("#engine-history #r8-current-results")).to_have_count(1)
+    expect(page.locator("#engine-history #r8-release")).to_have_count(1)
+
+
 def verify_engine_mod_creators(page, language):
     """The historical r8 MOD table retains its verified creators."""
     table = page.locator("#r8-mods .r8-mod-table")
@@ -364,7 +398,14 @@ def verify_product_deep_links(browser, args):
             expect(library).not_to_have_attribute("open", "")
             expect(page).to_have_url(url + "#publications")
             if slug == "engine":
-                for anchor in ("#r8-mods", "#release", "#r8-current-results"):
+                for anchor in (
+                    "#results",
+                    "#composition",
+                    "#release",
+                    "#r8-mods",
+                    "#r8-current-results",
+                    "#r8-release",
+                ):
                     page.goto(url + anchor)
                     expect(page.locator(anchor)).to_be_visible()
             assert not errors, (slug, width, errors)
@@ -1029,6 +1070,7 @@ def main():
                     if language == "zh":
                         page.locator("#langToggle").click()
                     verify_product_layout(page, "engine", width, theme, language)
+                    verify_engine_release(page, language)
                     verify_engine_mod_creators(page, language)
                     count = verify_publications(page, "engine", language)
                     expect(page.locator("#engine-install-title")).to_be_visible()
