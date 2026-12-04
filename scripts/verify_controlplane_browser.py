@@ -160,8 +160,12 @@ def verify(args):
                             page.keyboard.press("Enter")
                             assert detail.get_attribute("open") is not None
                         if identity == options[0]:
-                            budget_section = root.locator("[data-controller-budget-study]")
-                            pair_section = root.locator("[data-controller-distributed-pair]")
+                            budget_section = root.locator(
+                                "[data-controller-budget-study]"
+                            )
+                            pair_section = root.locator(
+                                "[data-controller-distributed-pair]"
+                            )
                             expect(budget_section).to_have_count(1 if budget else 0)
                             expect(pair_section).to_have_count(1 if distributed else 0)
                             if budget:
