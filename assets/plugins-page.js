@@ -5,7 +5,7 @@
   const search = document.querySelector("[data-plugin-search]");
   const modelSelect = document.querySelector("[data-plugin-model]");
   const more = document.querySelector("[data-plugin-more]");
-  const frozenR10Root = document.querySelector("[data-frozen-r10]");
+  const currentReleaseRoot = document.querySelector("[data-current-release]");
   const workloadNavigationRoot = document.querySelector("[data-workload-navigation]");
   const phaseFilters = document.querySelector("[data-phase-filters]");
   const phaseDescription = document.querySelector("[data-phase-description]");
@@ -17,7 +17,8 @@
   if (!catalog || !status || !filters || !search) return;
 
   let registry;
-  let frozenR10;
+  let currentRelease;
+  let currentComponents = new Map();
   let performanceResults = new Map();
   let performanceData;
   let frontierData;
@@ -30,20 +31,6 @@
   let workloadNavigation = { traits: {}, plugins: {} };
   let modTaxonomy = {};
   let selectedType = "extensions";
-  const r10CatalogIds = new Map([
-    ["Extension Manager", "vllm-hust-extension-manager"],
-    ["BetterScale", "betterscale"],
-    ["Microflow", "prefill-microflow"],
-    ["KV materialization", "kv-materialization-arrival-control"],
-    ["M01 correction", "hust-m01-correction"],
-    ["Packed host state", "hust-joint-packed"],
-    ["Sealed serving warmup", "sealed-serving-warmup"],
-    ["Guarded progress async", "guarded-progress-async"],
-    ["Capacity tuning", "capacity-tuning"],
-    ["Short prefill tail", "short-prefill-tail"],
-    ["state-page-copy", "state-page-copy"],
-  ]);
-
   const productIds = ['all', 'engine', 'control-plane', 'continuum'];
   const requestedProduct = new URLSearchParams(location.search).get('product');
   let selectedProduct = productIds.includes(requestedProduct) ? requestedProduct : 'all';
@@ -485,42 +472,53 @@
     document.querySelectorAll('.plugin-controls, .workload-navigation').forEach(node => { node.hidden = planned; });
     document.querySelectorAll('.workshop-scope-note').forEach(node => { node.hidden = !['all', 'engine'].includes(selectedProduct); });
     if (modelSelect) modelSelect.closest('label').hidden = ['continuum', 'control-plane'].includes(selectedProduct);
-    renderFrozenR10();
+    renderCurrentRelease();
   }
 
-  function renderFrozenR10() {
-    if (!frozenR10Root) return;
-    const ids = frozenR10?.mods?.map(name => r10CatalogIds.get(name));
-    const catalogById = new Map(registry?.components.map(item => [item.id, item]));
-    const version = frozenR10?.r10_revision?.pypi_version;
-    const releaseUrl = frozenR10?.release_url;
-    const resolved = ids?.length === r10CatalogIds.size && new Set(ids).size === ids.length
-      && ids.every(id => catalogById.has(id)) && version && releaseUrl;
-    frozenR10Root.hidden = !resolved || !["all", "engine"].includes(selectedProduct);
-    if (frozenR10Root.hidden) return;
+  function releaseCondition(condition) {
     const zh = language() === "zh";
-    const label = zh ? `${version} · ${ids.length} 个启用组件` : `${version} · ${ids.length} enabled components`;
-    const title = element("p", "", label);
+    if (condition === "intern-s2-only") return zh ? "仅 Intern-S2" : "Intern-S2 only";
+    if (condition === "qualified-owned-state") return zh ? "仅符合条件的自有状态" : "Qualified owned state only";
+    return condition ? (zh ? "按条件启用" : "Conditionally enabled") : "";
+  }
+
+  function renderCurrentRelease() {
+    if (!currentReleaseRoot) return;
+    currentReleaseRoot.hidden = !currentComponents.size || !["all", "engine"].includes(selectedProduct);
+    if (currentReleaseRoot.hidden) return;
+    const release = currentRelease.full_acceptance;
+    const id = currentRelease.id.toUpperCase();
+    const zh = language() === "zh";
+    const byId = new Map(registry.components.map(item => [item.id, item]));
+    const title = element("p", "", zh
+      ? `${id} · ${release.pypi_version} · ${release.scheduler_profile} · ${currentComponents.size} 个组件（含按条件启用）`
+      : `${id} · ${release.pypi_version} · ${release.scheduler_profile} · ${currentComponents.size} components (including conditional entries)`);
+    const full = release.models.find(model => model.scope === "full-acceptance").name;
+    const compatible = release.models.filter(model => model.scope === "compatibility-verified").map(model => model.name).join(" / ");
+    const allMet = ["4.1", "4.2", "4.3", "4.4"].every(goal => release.targets?.[goal]?.final?.met === true);
     const scope = element("p", "", zh
-      ? "正式评测覆盖整套组合。各组件卡片标明自己的证据范围。"
-      : "The formal benchmark covers the full composition. Each card states its own evidence scope.");
-    const components = element("nav", "mod-reference-links");
-    components.setAttribute("aria-label", zh ? "正式 R10 启用组件" : "Official R10 enabled components");
-    for (const id of ids) {
-      const component = catalogById.get(id);
-      const link = element("a", "", local(component, "name"));
-      link.href = `#${id}`;
-      link.dataset.r10Component = id;
-      components.append(link);
+      ? `${full} ${allMet ? "的 4.1–4.4 全部达标" : "的逐项验收见报告"}。`
+      : `${full} ${allMet ? "meets all 4.1–4.4 targets" : "has individual decisions in the acceptance report"}.`);
+    if (compatible) scope.append(zh
+      ? ` ${compatible} 已验证兼容入口。`
+      : ` Compatibility entry points were verified for ${compatible}.`);
+    const navigation = element("nav", "mod-reference-links");
+    navigation.setAttribute("aria-label", zh ? `${id} 启用组件` : `${id} enabled components`);
+    for (const item of currentComponents.values()) {
+      const label = [local(byId.get(item.id), "name"), releaseCondition(item.condition)].filter(Boolean).join(" · ");
+      const link = element("a", "", label);
+      link.href = `#${item.id}`;
+      link.dataset.releaseComponent = item.id;
+      navigation.append(link);
     }
     const sources = element("nav", "mod-reference-links");
-    sources.setAttribute("aria-label", zh ? "R10 发行与评测" : "R10 release and benchmark");
-    const release = element("a", "", zh ? "正式发行记录 ↗" : "Official release ↗");
-    release.href = releaseUrl;
-    const benchmark = element("a", "", zh ? "R10 整机对照 ↗" : "R10 system comparison ↗");
-    benchmark.href = "./b0-b1.html?release=r10";
-    sources.append(release, benchmark);
-    frozenR10Root.querySelector("[data-frozen-r10-content]").replaceChildren(title, scope, components, sources);
+    sources.setAttribute("aria-label", zh ? `${id} 发行与评测` : `${id} release and benchmark`);
+    const benchmark = element("a", "", zh ? `${id} 整机对照 ↗` : `${id} system comparison ↗`);
+    benchmark.href = `./b0-b1.html?release=${currentRelease.id}`;
+    const evidence = element("a", "", zh ? "完整验收报告 ↗" : "Full acceptance report ↗");
+    evidence.href = release.report_url;
+    sources.append(benchmark, evidence);
+    currentReleaseRoot.querySelector("[data-current-release-content]").replaceChildren(title, scope, navigation, sources);
   }
 
   function resetCatalogFilters() {
@@ -580,6 +578,24 @@
     preview: { en: "Preview", zh: "能力预览" }
   };
   const quickStarts = {
+    superload: {
+      title_en: "Install and start SuperLoad",
+      title_zh: "安装并启动 SuperLoad",
+      note_en: "Prepare the matching prefix store and kv-transfer.json from the guide. If VLLM_PLUGINS is set, append superload to the existing list.",
+      note_zh: "按指南准备匹配的前缀库和 kv-transfer.json。若已设置 VLLM_PLUGINS，在现有列表中追加 superload。",
+      guide: "https://github.com/vLLM-HUST/SuperLoad#安装与启动",
+      guide_en: "Configuration and rollback guide →",
+      guide_zh: "配置与回滚指南 →",
+      command: String.raw`python -m pip install --no-deps "git+https://github.com/vLLM-HUST/SuperLoad.git"
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+export VLLM_WORKER_MULTIPROC_METHOD=spawn
+export VLLM_HUST_SUPERLOAD_ENABLE=1
+vllm serve /path/to/Qwen2.5-3B-Instruct \
+  --tensor-parallel-size 1 --dtype bfloat16 --enforce-eager \
+  --block-size 128 --max-model-len 6144 --max-num-batched-tokens 6144 \
+  --disable-hybrid-kv-cache-manager --no-enable-prefix-caching \
+  --kv-transfer-config "$(cat kv-transfer.json)"`
+    },
     muxpd: {
       title_en: "Install and explicitly enable MuxPD",
       title_zh: "安装并显式启用 MuxPD",
@@ -1736,7 +1752,7 @@ vllm-hust-ext extension check ${extensionId}`
     return panel;
   }
 
-  function renderCard(item, projectItems = [item]) {
+  function renderCard(item, projectItems = [item], releaseItems = []) {
     const isUpstreamFork = item.repository_relationship === "upstream_sync_fork";
     const taxonomy = taxonomyProfile(item);
     const card = element(
@@ -1760,6 +1776,18 @@ vllm-hust-ext extension check ${extensionId}`
       badge(taxonomyLabel("kind", taxonomy.kind), `taxonomy-kind kind-${taxonomy.kind}`),
       badge(taxonomyLabel("lifecycle", taxonomy.lifecycle), `taxonomy-lifecycle lifecycle-${taxonomy.lifecycle}`)
     );
+    if (releaseItems.length) {
+      const zh = language() === "zh";
+      const releaseId = currentRelease.id.toUpperCase();
+      if (releaseItems.length === 1 && releaseItems[0].id === item.id) {
+        const condition = releaseCondition(releaseItems[0].condition);
+        badges.prepend(badge([condition ? releaseId : (zh ? `${releaseId} 启用` : `${releaseId} enabled`), condition]
+          .filter(Boolean).join(" · "), "release-component"));
+      } else {
+        badges.prepend(badge(zh ? `${releaseId} 启用 ${releaseItems.length} 项` : `${releaseItems.length} enabled in ${releaseId}`,
+          "release-component"));
+      }
+    }
     if (isUpstreamFork) badges.prepend(badge(copy().forkBadge, "upstream-fork"));
     top.append(badges);
 
@@ -2014,6 +2042,7 @@ vllm-hust-ext extension check ${extensionId}`
       return matchesComponent && matchesModel;
     }).map((project) => ({
       ...project,
+      releaseItems: project.items.map(item => currentComponents.get(item.id)).filter(Boolean),
       kind: selectedType === "extensions"
         ? taxonomyProfile(project.primary).kind
         : selectedType
@@ -2026,7 +2055,7 @@ vllm-hust-ext extension check ${extensionId}`
     let target = catalog;
     const appendGroup = (title, items, kind) => {
       if (!items.length) return;
-      items.sort((leftProject, rightProject) => {
+      if (kind !== "current-release") items.sort((leftProject, rightProject) => {
         const left = leftProject.primary;
         const right = rightProject.primary;
         if (isPerformanceCandidate(left) && isPerformanceCandidate(right)) {
@@ -2039,9 +2068,10 @@ vllm-hust-ext extension check ${extensionId}`
       });
       const section = element("section", `plugin-category plugin-category-${kind}`);
       section.append(element("h2", "plugin-category-title", title));
+      if (kind === "current-release") section.dataset.pinnedRelease = currentRelease.id;
       const grid = element("div", "plugin-grid workshop-grid");
       items.forEach((project) => {
-        const card = renderCard(project.primary, project.items);
+        const card = renderCard(project.primary, project.items, project.releaseItems);
         card.querySelector('.plugin-technical-details').open = expandedCards.has(card.id);
         grid.append(card);
       });
@@ -2074,8 +2104,17 @@ vllm-hust-ext extension check ${extensionId}`
         header.append(link);
       }
       section.append(header); target = section;
+      const pinned = matches.filter(project => project.releaseItems.length);
+      if (pinned.length) {
+        const rank = project => Math.min(...project.releaseItems.map(item => item.rank));
+        pinned.sort((left, right) => rank(left) - rank(right));
+        const id = currentRelease.id.toUpperCase();
+        appendGroup(language() === "zh" ? `${id} · 当前 Release 启用组件` : `${id} · Current release components`,
+          pinned, "current-release");
+      }
+      const remaining = matches.filter(project => !project.releaseItems.length);
       groups.forEach(([kind, title]) => {
-        appendGroup(title, visible.filter((project) => project.kind === kind && productView(project.primary) === product), kind);
+        appendGroup(title, remaining.filter(project => project.kind === kind), kind);
       });
       if (showPlan) section.append(continuumPlan());
       catalog.append(section);
@@ -2152,6 +2191,51 @@ vllm-hust-ext extension check ${extensionId}`
     return taxonomy;
   }
 
+  async function loadReleaseHistory(path) {
+    const options = {cache: "no-store"};
+    const [source, response] = await Promise.all([
+      fetch("./data/benchmark-source-manifest.json", options),
+      fetch(path, options)
+    ]);
+    if (!source.ok || !response.ok) throw new Error("Release publication unavailable");
+    const manifest = await source.json();
+    if (manifest.repository !== "vLLM-HUST/vllm-hust-benchmark" ||
+        manifest.status !== "published-source" || !/^[a-f0-9]{40}$/.test(manifest.commit)) {
+      throw new Error("Invalid release publication identity");
+    }
+    const rows = manifest.files.filter(item => item.website_path === path.replace(/^\.\//, ""));
+    const raw = await response.arrayBuffer();
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", raw)),
+      byte => byte.toString(16).padStart(2, "0")).join("");
+    if (rows.length !== 1 || rows[0].sha256 !== digest || rows[0].bytes !== raw.byteLength) {
+      throw new Error("Release catalog checksum mismatch");
+    }
+    const value = JSON.parse(new TextDecoder().decode(raw));
+    if (value.schema !== "vllm-hust-engine-release-history/v1" ||
+        !Array.isArray(value.entries) || !value.order?.includes(value.default_release)) {
+      throw new Error("Invalid release catalog");
+    }
+    return value;
+  }
+
+  function selectCurrentRelease(history) {
+    if (!history || !/^r[1-9][0-9]*$/.test(history.default_release)) return;
+    const candidates = history.entries.filter(entry => entry.id === history.default_release
+      && entry.publication_status === "stable" && entry.release?.endsWith("-" + entry.id));
+    if (candidates.length !== 1) return;
+    const [entry] = candidates;
+    const release = entry.full_acceptance;
+    const stack = release?.enabled_components;
+    if (!stack?.length || new Set(stack.map(item => item.id)).size !== stack.length ||
+        !release.models?.some(model => model.scope === "full-acceptance")) return;
+    const publicEngineIds = new Set(registry.components.filter(item => isWorkshopMod(item)
+      && productView(item) === "engine").map(item => item.id));
+    const components = stack.filter(item => publicEngineIds.has(item.id));
+    components.sort((left, right) => Number(Boolean(left.condition)) - Number(Boolean(right.condition)));
+    currentRelease = entry;
+    currentComponents = new Map(components.map((item, rank) => [item.id, {...item, rank}]));
+  }
+
   Promise.all([
     fetch(catalog.dataset.source, { cache: "no-cache" }).then((response) => {
       if (!response.ok) throw new Error(`ecosystem registry request failed: ${response.status}`);
@@ -2166,9 +2250,7 @@ vllm-hust-ext extension check ${extensionId}`
       return response.json();
     }),
     fetchModTaxonomy(catalog.dataset.taxonomy),
-    (frozenR10Root ? fetch(frozenR10Root.dataset.source, { cache: "no-cache" })
-      .then(response => response.ok ? response.json() : null)
-      .catch(() => null) : Promise.resolve(null)),
+    (currentReleaseRoot ? loadReleaseHistory(currentReleaseRoot.dataset.source).catch(() => null) : Promise.resolve(null)),
     Promise.all([
       fetch("./data/mod-test-evidence.json?v=mod-catalog-20261106", { cache: "no-cache" }).then(response => { if (!response.ok) throw new Error("MOD evidence unavailable"); return response.json(); }),
       fetch("./data/mod-result-bindings.json?v=mod-catalog-20261106", { cache: "no-cache" }).then(response => { if (!response.ok) throw new Error("MOD result bindings unavailable"); return response.json(); })
@@ -2198,8 +2280,8 @@ vllm-hust-ext extension check ${extensionId}`
         throw new Error("unsupported MOD result publication");
       }
       registry = payload;
-      frozenR10 = releaseHistory?.entries?.find(entry => entry.id === "r10");
       modTaxonomy = taxonomy.components;
+      selectCurrentRelease(releaseHistory);
       modEvidence = resultPublication.evidence;
       modResultBindings = resultPublication.bindings;
       indexModResults();
@@ -2291,6 +2373,10 @@ vllm-hust-ext extension check ${extensionId}`
     try {
       id = decodeURIComponent(location.hash.slice(1));
     } catch {
+      return;
+    }
+    if (currentReleaseRoot?.id === id && !currentReleaseRoot.hidden) {
+      currentReleaseRoot.scrollIntoView();
       return;
     }
     const project = catalogProjects().find(({ items }) => items.some(item => item.id === id));

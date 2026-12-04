@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="vLLM-HUST Engine for Ascend. Install with automatic environment preparation, run an OpenAI-compatible inference service and extend it with MODs." />
+  <meta name="description" content="vLLM-HUST Engine R11 for Ascend. Install the stable runtime, serve Qwen3.5, explore the active MODs and review the 35B acceptance report." />
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/engine.html" />
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
   <title>vLLM-HUST Engine | Install and serve</title>
@@ -40,35 +40,37 @@
 <p class="product-eyebrow" id="engine-kicker">Ascend serving stack</p><p class="product-status" id="engine-short-status">Install · Serve · Extend</p>
 <h1 id="engine-title">vLLM-HUST Engine</h1>
 <p class="product-owner" id="engine-owner">负责人：张书豪</p>
-<p class="product-lead" id="engine-lede">An Ascend inference engine with automatic installation, OpenAI-compatible serving and MOD extensions.</p>
+<p class="product-lead" id="engine-lede">R11 serves Qwen3.5 on Ascend through an OpenAI-compatible API. Install the stable runtime, choose a model profile and extend execution with MODs.</p>
 <div class="product-actions"><a class="product-button" href="https://github.com/DeepLinkNext/DeepLinkEngine/archive/refs/heads/main.zip" id="engine-hero-download">Download installer ↗</a>
 <a class="product-text-link publications-shortcut" href="#publications"><span class="lang-zh">相关论文</span><span class="lang-en">Publications</span> ↓</a>
-<a class="product-text-link" href="./b0-b1.html" id="engine-hero-benchmark">B0 / B1 results ↗</a>
+<a class="product-text-link" href="./b0-b1.html?release=r11" id="engine-hero-benchmark">B0 / R11 results ↗</a>
 
 
 
 </div>
 
-</div><aside aria-label="Stable B1 r10" class="product-diagram engine-profile">
-<div class="diagram-caption"><span class="lang-zh">默认稳定版配置</span><span class="lang-en">Default stable configuration</span></div><div class="engine-profile-top"><strong>B1 r10</strong><time datetime="2026-11-24">2026-11-24</time></div>
+</div><aside aria-label="Stable B1 r11" class="product-diagram engine-profile">
+<div class="diagram-caption"><span class="lang-zh">默认稳定版配置</span><span class="lang-en">Default stable configuration</span></div><div class="engine-profile-top"><strong>B1 r11</strong><time datetime="2026-11-26">2026-11-26</time></div>
 <div class="engine-layer"><span id="engine-model-label">Model</span><strong>Qwen3.5-35B-A3B · BF16</strong></div>
-<div class="engine-layer"><span id="engine-runtime-label">Combination</span><strong>3072-token mixed FULL capture · E36/R54 · MTP2</strong></div>
+<div class="engine-layer"><span id="engine-runtime-label">Combination</span><strong>steady-mixed-1536 · FULL capture · E36/R54 · MTP2</strong></div>
 <div class="engine-layer"><span id="engine-hardware-label">Hardware</span><strong>2 × Ascend 910B2 · TP2</strong></div>
-<p class="engine-mod-chips"><a href="./b0-b1.html?release=r10" id="engine-mod-badge-link" style="color:inherit">r10 configuration and measurements ↗</a></p>
+<p class="engine-mod-chips"><a href="./b0-b1.html?release=r11" id="engine-mod-badge-link" style="color:inherit">r11 configuration and measurements ↗</a></p>
+<p data-r11-model-scope><span class="lang-zh">Qwen3.5-35B-A3B 的 4.1–4.4 全部达标。Qwen3.5-9B 和 Intern-S2 已验证兼容入口。</span><span class="lang-en">Qwen3.5-35B-A3B meets all 4.1–4.4 targets. Compatibility entry points were verified for Qwen3.5-9B and Intern-S2.</span></p>
 </aside></section><section aria-label="Engine capabilities" class="product-capabilities"><article><h3><span class="lang-zh">安装与服务</span><span class="lang-en">Install &amp; serve</span></h3><p><span class="lang-zh">自动准备独立环境，安装引擎并启动推理服务。</span><span class="lang-en">Prepare a private environment, install the engine and serve inference.</span></p></article><article><h3><span class="lang-zh">优化执行</span><span class="lang-en">Optimized execution</span></h3><p><span class="lang-zh">组合执行图、调度与 KV 数据通路优化。</span><span class="lang-en">Combined graph, scheduling and KV data-path optimizations.</span></p></article><article><h3><span class="lang-zh">MOD 扩展</span><span class="lang-en">Extend with MODs</span></h3><p><span class="lang-zh">组合和验证新优化，保留各版本的配置与结果。</span><span class="lang-en">Build and validate optimizations while retaining each version’s configuration and results.</span></p></article></section><section class="product-workspace" id="workflow"><div class="section-heading"><p class="product-eyebrow"><span class="lang-zh">开始使用</span><span class="lang-en">GET STARTED</span></p><h2><span class="lang-zh">安装，运行，继续优化。</span><span class="lang-en">Install. Run. Build on it.</span></h2></div><div class="product-start-grid"><section aria-labelledby="engine-install-title" class="engine-section" id="install-runtime" style="scroll-margin-top:96px">
 <h2 id="engine-install-title">Install and serve</h2>
-<p id="engine-install-copy">The installer selects the latest stable release from PyPI. The current default is r10 with 3072-token mixed capture (2026.11.24.10). It prepares an isolated Python environment and verifies the engine files.</p>
+<p id="engine-install-copy">The installer selects the latest stable release from PyPI. The current default is R11 (2026.11.26.11) with steady-mixed-1536. It prepares an isolated Python environment and verifies the engine files.</p>
 <pre style="max-width:100%;overflow-x:auto;padding:16px;border:1px solid var(--engine-line);border-radius:8px"><code id="engine-install-command">git clone https://github.com/DeepLinkNext/DeepLinkEngine.git
 cd DeepLinkEngine
 python deeplink.py install --out /workspace/deeplink-install
 python deeplink.py serve --installation /workspace/deeplink-install \
   --model /models/Qwen3.5-35B-A3B --physical-devices "$DEEPLINK_PHYSICAL_DEVICES"</code></pre>
 <p class="engine-note" id="engine-install-scope">Prepare the Ascend driver, CANN and model weights first. Set DEEPLINK_PHYSICAL_DEVICES to the two assigned card IDs, separated by a comma. Installation records the selected version; serving reuses it.</p>
-<details><summary id="engine-install-details">Environment and direct r10 installation</summary>
+<details><summary id="engine-install-details">Environment and direct R11 installation</summary>
 <p id="engine-install-deps">Use Linux ARM64, CPython 3.12, CANN 9.1.0, two Ascend 910B2 cards, Torch 2.13.0+cpu, Torch-NPU 2.13.0rc1, Triton-Ascend 3.6.0 and Transformers 5.14.1. Prepare the vendor dependencies first for direct installation.</p>
-<p id="engine-install-sdk-note">The r10 manifest pins Engine 2026.11.24.10 and all three ARM64 runtime wheels. pip checks all four hashes. The command preserves the prepared vendor dependencies and starts no model. The automatic installer accepts --engine-version VERSION, including 2026.11.19.9.post1 for r9.</p>
-<p><a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r10-v1/r10-3072-pip-requirements.txt" id="engine-install-source">r10 hash-locked installation manifest ↗</a> · <a href="https://pypi.org/project/vllm-hust-engine/2026.11.24.10/">PyPI 2026.11.24.10</a></p>
-<pre style="max-width:100%;overflow-x:auto"><code>python -m pip install --no-cache-dir --force-reinstall --no-deps -r https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r10-v1/r10-3072-pip-requirements.txt
+<p id="engine-install-sdk-note">The R11 manifest pins Engine 2026.11.26.11 and all three ARM64 runtime wheels. pip checks all four hashes. The command preserves the prepared vendor dependencies and starts no model. The automatic installer accepts --engine-version VERSION, including 2026.11.19.9.post1 for r9.</p>
+<p><a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/r11-pip-requirements.txt" id="engine-install-source">R11 hash-locked installation manifest ↗</a> · <a href="https://pypi.org/project/vllm-hust-engine/2026.11.26.11/">PyPI 2026.11.26.11</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/arm64-clean-install.json"><span class="lang-zh">ARM64 安装验收</span><span class="lang-en">ARM64 installation verification</span> ↗</a>
+ · <a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261126-r11"><span class="lang-zh">正式发行及执行日志（需仓库权限）</span><span class="lang-en">Release and execution logs (repository access required)</span> ↗</a></p>
+<pre style="max-width:100%;overflow-x:auto"><code>python -m pip install --no-cache-dir --force-reinstall --no-deps -r https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/r11-pip-requirements.txt
 vllm-hust-engine verify</code></pre>
 </details>
 </section><section aria-labelledby="engine-try-title" class="engine-section" id="try-r8">
@@ -80,16 +82,50 @@ cp benchmark/run-all.example.json evaluation.json
 # Set model, physical_devices, cache and out in evaluation.json
 python run_all.py --config evaluation.json</code></pre>
 <p class="engine-note" id="engine-try-scope">The full run includes all five fixed profiles, the compute reference, 4K/16K/32K and four tenants. Cache cleanup and warmup run automatically; logs follow in the terminal. The repository guide also describes MMLU200 quick mode.</p>
-<p><a href="https://github.com/DeepLinkNext/DeepLinkEngine/blob/main/benchmark/README.md"><span class="lang-zh">完整测试、快速模式与中断接续指南 ↗</span><span class="lang-en">Full tests, quick mode and recovery guide ↗</span></a></p></section></div></section><section class="product-details" id="product-details"><div class="section-heading"><p class="product-eyebrow"><span class="lang-zh">深入了解</span><span class="lang-en">DETAILS</span></p><h2><span class="lang-zh">版本、实现与复现</span><span class="lang-en">Release, implementation &amp; reproduction</span></h2><p><span class="lang-zh">展开查看冻结配置、原件与历史。</span><span class="lang-en">Expand for the frozen stack, artifacts and history.</span></p></div><div class="engine-detail-grid"><details class="engine-fold"><summary><span class="lang-zh">实测图表与计算方式</span><span class="lang-en">Measurements &amp; methodology</span></summary><section aria-labelledby="engine-current-title" class="engine-section" id="r8-current-results" style="scroll-margin-top:96px">
-<span aria-hidden="true" id="results"></span><h2 id="engine-current-title">Historical B0 → r8 · 4K / 16K continuous load</h2>
+<p><a href="https://github.com/DeepLinkNext/DeepLinkEngine/blob/main/benchmark/README.md"><span class="lang-zh">完整测试、快速模式与中断接续指南 ↗</span><span class="lang-en">Full tests, quick mode and recovery guide ↗</span></a></p></section></div></section><section class="product-details" id="product-details"><div class="section-heading"><p class="product-eyebrow"><span class="lang-zh">深入了解</span><span class="lang-en">DETAILS</span></p><h2><span class="lang-zh">版本、实现与复现</span><span class="lang-en">Release, implementation &amp; reproduction</span></h2><p><span class="lang-zh">R11 是当前正式版。R12 仍在验证，默认安装继续使用 R11。</span><span class="lang-en">R11 is the stable release. R12 is under evaluation. The default installer still selects R11.</span></p></div><div class="engine-detail-grid">
+<details class="engine-fold">
+<summary><span class="lang-zh">R11 实测与验收范围</span><span class="lang-en">R11 measurements and acceptance scope</span></summary>
+<section class="engine-section" id="results" aria-labelledby="engine-results-title">
+<h2 id="engine-results-title"><span class="lang-zh">双卡 Qwen3.5-35B-A3B 的 B0 与 R11 对照</span><span class="lang-en">B0 and R11 on two cards with Qwen3.5-35B-A3B</span></h2>
+<p><span class="lang-zh">4.1–4.4 验收采用原始 B0 和同机双卡配对。报告列出有效算力、固定五项测试、长上下文和四租户结果，可展开查看计算方法与原件。</span><span class="lang-en">The 4.1–4.4 assessment pairs R11 with the original B0 on the same two devices. The report covers effective compute, five fixed workloads, long contexts and four tenants, with methods and source records.</span></p>
+<p><span class="lang-zh">Qwen3.5-9B 和 Intern-S2-Preview 单独验证了兼容入口。上述四项验收结论仅适用于 35B 配置。</span><span class="lang-en">Qwen3.5-9B and Intern-S2-Preview have separately verified compatibility profiles. The four acceptance results apply only to the 35B configuration.</span></p>
+<p><a id="engine-assessment" href="./b0-b1.html?release=r11#submission-v2"><span class="lang-zh">查看 R11 四项验收</span><span class="lang-en">R11 acceptance report</span> ↗</a> · <a href="./b0-b1.html?release=r11"><span class="lang-zh">五项测试与性能图表</span><span class="lang-en">Five workloads and performance charts</span> ↗</a> · <a href="./dataset-introductions.html"><span class="lang-zh">测试集与方法</span><span class="lang-en">Datasets and methods</span> ↗</a></p>
+</section></details>
+<details class="engine-fold">
+<summary id="engine-config-summary">R11 execution, MODs and model profiles</summary>
+<section class="engine-section" id="composition" aria-labelledby="engine-stack-title">
+<h2 id="engine-stack-title"><span class="lang-zh">R11 默认执行配置</span><span class="lang-en">Default R11 runtime</span> · steady-mixed-1536</h2>
+<p><span class="lang-zh">默认配置在两张 Ascend 910B2 上以 BF16、TP2 运行 Qwen3.5-35B-A3B。BetterScale 调度执行席位，Microflow 将预填充拆分到流水线，解码使用两步 MTP 和 FULL 图回放。</span><span class="lang-en">The default profile runs Qwen3.5-35B-A3B in BF16 with TP2 on two Ascend 910B2 cards. BetterScale schedules execution slots, Microflow pipelines prefill chunks, and decoding uses two-step MTP and FULL graph replay.</span></p>
+<p><span class="lang-zh">R11 固定 36 个执行席位和 54 个常驻席位。每卡为主机状态预留 4 GiB，为设备 KV 缓存预留 20 GiB。切换到 9B 或 Intern-S2-Preview 时，请选用对应的模型配置、运行时和权重。</span><span class="lang-en">R11 uses 36 execution slots and 54 resident slots. Each rank reserves 4 GiB for host state and 20 GiB for device KV. For 9B or Intern-S2-Preview, use the matching model profile, runtime and weights.</span></p>
+<p><a id="engine-mod-link" href="./plugins.html#r11-mods"><span class="lang-zh">启用的 MOD 与制作者</span><span class="lang-en">Active MODs and contributors</span> ↗</a> · <a id="engine-source-link" href="https://github.com/vLLM-HUST/vllm-hust-engine/blob/68725af63b5b3f3218c9f93a0825207e7a2c2f0e/engines/b1-r11-overlay.json"><span class="lang-zh">R11 冻结配置（需仓库权限）</span><span class="lang-en">Pinned R11 configuration (repository access required)</span> ↗</a></p>
+</section></details>
+<details class="engine-fold">
+<summary id="engine-download-summary">R11 downloads, verification and reproduction</summary>
+<section class="engine-section" id="release" aria-labelledby="engine-release-title">
+<p class="engine-kicker" id="engine-release-kicker">2026-11-26 · Stable release</p>
+<h2 id="engine-release-title">vllm-hust-engine · R11 · 2026.11.26.11</h2>
+<p><span class="lang-zh">复现 R11 时，请在安装命令中指定</span><span class="lang-en">To reproduce R11, add</span> <code>--engine-version 2026.11.26.11</code><span class="lang-zh">，或在已准备好的 Linux ARM64 环境中使用固定四个包哈希的安装清单。</span><span class="lang-en"> to the install command or use the manifest with all four package hashes in a prepared Linux ARM64 environment.</span></p>
+<div class="engine-actions">
+<a class="engine-button" href="https://pypi.org/project/vllm-hust-engine/2026.11.26.11/" id="engine-hero-release">R11 · PyPI ↗</a>
+<a class="engine-button" href="https://github.com/DeepLinkNext/DeepLinkEngine/archive/refs/heads/main.zip" id="engine-release-link">Download complete test kit ↗</a>
+</div>
+<p class="engine-note"><a href="#install-runtime"><span class="lang-zh">安装与服务命令</span><span class="lang-en">Install and serve</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/r11-pip-requirements.txt"><span class="lang-zh">R11 安装清单</span><span class="lang-en">R11 install manifest</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/arm64-clean-install.json"><span class="lang-zh">安装核验</span><span class="lang-en">Installation checks</span> ↗</a> · <a id="engine-profile-link" href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261126-r11"><span class="lang-zh">R11 发行文件与校验信息（需仓库权限）</span><span class="lang-en">R11 release and checksums (repository access required)</span> ↗</a></p>
+<p class="engine-note" id="engine-access">Quick mode runs MMLU200. Full mode runs all five fixed workloads.</p>
+</section></details>
+<details class="engine-fold" id="engine-history">
+<summary id="engine-archive-summary">Earlier releases and the R8 archive</summary>
+<p><a href="./b0-b1.html?release=r10">R10 ↗</a> · <a href="./b0-b1.html?release=r9">R9 ↗</a> · <a href="./b0-b1.html?release=r8">R8 ↗</a> · <a href="./engine-r8-development.html" id="engine-development-history">r6 → r8 development pairs ↗</a> · <a href="./b0-b1.html?release=r6" id="engine-r6-history">B0/r6 full report ↗</a> · <a href="./b0-b1.html?release=r7">r7 ↗</a> · <a href="./b0-b1.html?release=r5">r5 ↗</a> · <a href="./b0-b1.html?release=r4">r4 ↗</a> · <a href="./b0-b1.html?release=r3">r1–r3 ↗</a> · <a href="./report-history.html" id="engine-history-link">Reports by date ↗</a></p>
+<section aria-labelledby="engine-current-title" class="engine-section" id="r8-current-results" style="scroll-margin-top:96px">
+<h2 id="engine-current-title">Historical B0 → r8 · 4K / 16K continuous load</h2>
 <p id="engine-current-performance-copy">Throughput 3.06× / 2.68×; mean TTFT −52.8% / −48.4%, TPOT −68.5% / −65.4%. Zero failed requests.</p>
-<figure style="margin:20px 0"><a aria-label="Open full-size comparison chart" href="./data/r8-continuous-20261117/continuous-B0-r8-v1.svg"><img alt="B0 and r8 measured throughput, TTFT and TPOT at 4K and 16K" height="1440" src="./data/r8-continuous-20261117/continuous-B0-r8-v1.svg" style="display:block;width:100%;height:auto" width="2160"/></a><figcaption class="engine-note" id="engine-current-caption">C8 closed loop · 871 measured requests · one run per arm. The five-profile results are available on the B0/B1 comparison page.</figcaption></figure>
+<figure style="margin:20px 0"><a aria-label="Open full-size comparison chart" href="./data/r8-continuous-20261117/continuous-B0-r8-v1.svg"><img loading="lazy" alt="B0 and r8 measured throughput, TTFT and TPOT at 4K and 16K" height="1440" src="./data/r8-continuous-20261117/continuous-B0-r8-v1.svg" style="display:block;width:100%;height:auto" width="2160"/></a><figcaption class="engine-note" id="engine-current-caption">C8 closed loop · 871 measured requests · one run per arm. The five-profile results are available on the B0/B1 comparison page.</figcaption></figure>
 <details><summary id="engine-current-method">Method, original data and CPU replay</summary>
 <p id="engine-current-method-copy">Both arms use the same input recipe and 71 unscored warmups, TP2, concurrency8 and 256 output tokens. Each formal phase submits for300s, then drains; throughput includes the drain. TPOT=(end−first token)/(output tokens−1). Both ranks seal Torch Dynamo and Triton before measurement. These stress measurements are separate from dataset quality and compute-reference efficiency.</p>
 <p><a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261117-r8/r8-first-current-B0-B1-continuous-pair-raw-and-CPU-replay-v1.zip" id="engine-current-raw">Original streams and portable CPU replay ↗</a> · <a href="./data/r8-continuous-20261117/summary-v1.json" id="engine-current-stats">Statistics and tail latency ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261117-r8/r8-release-manifest-v3.json" id="engine-current-manifest">Historical r8 release manifest ↗</a></p>
 </details>
-</section></details><details class="engine-fold"><summary><span id="engine-config-summary">MODs, creators and resource budgets</span></summary> <section aria-labelledby="engine-stack-title" class="engine-section" id="composition">
-<h2 id="engine-stack-title">What is frozen in r8</h2>
+</section>
+<section aria-labelledby="engine-r8-stack-title" class="engine-section" id="r8-composition">
+<h2 id="engine-r8-stack-title">What is frozen in r8</h2>
 <p id="engine-mod-badge-copy">Each r8 badge marks inclusion in the frozen release; it is not an independent speedup claim.</p>
 <div class="r8-mod-credits" id="r8-mods">
 <table class="r8-mod-table">
@@ -112,25 +148,20 @@ python run_all.py --config evaluation.json</code></pre>
 <div class="engine-cards">
 <article><h3 id="engine-base-title">Inherited serving stack</h3><p id="engine-base-copy">CorrectedWorker, BetterScale, Microflow, KV materialization, MTP2 and FULL graphs. Request-scoped KV recomputation and packed host allocation remain enabled.</p></article>
 <article><h3 id="engine-mod-title">Three combined changes</h3><p id="engine-mod-copy">Guarded asynchronous H2D progress copy; E36/R54; priority for existing eligible 1–256-token prefill tails.</p></article>
-<article><h3 id="engine-worker-title">Fixed resource budget</h3><p id="engine-worker-copy">Host State 4 GiB/rank, device KV 20 GiB/rank, prefill budget 4096 tokens. The 10 runtime overlay files match the current C15 candidate byte for byte.</p></article>
+<article><h3 id="engine-worker-title">Fixed resource budget</h3><p id="engine-worker-copy">Host state uses 4 GiB per rank, device KV uses 20 GiB per rank, and the prefill budget is 4,096 tokens.</p></article>
 </div>
-</section></details><details class="engine-fold"><summary><span id="engine-download-summary">Historical r8 downloads and reproduction</span></summary> <section aria-labelledby="engine-release-title" class="engine-section engine-release" id="release">
-<div>
-<p class="engine-kicker" id="engine-release-kicker">2026-11-17 · Frozen release</p><h2 id="engine-release-title">Download B1 r8</h2><p id="engine-release-copy">One file restores the pinned tools and runtime sources, runs inference and scoring, generates plots, and follows live logs. Private GitHub credentials are read from .env or environment variables.</p>
-<div class="engine-actions">
-<a class="engine-button engine-button-primary" href="https://github.com/DeepLinkNext/DeepLinkEngine/archive/refs/heads/main.zip" id="engine-release-link">Download complete test kit ↗</a>
-<a class="engine-button" href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261117-r8" id="engine-profile-link">Release and checksums ↗</a>
-<a class="engine-button" href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261117-r8" id="engine-hero-release">r8 sources and artifacts ↗</a></div>
-<p class="engine-note" id="engine-access">Quick: MMLU200. Full: the five fixed profiles. Both use the original answer budgets and scoring.</p>
-<details><summary><span id="engine-details">Source, MODs and acceptance details</span></summary><ul>
-<li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/blob/bd5448c9f266cc0301c3d4cef2a10b9ab98f7205/engines/b1-r8.json" id="engine-source-link">Pinned combination</a></li>
-<li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/blob/bd5448c9f266cc0301c3d4cef2a10b9ab98f7205/mods/active-stack-r8.json" id="engine-mod-link">Complete MOD stack</a></li>
+</section>
+<section class="engine-section" id="r8-release">
+<h2><span class="lang-zh">R8 历史发行文件</span><span class="lang-en">Archived R8 release</span> · 2026-11-17</h2>
+<ul>
+<li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261117-r8"><span class="lang-zh">R8 发行文件与校验信息</span><span class="lang-en">R8 release and checksums</span> ↗</a></li>
+<li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/blob/bd5448c9f266cc0301c3d4cef2a10b9ab98f7205/engines/b1-r8.json" id="engine-r8-source-link">Pinned combination</a></li>
+<li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/blob/bd5448c9f266cc0301c3d4cef2a10b9ab98f7205/mods/active-stack-r8.json" id="engine-r8-mod-link">Complete MOD stack</a></li>
 <li><a href="./engine-r8-development.html" id="engine-evidence-link">Historical development evidence</a></li>
-<li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261117-r8/r8-release-manifest-v3.json" id="engine-metrics-link">Historical r8 release manifest</a></li>
-</ul></details>
-</div>
-</section></details><details class="engine-fold"><summary><span id="engine-archive-summary">Historical reports</span></summary><p><a href="./engine-r8-development.html" id="engine-development-history">r6 → r8 development pairs ↗</a> · <a href="./b0-b1.html?release=r6" id="engine-r6-history">B0/r6 full report ↗</a> · <a href="./b0-b1.html?release=r7">r7 ↗</a> · <a href="./b0-b1.html?release=r5">r5 ↗</a> · <a href="./b0-b1.html?release=r4">r4 ↗</a> · <a href="./b0-b1.html?release=r3">r1–r3 ↗</a> · <a href="./report-history.html" id="engine-history-link">Reports by date ↗</a> · <a href="./b0-b1.html?release=r9">r9 ↗</a>
-<a href="https://github.com/vLLM-HUST/vllm-hust-benchmark/tree/main/reports/b1-sr1-20261118" id="sr1-shortcut">SR experiment details ↗</a></p></details></div></section><section aria-labelledby="stack-title" class="product-stack" id="product-stack"><div class="section-heading"><p class="product-eyebrow">ONE INFERENCE ECOSYSTEM</p><h2 id="stack-title"><span><span class="lang-zh">执行、调度、工作环境，各司其职。</span><span class="lang-en">Execute. Coordinate. Continue.</span></span></h2><p><span><span class="lang-zh">三个产品均通过 MOD 扩展：执行优化、服务策略、上下文与沙箱。</span><span class="lang-en">MODs extend all three products: execution, service policies, context and sandboxes.</span></span></p></div><div class="stack-links"><a href="./engine.html"><span class="stack-number">01</span><strong data-i18n-common="navEngine">Engine</strong><span><span><span class="lang-zh">高效执行推理</span><span class="lang-en">Execute inference efficiently</span></span></span><span aria-hidden="true">↗</span></a><a href="./control-plane.html"><span class="stack-number">02</span><strong data-i18n-common="navControlPlane">Control Plane</strong><span><span><span class="lang-zh">组织推理服务</span><span class="lang-en">Coordinate inference services</span></span></span><span aria-hidden="true">↗</span></a><a href="./continuum.html"><span class="stack-number">03</span><strong data-i18n-common="navContinuum">Continuum</strong><span><span><span class="lang-zh">接续任务与工作环境</span><span class="lang-en">Continue tasks and their workspaces</span></span></span><span aria-hidden="true">↗</span></a></div></section><section aria-labelledby="publications-title" class="product-publications" data-publication-source="https://github.com/ShuhaoZhangTony/shuhaozhangtony.github.io/blob/1afc79099c190cfaf19cd2ca3ea56cdcb51f3914/contents/publications.md" id="publications"><header class="publications-heading"><div><p class="publications-kicker">RESEARCH</p><h2 id="publications-title"><span class="lang-zh">相关论文</span><span class="lang-en">Related publications</span> <span class="publication-count">30</span></h2><p><span class="lang-zh">推理、异构执行与并发状态处理的研究积累。</span><span class="lang-en">Research in inference, heterogeneous execution and concurrent state processing.</span></p></div><a class="publications-all" href="https://shuhaozhangtony.github.io/publications.html"><span class="lang-zh">完整发表列表</span><span class="lang-en">All publications</span> ↗</a></header><details class="publication-library"><summary><span class="lang-zh">浏览全部论文</span><span class="lang-en">Browse all publications</span> <span aria-hidden="true">↗</span></summary><div class="publication-library-body">
+<li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261117-r8/r8-release-manifest-v3.json" id="engine-metrics-link">Historical R8 release manifest</a></li>
+</ul>
+</section>
+<p><a href="https://github.com/vLLM-HUST/vllm-hust-benchmark/tree/main/reports/b1-sr1-20261118" id="sr1-shortcut">SR experiment details ↗</a></p></details></div></section><section aria-labelledby="stack-title" class="product-stack" id="product-stack"><div class="section-heading"><p class="product-eyebrow">ONE INFERENCE ECOSYSTEM</p><h2 id="stack-title"><span><span class="lang-zh">执行、调度、工作环境，各司其职。</span><span class="lang-en">Execute. Coordinate. Continue.</span></span></h2><p><span><span class="lang-zh">三个产品均通过 MOD 扩展：执行优化、服务策略、上下文与沙箱。</span><span class="lang-en">MODs extend all three products: execution, service policies, context and sandboxes.</span></span></p></div><div class="stack-links"><a href="./engine.html"><span class="stack-number">01</span><strong data-i18n-common="navEngine">Engine</strong><span><span><span class="lang-zh">高效执行推理</span><span class="lang-en">Execute inference efficiently</span></span></span><span aria-hidden="true">↗</span></a><a href="./control-plane.html"><span class="stack-number">02</span><strong data-i18n-common="navControlPlane">Control Plane</strong><span><span><span class="lang-zh">组织推理服务</span><span class="lang-en">Coordinate inference services</span></span></span><span aria-hidden="true">↗</span></a><a href="./continuum.html"><span class="stack-number">03</span><strong data-i18n-common="navContinuum">Continuum</strong><span><span><span class="lang-zh">接续任务与工作环境</span><span class="lang-en">Continue tasks and their workspaces</span></span></span><span aria-hidden="true">↗</span></a></div></section><section aria-labelledby="publications-title" class="product-publications" data-publication-source="https://github.com/ShuhaoZhangTony/shuhaozhangtony.github.io/blob/1afc79099c190cfaf19cd2ca3ea56cdcb51f3914/contents/publications.md" id="publications"><header class="publications-heading"><div><p class="publications-kicker">RESEARCH</p><h2 id="publications-title"><span class="lang-zh">相关论文</span><span class="lang-en">Related publications</span> <span class="publication-count">30</span></h2><p><span class="lang-zh">推理、异构执行与并发状态处理的研究积累。</span><span class="lang-en">Research in inference, heterogeneous execution and concurrent state processing.</span></p></div><a class="publications-all" href="https://shuhaozhangtony.github.io/publications.html"><span class="lang-zh">完整发表列表</span><span class="lang-en">All publications</span> ↗</a></header><details class="publication-library"><summary><span class="lang-zh">浏览全部论文</span><span class="lang-en">Browse all publications</span> <span aria-hidden="true">↗</span></summary><div class="publication-library-body">
 
 <nav aria-label="Publication topics" class="publication-navigation"><a href="#publications-inference"><span class="lang-zh">推理与计算机制</span><span class="lang-en">Inference and computation</span></a><a href="#publications-hardware"><span class="lang-zh">异构执行与硬件感知</span><span class="lang-en">Heterogeneous and hardware-aware execution</span></a><a href="#publications-execution"><span class="lang-zh">压缩与并发状态处理</span><span class="lang-en">Compression and concurrent state processing</span></a></nav>
 <section aria-labelledby="publications-inference" class="publication-group"><h3 id="publications-inference"><span class="lang-zh">推理与计算机制</span><span class="lang-en">Inference and computation</span></h3><ol class="publication-list">
@@ -305,34 +336,31 @@ python run_all.py --config evaluation.json</code></pre>
   "en": {
     "title": "vLLM-HUST Engine | Install and serve",
     "engine-install-title": "Install and serve",
-    "engine-install-copy": "The installer selects the latest stable release from PyPI. The current default is r10 with 3072-token mixed capture (2026.11.24.10). It prepares an isolated Python environment and verifies the engine files.",
+    "engine-install-copy": "The installer selects the latest stable release from PyPI. The current default is R11 (2026.11.26.11) with steady-mixed-1536. It prepares an isolated Python environment and verifies the engine files.",
     "engine-install-scope": "Prepare the Ascend driver, CANN and model weights first. Set DEEPLINK_PHYSICAL_DEVICES to the two assigned card IDs, separated by a comma. Installation records the selected version; serving reuses it.",
-    "engine-install-details": "Environment and direct r10 installation",
+    "engine-install-details": "Environment and direct R11 installation",
     "engine-install-deps": "Use Linux ARM64, CPython 3.12, CANN 9.1.0, two Ascend 910B2 cards, Torch 2.13.0+cpu, Torch-NPU 2.13.0rc1, Triton-Ascend 3.6.0 and Transformers 5.14.1. Prepare the vendor dependencies first for direct installation.",
-    "engine-install-sdk-note": "The r10 manifest pins Engine 2026.11.24.10 and all three ARM64 runtime wheels. pip checks all four hashes. The command preserves the prepared vendor dependencies and starts no model. The automatic installer accepts --engine-version VERSION, including 2026.11.19.9.post1 for r9.",
-    "engine-install-source": "r10 hash-locked installation manifest ↗",
+    "engine-install-sdk-note": "The R11 manifest pins Engine 2026.11.26.11 and all three ARM64 runtime wheels. pip checks all four hashes. The command preserves the prepared vendor dependencies and starts no model. The automatic installer accepts --engine-version VERSION, including 2026.11.19.9.post1 for r9.",
+    "engine-install-source": "R11 hash-locked installation manifest ↗",
     "sr1-shortcut": "SR experiment details ↗",
     "engine-kicker": "Ascend serving stack",
     "engine-owner": "Lead: Shuhao Zhang (张书豪)",
-    "engine-lede": "An Ascend inference engine with automatic installation, OpenAI-compatible serving and MOD extensions.",
-    "engine-hero-benchmark": "B0 / B1 results ↗",
-    "engine-hero-release": "r8 sources and artifacts ↗",
+    "engine-lede": "R11 serves Qwen3.5 on Ascend through an OpenAI-compatible API. Install the stable runtime, choose a model profile and extend execution with MODs.",
+    "engine-hero-benchmark": "B0 / R11 results ↗",
+    "engine-hero-release": "R11 · PyPI ↗",
     "engine-model-label": "Model",
     "engine-runtime-label": "Combination",
     "engine-hardware-label": "Hardware",
-    "engine-stack-title": "What is frozen in r8",
+    "engine-r8-stack-title": "What is frozen in r8",
     "engine-base-title": "Inherited serving stack",
     "engine-base-copy": "CorrectedWorker, BetterScale, Microflow, KV materialization, MTP2 and FULL graphs. Request-scoped KV recomputation and packed host allocation remain enabled.",
     "engine-mod-title": "Three combined changes",
     "engine-mod-copy": "Guarded asynchronous H2D progress copy; E36/R54; priority for existing eligible 1–256-token prefill tails.",
     "engine-worker-title": "Fixed resource budget",
-    "engine-worker-copy": "Host State 4 GiB/rank, device KV 20 GiB/rank, prefill budget 4096 tokens. The 10 runtime overlay files match the current C15 candidate byte for byte.",
-    "engine-release-kicker": "2026-11-17 · Frozen release",
-    "engine-release-title": "Download B1 r8",
-    "engine-release-copy": "One file restores the pinned tools and runtime sources, runs inference and scoring, generates plots, and follows live logs. Private GitHub credentials are read from .env or environment variables.",
+    "engine-worker-copy": "Host state uses 4 GiB per rank, device KV uses 20 GiB per rank, and the prefill budget is 4,096 tokens.",
+    "engine-release-kicker": "2026-11-26 · Stable release",
     "engine-release-link": "Download complete test kit ↗",
-    "engine-profile-link": "Release and checksums ↗",
-    "engine-access": "Quick: MMLU200. Full: the five fixed profiles. Both use the original answer budgets and scoring.",
+    "engine-access": "Quick mode runs MMLU200. Full mode runs all five fixed workloads.",
     "engine-status-title": "Measurements and tradeoffs",
     "engine-status-run": "Matched 4K / 16K comparison",
     "engine-status-run-value": "All four services and 2,477 formal requests completed. 4K throughput +11.48% to +12.11%; 16K +4.19% to +4.90%.",
@@ -342,11 +370,10 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-status-startup-value": "Reverse 4K mean/P95 TTFT +78/+225 ms; reverse MMLU mean TPOT +0.48 ms/token. Original C15 5%/2% internal screens remain in the evidence; project targets use the outlined B0 comparison.",
     "engine-first-context": "4K / 16K · r8 versus r6",
     "engine-chart-caption": "Both pair directions are retained, showing throughput and first-token latency tradeoffs.",
-    "engine-details": "Source, MODs and acceptance details",
-    "engine-source-link": "Pinned combination",
-    "engine-mod-link": "Complete MOD stack",
+    "engine-r8-source-link": "Pinned combination",
+    "engine-r8-mod-link": "Complete MOD stack",
     "engine-evidence-link": "Historical development evidence",
-    "engine-metrics-link": "Historical r8 release manifest",
+    "engine-metrics-link": "Historical R8 release manifest",
     "engine-history-title": "Default release and archives",
     "engine-r4-copy": "The 2026-10-30 r4 originals and all later candidate outcomes remain available.",
     "engine-current-link": "Default r6 manifest ↗",
@@ -375,14 +402,14 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-task-reverse-mean_tpot_ms": "Mean TPOT (ms)",
     "engine-hero-download": "Download installer ↗",
     "engine-short-status": "Install · Serve · Extend",
-    "engine-config-summary": "MODs, creators and resource budgets",
+    "engine-config-summary": "R11 execution, MODs and model profiles",
     "engine-context-summary": "4K / 16K comparisons",
-    "engine-download-summary": "Historical r8 downloads and reproduction",
-    "engine-archive-summary": "Historical reports",
+    "engine-download-summary": "R11 downloads, verification and reproduction",
+    "engine-archive-summary": "Earlier releases and the R8 archive",
     "engine-try-title": "Tests and reports",
     "engine-try-copy": "To run the test matrix, set the model, physical device IDs, cache and a new output directory in evaluation.json, then run the command below. See the guide for first runs and reuse of completed results.",
     "engine-try-scope": "The full run includes all five fixed profiles, the compute reference, 4K/16K/32K and four tenants. Cache cleanup and warmup run automatically; logs follow in the terminal. The repository guide also describes MMLU200 quick mode.",
-    "engine-mod-badge-link": "r10 configuration and measurements ↗",
+    "engine-mod-badge-link": "r11 configuration and measurements ↗",
     "engine-mod-badge-copy": "Each r8 badge marks inclusion in the frozen release; it is not an independent speedup claim.",
     "engine-current-title": "Historical B0 → r8 · 4K / 16K continuous load",
     "engine-current-caption": "C8 closed loop · 871 measured requests · one run per arm. The five-profile results are available on the B0/B1 comparison page.",
@@ -398,34 +425,31 @@ python run_all.py --config evaluation.json</code></pre>
   "zh": {
     "title": "vLLM-HUST Engine | 安装与服务",
     "engine-install-title": "安装与服务",
-    "engine-install-copy": "安装器从 PyPI 选择最新稳定版。当前默认是 r10 3072 token 混合图（2026.11.24.10），自动准备独立 Python 环境并校验引擎文件。",
+    "engine-install-copy": "安装器从 PyPI 选择最新稳定版。当前默认是 R11（2026.11.26.11），采用 steady-mixed-1536，自动准备独立 Python 环境并校验引擎文件。",
     "engine-install-scope": "先准备昇腾驱动、CANN 和模型权重，将 DEEPLINK_PHYSICAL_DEVICES 设置为实际分配的两个物理卡号，以逗号分隔。安装会记录所选版本，启动服务时沿用该版本。",
-    "engine-install-details": "运行环境与 r10 直接安装",
+    "engine-install-details": "运行环境与 R11 直接安装",
     "engine-install-deps": "准备 Linux ARM64、CPython 3.12、CANN 9.1.0、双 Ascend 910B2，以及 Torch 2.13.0+cpu、Torch-NPU 2.13.0rc1、Triton-Ascend 3.6.0 和 Transformers 5.14.1。直接安装前先准备供应商依赖。",
-    "engine-install-sdk-note": "r10 清单固定 Engine 2026.11.24.10 和三个 ARM64 运行时 wheel，pip 核验全部四包哈希。安装沿用预先准备的供应商依赖，不启动模型。自动安装器支持 --engine-version VERSION，r9 对应 2026.11.19.9.post1。",
-    "engine-install-source": "r10 哈希锁定安装清单 ↗",
+    "engine-install-sdk-note": "R11 清单固定 Engine 2026.11.26.11 和三个 ARM64 运行时 wheel，pip 核验全部四包哈希。安装沿用预先准备的供应商依赖，不启动模型。自动安装器支持 --engine-version VERSION，r9 对应 2026.11.19.9.post1。",
+    "engine-install-source": "R11 哈希锁定安装清单 ↗",
     "sr1-shortcut": "SR 系列实验详情 ↗",
     "engine-kicker": "Ascend 推理服务栈",
     "engine-owner": "负责人：张书豪",
-    "engine-lede": "面向昇腾的推理引擎，提供自动安装、OpenAI 兼容服务和 MOD 扩展。",
-    "engine-hero-benchmark": "B0 / B1 对比结果 ↗",
-    "engine-hero-release": "r8 源码与原件 ↗",
+    "engine-lede": "正式版 R11 在昇腾上提供兼容 OpenAI 的推理服务。安装后可按模型选择运行配置，并通过 MOD 扩展执行能力。",
+    "engine-hero-benchmark": "B0 / R11 实测 ↗",
+    "engine-hero-release": "R11 · PyPI ↗",
     "engine-model-label": "模型",
     "engine-runtime-label": "本版组合",
     "engine-hardware-label": "硬件",
-    "engine-stack-title": "r8 固定了哪些优化",
+    "engine-r8-stack-title": "r8 固定了哪些优化",
     "engine-base-title": "继承的服务栈",
     "engine-base-copy": "CorrectedWorker、BetterScale、Microflow、KV materialization、MTP2 与 FULL 图。保留逐请求 KV 重算和按对象、dtype 合并锁页分配。",
     "engine-mod-title": "本轮组合的三项变化",
     "engine-mod-copy": "受保护的 H2D 异步进度复制；E36/R54；优先处理符合原条件的 1–256 token prefill 尾段。",
     "engine-worker-title": "固定资源预算",
-    "engine-worker-copy": "主机 State 4 GiB/rank，设备 KV 20 GiB/rank，prefill 预算 4096 token。10 个运行时覆盖文件与当前 C15 实测候选逐字节一致。",
-    "engine-release-kicker": "2026-11-17 · 冻结版本",
-    "engine-release-title": "下载 B1 r8",
-    "engine-release-copy": "单文件入口恢复固定工具与运行时源码，完成推理、评分和出图，并实时跟随日志。私有 GitHub 凭据从 .env 或环境变量读取。",
+    "engine-worker-copy": "每卡主机状态预算为 4 GiB，设备 KV 预算为 20 GiB，预填充预算为 4,096 个词元。",
+    "engine-release-kicker": "2026-11-26 · 正式版",
     "engine-release-link": "下载完整测试套件 ↗",
-    "engine-profile-link": "Release 与校验信息 ↗",
-    "engine-access": "快速测试：MMLU200。全量测试：固定五项。均保留原完整回答预算与评分规则。",
+    "engine-access": "快速模式运行 MMLU200，完整模式运行固定五项测试。",
     "engine-status-title": "实测与性能取舍",
     "engine-status-run": "同轮 4K / 16K 对照",
     "engine-status-run-value": "四服务、2477个正式请求完成。4K吞吐提升11.48%–12.11%；16K提升4.19%–4.90%。",
@@ -435,11 +459,10 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-status-startup-value": "反向4K平均/P95 TTFT增加78/225毫秒；反向MMLU平均TPOT增加0.48毫秒/token。C15原5%/2%筛选结果保留在原件中，项目达标按大纲与B0配对判断。",
     "engine-first-context": "4K / 16K · r8 对比 r6",
     "engine-chart-caption": "两对结果完整保留，吞吐与首字时延的取舍分别展示。",
-    "engine-details": "源码、MOD 与验收详情",
-    "engine-source-link": "固定组合清单",
-    "engine-mod-link": "完整 MOD 组合",
+    "engine-r8-source-link": "固定组合清单",
+    "engine-r8-mod-link": "完整 MOD 组合",
     "engine-evidence-link": "历史开发证据",
-    "engine-metrics-link": "当前发布清单",
+    "engine-metrics-link": "R8 历史发行清单",
     "engine-history-title": "默认版本与历史归档",
     "engine-r4-copy": "2026-10-30 的 r4 冻结原件及后续候选结果均保留。",
     "engine-current-link": "默认 r6 清单 ↗",
@@ -468,14 +491,14 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-task-reverse-mean_tpot_ms": "平均TPOT（毫秒）",
     "engine-hero-download": "下载安装工具 ↗",
     "engine-short-status": "安装 · 服务 · 扩展",
-    "engine-config-summary": "MOD、制作者与资源配置",
+    "engine-config-summary": "R11 执行配置、MOD 与模型适配",
     "engine-context-summary": "4K / 16K 对照图",
-    "engine-download-summary": "历史 r8 下载与复现",
-    "engine-archive-summary": "历史报告",
+    "engine-download-summary": "R11 下载、校验与复现",
+    "engine-archive-summary": "历史版本与 R8 实测、MOD 和发行文件",
     "engine-try-title": "测试与报告",
     "engine-try-copy": "需要测试时，在 evaluation.json 中填写模型、两张物理卡、缓存和新的输出目录，再运行下方命令。首次运行与已有结果复用见测试指南。",
     "engine-try-scope": "完整测试包含固定五项、有效算力参考、4K/16K/32K 和四租户；自动清理缓存并预热，终端持续显示日志。MMLU200 快速模式见仓库测试指南。",
-    "engine-mod-badge-link": "r10 配置与实测 ↗",
+    "engine-mod-badge-link": "r11 配置与实测 ↗",
     "engine-mod-badge-copy": "统一r8标识表示本版已包含；各MOD的独立加速比例不作相加。",
     "engine-current-title": "历史 B0 → r8 · 4K / 16K 连续负载",
     "engine-current-caption": "C8闭环 · 正式测量871请求 · 每臂一次。固定五项配对结果见 B0/B1 对比页面。",
@@ -490,7 +513,7 @@ python run_all.py --config evaluation.json</code></pre>
   }
 };
   </script>
-  <script src="./assets/site.js?v=engine-navigation-20261117&amp;ui=product-workspace-20261119-r1"></script>
+  <script src="./assets/site.js?v=engine-navigation-20261117&amp;ui=product-workspace-20261119-r1&amp;nav=home-20261128-r2"></script>
   <script src="./assets/product-layout.js?v=product-anchors-20261119-r2"></script>
 </body>
 </html>

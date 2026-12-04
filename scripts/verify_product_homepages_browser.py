@@ -120,11 +120,42 @@ def verify_publications(page, product, language):
     return len(entries)
 
 
+def verify_engine_release(page, language):
+    """The featured build, report, MODs and downloads must agree."""
+    report = "./b0-b1.html?release=r11"
+    expect(page.locator("#engine-hero-benchmark")).to_have_attribute("href", report)
+    expect(page.locator("#product-details .section-heading")).to_contain_text(
+        "R12 仍在验证" if language == "zh" else "R12 is under evaluation",
+        use_inner_text=True,
+    )
+    for anchor in ("results", "composition", "release"):
+        section = page.locator(f"#{anchor}")
+        fold = page.locator(".engine-fold").filter(has=section)
+        summary = fold.locator(":scope > summary")
+        expect(summary).to_contain_text("R11", use_inner_text=True)
+        summary.focus()
+        page.keyboard.press("Enter")
+        expect(section).to_be_visible()
+        assert "r8" not in section.inner_text().lower()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.keyboard.press("Enter")
+        expect(section).not_to_be_visible()
+    for selector, url in {
+        "#engine-assessment": report + "#submission-v2",
+        "#engine-mod-link": "./plugins.html#r11-mods",
+        "#engine-hero-release": "https://pypi.org/project/vllm-hust-engine/2026.11.26.11/",
+        "#engine-profile-link": (
+            "https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/"
+            "full-answer-b1-20261126-r11"
+        ),
+    }.items():
+        expect(page.locator(selector)).to_have_attribute("href", url)
+    expect(page.locator("#engine-history #r8-current-results")).to_have_count(1)
+    expect(page.locator("#engine-history #r8-release")).to_have_count(1)
+
+
 def verify_engine_mod_creators(page, language):
     """The historical r8 MOD table retains its verified creators."""
-    expect(page.locator("#engine-mod-badge-link")).to_have_attribute(
-        "href", "./b0-b1.html?release=r10"
-    )
     table = page.locator("#r8-mods .r8-mod-table")
     disclosure = page.locator(".engine-fold").filter(has=table)
     disclosure.locator(":scope > summary").focus()
@@ -367,7 +398,14 @@ def verify_product_deep_links(browser, args):
             expect(library).not_to_have_attribute("open", "")
             expect(page).to_have_url(url + "#publications")
             if slug == "engine":
-                for anchor in ("#r8-mods", "#release", "#r8-current-results"):
+                for anchor in (
+                    "#results",
+                    "#composition",
+                    "#release",
+                    "#r8-mods",
+                    "#r8-current-results",
+                    "#r8-release",
+                ):
                     page.goto(url + anchor)
                     expect(page.locator(anchor)).to_be_visible()
             assert not errors, (slug, width, errors)
@@ -391,7 +429,7 @@ RESEARCH_URL = "https://lab.sage.org.ai/auto-research-report-website/"
 
 
 def verify_home_product_navigation(browser, args, rows):
-    """The three product lines own the homepage; apps stay in ecosystem details."""
+    """Check application, product and evaluation entry points on the homepage."""
     for width in (390, 1440):
         for theme in ("light", "dark"):
             context = browser.new_context(
@@ -415,10 +453,69 @@ def verify_home_product_navigation(browser, args, rows):
                     ["Engine", "Control Plane", "Continuum"]
                 )
                 expect(
-                    page.locator(
-                        "#products .product-card, #product-research, [data-product-id]"
-                    )
+                    page.locator("#products .product-card, #products [data-product-id]")
                 ).to_have_count(0)
+                apps = page.locator("#applications .home-app-card")
+                expect(apps).to_have_count(3)
+                expect(apps.locator("h3")).to_have_text(
+                    [
+                        "Sage Mate 学术分身" if language == "zh" else "Sage Mate",
+                        "vLLM-HUST Workstation",
+                        "自动研报系统" if language == "zh" else "Auto Research Report",
+                    ]
+                )
+                expect(page.locator("#applications-title")).to_have_text(
+                    "应用展示" if language == "zh" else "Applications"
+                )
+                page.keyboard.press("Tab")
+                for card, (app_id, url) in zip(
+                    apps.all(),
+                    (
+                        ("sage-mate", "https://twin.sage.org.ai/"),
+                        ("workstation", "https://ws.sage.org.ai/"),
+                        ("research-report", RESEARCH_URL),
+                    ),
+                    strict=True,
+                ):
+                    link = card.locator("a")
+                    expect(link).to_have_count(1)
+                    expect(link).to_have_attribute("data-product-id", app_id)
+                    expect(link).to_have_attribute("href", url)
+                    expect(link).to_have_attribute("target", "_blank")
+                    assert {"noopener", "noreferrer"} <= set(
+                        (link.get_attribute("rel") or "").split()
+                    )
+                    link.focus()
+                    assert (
+                        link.evaluate(
+                            "el => getComputedStyle(el, '::after').outlineStyle"
+                        )
+                        == "solid"
+                    )
+                boxes = apps.evaluate_all(
+                    "cards => cards.map(card => { const r = card.getBoundingClientRect(); "
+                    "return {top: r.top, left: r.left, width: r.width, height: r.height}; })"
+                )
+                assert (
+                    max(box["width"] for box in boxes)
+                    - min(box["width"] for box in boxes)
+                    <= 1
+                )
+                if width > 760:
+                    assert len({box["top"] for box in boxes}) == 1
+                    assert len({box["height"] for box in boxes}) == 1
+                    assert boxes[0]["left"] < boxes[1]["left"] < boxes[2]["left"]
+                else:
+                    assert len({box["left"] for box in boxes}) == 1
+                    assert boxes[0]["top"] < boxes[1]["top"] < boxes[2]["top"]
+                assert page.locator(".execution-hero").bounding_box()["height"] <= 390
+                assert (
+                    page.locator("#applications").bounding_box()["y"]
+                    < page.locator("#products").bounding_box()["y"]
+                )
+                page.locator("#applications").screenshot(
+                    path=str(args.output / f"home-apps-{width}-{theme}-{language}.png")
+                )
                 expect(
                     page.locator('.nav-links > a[href="./engine.html"]')
                 ).to_have_count(0)
@@ -432,13 +529,46 @@ def verify_home_product_navigation(browser, args, rows):
                     expect(
                         page.locator(f'#products a[href="./{slug}.html"]')
                     ).to_have_count(1)
+                expect(page.locator("#home-data-cta")).to_have_attribute(
+                    "href", "./dataset-introductions.html"
+                )
+                evidence = page.locator(".home-evidence-card")
+                expect(evidence).to_have_count(3)
+                expect(evidence.locator("strong")).to_have_text(
+                    ["B0/B1 正式版本对照", "指定数据集与测试指南", "数据集实测矩阵"]
+                    if language == "zh"
+                    else [
+                        "B0/B1 release comparison",
+                        "Datasets & test guide",
+                        "Dataset validation matrix",
+                    ]
+                )
+                for card, href in zip(
+                    evidence.all(),
+                    (
+                        "./b0-b1.html",
+                        "./dataset-introductions.html",
+                        "./dataset-validation.html",
+                    ),
+                    strict=True,
+                ):
+                    expect(card).to_have_attribute("href", href)
+                    card.focus()
+                    assert (
+                        card.evaluate("el => getComputedStyle(el).outlineStyle")
+                        == "solid"
+                    )
                 assert page.evaluate(
                     "document.documentElement.scrollWidth <= innerWidth + 1"
                 )
                 for selector in (
                     ".core-product p",
                     ".core-product-link",
-                    ".core-product-kicker",
+                    ".home-app-card h3",
+                    ".home-app-card p",
+                    ".home-app-link",
+                    ".home-evidence-card strong",
+                    ".home-evidence-card p",
                 ):
                     for node in page.locator(selector).all():
                         assert node.evaluate(CONTRAST) >= 4.5, (
@@ -940,6 +1070,7 @@ def main():
                     if language == "zh":
                         page.locator("#langToggle").click()
                     verify_product_layout(page, "engine", width, theme, language)
+                    verify_engine_release(page, language)
                     verify_engine_mod_creators(page, language)
                     count = verify_publications(page, "engine", language)
                     expect(page.locator("#engine-install-title")).to_be_visible()
@@ -975,16 +1106,23 @@ def main():
                     )
                     manifest_url = (
                         "https://github.com/vLLM-HUST/vllm-hust-website/releases/download/"
-                        "engine-wheels-r10-v1/r10-3072-pip-requirements.txt"
+                        "engine-wheels-r11-v1/r11-pip-requirements.txt"
                     )
                     expect(page.locator("#engine-install-source")).to_have_attribute(
                         "href", manifest_url
                     )
                     expect(page.locator("#engine-install-copy")).to_contain_text(
-                        "2026.11.24.10"
+                        "2026.11.26.11"
                     )
                     expect(page.locator("#engine-install-source")).to_contain_text(
-                        "r10 哈希锁定" if language == "zh" else "r10 hash-locked"
+                        "R11 哈希锁定" if language == "zh" else "R11 hash-locked"
+                    )
+                    scope = page.locator("[data-r11-model-scope]")
+                    for model in ("Qwen3.5-35B-A3B", "Qwen3.5-9B", "Intern-S2"):
+                        expect(scope).to_contain_text(model)
+                    expect(scope).to_contain_text("4.1–4.4")
+                    expect(page.locator("#engine-mod-badge-link")).to_have_attribute(
+                        "href", "./b0-b1.html?release=r11"
                     )
                     manual = page.locator("#install-runtime details pre").text_content()
                     assert (
@@ -994,7 +1132,7 @@ def main():
                     )
                     assert "vllm-hust-engine verify" in manual
                     expect(page.locator(".engine-profile-top strong")).to_have_text(
-                        "B1 r10"
+                        "B1 r11"
                     )
                     expect(
                         page.locator(".engine-profile .diagram-caption")
