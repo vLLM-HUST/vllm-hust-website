@@ -33,7 +33,7 @@
   const t = (cn, english) => document.documentElement.lang === 'zh' ? cn : english;
   const esc = value => String(value ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = (value, digits=2) => Number.isFinite(value) ? value.toLocaleString('en-US',{maximumFractionDigits:digits,minimumFractionDigits:digits}) : '—';
-  const table = (head, rows) => `<div class="control-table-wrap"><table class="control-table"><thead><tr>${head.map(v=>`<th scope="col">${esc(v)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((v,i)=>`<${i?'td':'th scope="row"'}>${esc(v)}</${i?'td':'th'}>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const table = (head, rows, purpose) => `<div class="control-table-wrap"><table class="control-table"${purpose ? ` data-controller-table="${esc(purpose)}"` : ""}><thead><tr>${head.map(v=>`<th scope="col">${esc(v)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((v,i)=>`<${i?'td':'th scope="row"'}>${esc(v)}</${i?'td':'th'}>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const close = (a,b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a-b)<1e-5;
   function validate(value) {
     if(value.schema !== 'controller-product-results/v1' || !Array.isArray(value.releases) || !value.releases.length || !value.releases.some(r=>r.id===value.default_release)) throw Error('Invalid result catalog');
@@ -107,7 +107,7 @@
       ${table(t(['指标','直连引擎','加限流层'],['Metric','Direct engine','With controller']),mechanismRows)}<p>${esc(t(e.limitations_zh,e.limitations_en))}</p></details>
       <h3>${fixed?t('五项固定数据集复测','Repeat across five fixed datasets'):t('首轮固定数据集对照','Initial fixed dataset comparison')}</h3><p class="control-scope">${t('耗时缩短的负值表示变慢。输出量可能不同，请结合输出 token 数与评分解读耗时变化。','A negative time reduction means slower. Interpret timing changes together with output token counts and grades.')}
         ${fixed?`<a href="./${controllerFixedProfilesPath}">${t('五项复测与评分来源','Fixed repeat and grading source')} ↗</a>`:''}</p>
-      ${table(t(['数据集','直连秒','限流秒','耗时缩短','输出 token 变化'],['Dataset','Direct (s)','Controller (s)','Time reduction','Output token change']),rows)}
+      ${table(t(['数据集','直连秒','限流秒','耗时缩短','输出 token 变化'],['Dataset','Direct (s)','Controller (s)','Time reduction','Output token change']),rows,'fixed-datasets')}
       <details class="control-details"><summary>${t('质量、截断与时延','Quality, truncation and latency')}</summary>${table(t(['指标','直连引擎','加限流层'],['Metric','Direct engine','With controller']),qualityRows)}<p>${esc(fixed?t('公开轨迹只统计回放性能。','Public traces report replay performance.'):t(e.quality_note_zh,e.quality_note_en))}</p>${table(t(['数据集','直连 HTTP P95 / P99 秒','限流 HTTP P95 / P99 秒'],['Dataset','Direct HTTP P95 / P99 (s)','Controller HTTP P95 / P99 (s)']),profiles.filter(p=>p.status==='complete').map(p=>[profileLabels.get(p.id),`${num(p.direct.latency_seconds.p95)} / ${num(p.direct.latency_seconds.p99)}`,`${num(p.controller.latency_seconds.p95)} / ${num(p.controller.latency_seconds.p99)}`]))}</details>
       ${e.id==='r8'?`<h3 id="native-reference">${t('V2 4.1 双卡原生参考效率','V2 4.1 Two-card native reference efficiency')}</h3>
         ${nativeCompute?controllerNativeComputeDetails(nativeCompute,publication.commit,t,table):
@@ -124,7 +124,7 @@
       const arms=['direct','default','limited'];
       const columns=[t('指标','Metric'),t('直连','Direct'),t('默认限流层','Default controller'),t('收紧调度预算','Tuned budget')];
       const report=`https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/${publication.commit}/reports/controller-35b-c48-budget-20261126/README.md`;
-      root.insertAdjacentHTML('afterbegin',`<h3>${t('35B 长上下文 · 调度预算实验','35B long-context scheduler budget experiment')}</h3>
+      root.insertAdjacentHTML('afterbegin',`<section data-controller-budget-study><h3>${t('35B 长上下文 · 调度预算实验','35B long-context scheduler budget experiment')}</h3>
         <p>${t('一个 TP2 热实例，48 个 program，约 40k 初始上下文。候选预算 327,680 tokens，每臂一次。','One hot TP2 replica, 48 programs, about 40k initial context, candidate budget 327,680 tokens. One run per arm.')}</p>
         ${table(columns,[
           [t('3 轮完整批次（秒）','Full three-turn batch (s)'),...arms.map(k=>num(batch[k].makespan_s))],
@@ -133,16 +133,16 @@
           [t('独立 16 轮负载 · 前 600 秒成功步数','Separate 16-turn workload · successful steps in first 600 s'),...arms.map(k=>num(windowArms[k].request_success_total,0))]
         ])}
         <p>${t('限时组各自续接真实输出。候选在窗口内让 18/48 个 program 完成首轮，11 个跑完 16 轮。','In the windowed run, each arm continued its own outputs. With the tuned budget, 18/48 programs finished a first turn and 11 finished all 16 turns.')}
-        <a href="${report}">${t('查看报告与逐请求证据','Report and per-request evidence')} ↗</a></p>`);
+        <a href="${report}">${t('查看报告与逐请求证据','Report and per-request evidence')} ↗</a></p></section>`);
     }
     if(distributedPair){
       const {direct,controller}=distributedPair.arms;
       const change=100*(controller.makespan_seconds/direct.makespan_seconds-1);
       const report=`https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/${publication.commit}/reports/controller-35b-two-devbox-20261125/README.md`;
-      root.insertAdjacentHTML('beforeend',`<h3>${t('独立实验 · 35B 双 devbox','Independent experiment · 35B on two devboxes')}</h3>
+      root.insertAdjacentHTML('beforeend',`<section data-controller-distributed-pair><h3>${t('独立实验 · 35B 双 devbox','Independent experiment · 35B on two devboxes')}</h3>
         <p>${t('两个 TP2 实例，112 个三轮 program，固定顺序各跑一次。完整批次从直连到默认限流层','Two TP2 replicas, 112 three-turn programs, one fixed-order pair. Batch time, direct to default controller')}
         ${num(direct.makespan_seconds)} → ${num(controller.makespan_seconds)} s (+${num(change)}%).</p>
-        <a href="${report}">${t('逐请求数据、分层图和适用范围','Per-request records, figures and scope')} ↗</a>`);
+        <a href="${report}">${t('逐请求数据、分层图和适用范围','Per-request records, figures and scope')} ↗</a></section>`);
     }
     document.getElementById('control-release').addEventListener('change',event=>{selected=event.target.value;render();document.getElementById('control-release').focus();});
     root.dataset.loaded=selected;root.setAttribute('aria-busy','false');
