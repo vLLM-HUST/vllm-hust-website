@@ -60,6 +60,13 @@ def verify(args):
         fixed, streaming, compute, native = map(
             published_result, (fixed_path, streaming_path, compute_path, native_path)
         )
+        budget, distributed = map(
+            published_result,
+            (
+                "data/controller-35b-c48-budget-20261126.json",
+                "data/controller-35b-two-devbox-20261125.json",
+            ),
+        )
         manifest.close()
         for width in (1440, 390):
             for theme in ("light", "dark"):
@@ -153,9 +160,41 @@ def verify(args):
                             page.keyboard.press("Enter")
                             assert detail.get_attribute("open") is not None
                         if identity == options[0]:
+                            budget_section = root.locator(
+                                "[data-controller-budget-study]"
+                            )
+                            pair_section = root.locator(
+                                "[data-controller-distributed-pair]"
+                            )
+                            expect(budget_section).to_have_count(1 if budget else 0)
+                            expect(pair_section).to_have_count(1 if distributed else 0)
+                            if budget:
+                                batch = budget["batch"]
+                                window = budget["window"]
+                                speedup = (
+                                    batch["direct"]["makespan_s"]
+                                    / batch["limited"]["makespan_s"]
+                                )
+                                steps = (
+                                    window["limited"]["request_success_total"]
+                                    / window["direct"]["request_success_total"]
+                                )
+                                highlight = page.locator("#control-highlight")
+                                expect(highlight).to_contain_text(f"{speedup:.2f}×")
+                                expect(highlight).to_contain_text(f"{steps:.2f}×")
+                                expect(
+                                    budget_section.locator(
+                                        'a[href$="/reports/controller-35b-c48-budget-20261126/README.md"]'
+                                    )
+                                ).to_have_count(1)
+                            if distributed:
+                                expect(
+                                    pair_section.locator(
+                                        'a[href$="/reports/controller-35b-two-devbox-20261125/README.md"]'
+                                    )
+                                ).to_have_count(1)
                             rows = (
-                                page.locator(".control-table")
-                                .nth(1)
+                                root.locator('[data-controller-table="fixed-datasets"]')
                                 .locator("tbody tr th")
                                 .all_text_contents()
                             )

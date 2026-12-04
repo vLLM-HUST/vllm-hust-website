@@ -23,7 +23,7 @@
   en.title = 'Request Throttling Controller | vLLM-HUST';
   zh.title = `${zh['control-title']} · 引擎控制面 | vLLM-HUST`;
   window.vllmHustPageDict = {en, zh};
-  let publication, selected, data, latest;
+  let publication, selected, data, latest, distributedPair, budgetStudy;
   const {
     controllerFixedProfilesPath,controllerComputePath,controllerStreamingPath,
     readPublishedJson,loadControllerFixedProfiles,loadControllerCompute,loadControllerNativeCompute,
@@ -33,7 +33,7 @@
   const t = (cn, english) => document.documentElement.lang === 'zh' ? cn : english;
   const esc = value => String(value ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = (value, digits=2) => Number.isFinite(value) ? value.toLocaleString('en-US',{maximumFractionDigits:digits,minimumFractionDigits:digits}) : '—';
-  const table = (head, rows) => `<div class="control-table-wrap"><table class="control-table"><thead><tr>${head.map(v=>`<th scope="col">${esc(v)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((v,i)=>`<${i?'td':'th scope="row"'}>${esc(v)}</${i?'td':'th'}>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const table = (head, rows, purpose) => `<div class="control-table-wrap"><table class="control-table"${purpose ? ` data-controller-table="${esc(purpose)}"` : ""}><thead><tr>${head.map(v=>`<th scope="col">${esc(v)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((v,i)=>`<${i?'td':'th scope="row"'}>${esc(v)}</${i?'td':'th'}>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const close = (a,b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a-b)<1e-5;
   function validate(value) {
     if(value.schema !== 'controller-product-results/v1' || !Array.isArray(value.releases) || !value.releases.length || !value.releases.some(r=>r.id===value.default_release)) throw Error('Invalid result catalog');
@@ -107,13 +107,43 @@
       ${table(t(['指标','直连引擎','加限流层'],['Metric','Direct engine','With controller']),mechanismRows)}<p>${esc(t(e.limitations_zh,e.limitations_en))}</p></details>
       <h3>${fixed?t('五项固定数据集复测','Repeat across five fixed datasets'):t('首轮固定数据集对照','Initial fixed dataset comparison')}</h3><p class="control-scope">${t('耗时缩短的负值表示变慢。输出量可能不同，请结合输出 token 数与评分解读耗时变化。','A negative time reduction means slower. Interpret timing changes together with output token counts and grades.')}
         ${fixed?`<a href="./${controllerFixedProfilesPath}">${t('五项复测与评分来源','Fixed repeat and grading source')} ↗</a>`:''}</p>
-      ${table(t(['数据集','直连秒','限流秒','耗时缩短','输出 token 变化'],['Dataset','Direct (s)','Controller (s)','Time reduction','Output token change']),rows)}
+      ${table(t(['数据集','直连秒','限流秒','耗时缩短','输出 token 变化'],['Dataset','Direct (s)','Controller (s)','Time reduction','Output token change']),rows,'fixed-datasets')}
       <details class="control-details"><summary>${t('质量、截断与时延','Quality, truncation and latency')}</summary>${table(t(['指标','直连引擎','加限流层'],['Metric','Direct engine','With controller']),qualityRows)}<p>${esc(fixed?t('公开轨迹只统计回放性能。','Public traces report replay performance.'):t(e.quality_note_zh,e.quality_note_en))}</p>${table(t(['数据集','直连 HTTP P95 / P99 秒','限流 HTTP P95 / P99 秒'],['Dataset','Direct HTTP P95 / P99 (s)','Controller HTTP P95 / P99 (s)']),profiles.filter(p=>p.status==='complete').map(p=>[profileLabels.get(p.id),`${num(p.direct.latency_seconds.p95)} / ${num(p.direct.latency_seconds.p99)}`,`${num(p.controller.latency_seconds.p95)} / ${num(p.controller.latency_seconds.p99)}`]))}</details>
       ${e.id==='r8'?`<h3 id="native-reference">${t('V2 4.1 双卡原生参考效率','V2 4.1 Two-card native reference efficiency')}</h3>
         ${nativeCompute?controllerNativeComputeDetails(nativeCompute,publication.commit,t,table):
           `<p class="control-scope">${t('当前发布源的原生参考效率待核验。','Native reference efficiency is awaiting verification in the current publication.')}</p>`}`:''}
       ${serviceCompute}
       <details class="control-details"><summary>${t('变更记录与适用边界','Changelog and boundaries')}</summary><ul>${e.changelog.map(v=>`<li><strong>${esc(v.date)}</strong> ${esc(t(v.zh,v.en))}</li>`).join('')}</ul></details>`;
+    if(budgetStudy){
+      const batch=budgetStudy.batch, windowArms=budgetStudy.window;
+      const speedup=batch.direct.makespan_s/batch.limited.makespan_s;
+      const stepRatio=windowArms.limited.request_success_total/windowArms.direct.request_success_total;
+      document.getElementById('control-highlight').textContent=
+        t('35B 单实例 TP2 · C48 · 收紧调度预算：','35B single TP2 replica · C48 · tuned scheduler budget: ')+
+        num(speedup)+'× '+t('完整批次加速','full-batch speedup')+' · '+num(stepRatio)+'× '+t('前 600 秒完成步数','completed steps in the first 600 s');
+      const arms=['direct','default','limited'];
+      const columns=[t('指标','Metric'),t('直连','Direct'),t('默认限流层','Default controller'),t('收紧调度预算','Tuned budget')];
+      const report=`https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/${publication.commit}/reports/controller-35b-c48-budget-20261126/README.md`;
+      root.insertAdjacentHTML('afterbegin',`<section data-controller-budget-study><h3>${t('35B 长上下文 · 调度预算实验','35B long-context scheduler budget experiment')}</h3>
+        <p>${t('一个 TP2 热实例，48 个 program，约 40k 初始上下文。候选预算 327,680 tokens，每臂一次。','One hot TP2 replica, 48 programs, about 40k initial context, candidate budget 327,680 tokens. One run per arm.')}</p>
+        ${table(columns,[
+          [t('3 轮完整批次（秒）','Full three-turn batch (s)'),...arms.map(k=>num(batch[k].makespan_s))],
+          [t('完整批次输出 tokens/s','Full-batch output tokens/s'),...arms.map(k=>num(batch[k].output_tokens_sec))],
+          [t('输入 token 缓存复用率','Cached input tokens'),...arms.map(k=>num(batch[k].cache_served_pct)+'%')],
+          [t('独立 16 轮负载 · 前 600 秒成功步数','Separate 16-turn workload · successful steps in first 600 s'),...arms.map(k=>num(windowArms[k].request_success_total,0))]
+        ])}
+        <p>${t('限时组各自续接真实输出。候选在窗口内让 18/48 个 program 完成首轮，11 个跑完 16 轮。','In the windowed run, each arm continued its own outputs. With the tuned budget, 18/48 programs finished a first turn and 11 finished all 16 turns.')}
+        <a href="${report}">${t('查看报告与逐请求证据','Report and per-request evidence')} ↗</a></p></section>`);
+    }
+    if(distributedPair){
+      const {direct,controller}=distributedPair.arms;
+      const change=100*(controller.makespan_seconds/direct.makespan_seconds-1);
+      const report=`https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/${publication.commit}/reports/controller-35b-two-devbox-20261125/README.md`;
+      root.insertAdjacentHTML('beforeend',`<section data-controller-distributed-pair><h3>${t('独立实验 · 35B 双 devbox','Independent experiment · 35B on two devboxes')}</h3>
+        <p>${t('两个 TP2 实例，112 个三轮 program，固定顺序各跑一次。完整批次从直连到默认限流层','Two TP2 replicas, 112 three-turn programs, one fixed-order pair. Batch time, direct to default controller')}
+        ${num(direct.makespan_seconds)} → ${num(controller.makespan_seconds)} s (+${num(change)}%).</p>
+        <a href="${report}">${t('逐请求数据、分层图和适用范围','Per-request records, figures and scope')} ↗</a></section>`);
+    }
     document.getElementById('control-release').addEventListener('change',event=>{selected=event.target.value;render();document.getElementById('control-release').focus();});
     root.dataset.loaded=selected;root.setAttribute('aria-busy','false');
   }
@@ -122,6 +152,25 @@
     if(publication.repository!=='vLLM-HUST/vllm-hust-benchmark' || publication.status!=='published-source' || !/^[a-f0-9]{40}$/.test(publication.commit))throw Error('Unpublished source');
     const path='data/controller-product-results-v1.json';
     data=validate(await readPublishedJson(publication,path,await fetch('./'+path,{cache:'no-cache'})));
+    const pairPath='data/controller-35b-two-devbox-20261125.json';
+    if(publication.files.some(file=>file.website_path===pairPath)){
+      try {
+        const pair=await readPublishedJson(publication,pairPath,await fetch('./'+pairPath,{cache:'no-cache'}));
+        if(pair.schema!=='controller-two-devbox-pair/v1'||pair.pairs!==1||
+          ![pair.arms.direct,pair.arms.controller].every(arm=>arm.sessions_completed===112&&arm.rounds_succeeded===336&&arm.rounds_failed===0&&Number.isFinite(arm.makespan_seconds)&&arm.makespan_seconds>0))throw Error('Incomplete distributed pair');
+        distributedPair=pair;
+      } catch(error){console.warn('Distributed session evidence rejected',error);}
+    }
+    const budgetPath='data/controller-35b-c48-budget-20261126.json';
+    if(publication.files.some(file=>file.website_path===budgetPath)){
+      try {
+        const v=await readPublishedJson(publication,budgetPath,await fetch('./'+budgetPath,{cache:'no-cache'}));
+        if(v.schema!=='controller-35b-budget/v1'||v.tp!==2||v.replicas!==1||v.programs!==48||v.batch_rounds!==3||v.window_seconds!==600||
+          !['direct','default','limited'].every(k=>v.batch[k].failures===0&&v.batch[k].output_tokens===v.batch.direct.output_tokens&&
+            Number.isFinite(v.batch[k].makespan_s)&&v.batch[k].makespan_s>0&&v.window[k].request_success_total>0))throw Error('Invalid scheduler budget comparison');
+        budgetStudy=v;
+      } catch(error){console.warn('Scheduler budget evidence rejected',error);}
+    }
     const entry=data.releases.find(row=>row.id==='r8');
     if(entry){
       const optional=(label,promise)=>promise.catch(error=>{
