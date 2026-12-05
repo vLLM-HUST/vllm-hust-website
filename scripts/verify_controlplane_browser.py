@@ -373,7 +373,7 @@ def verify(args):
             page.goto(root_url + "/control-plane.html#components")
             cards = page.locator("#components .engine-cards article")
             expect(cards).to_have_count(4)
-            concur = cards.locator("#concur-controller")
+            concur = cards.and_(page.locator("#concur-controller"))
             expect(concur).to_be_visible()
             expect(
                 concur.get_by_role("heading", name=re.compile("CONCUR"))
