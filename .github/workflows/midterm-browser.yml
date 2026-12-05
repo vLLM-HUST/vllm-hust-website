@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 9c9ab7f31835559a2e4063628371b4702d3bf861 # pragma: allowlist secret
+          ref: 397275dba6f1b19c58b5e548de4e79dd67a88469 # pragma: allowlist secret
           path: _benchmark
           sparse-checkout: |
             website-publication
