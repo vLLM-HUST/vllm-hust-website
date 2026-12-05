@@ -396,6 +396,18 @@ def main():
                     components = {
                         c["id"]: c for c in payloads["ecosystem.json"]["components"]
                     }
+                    if "concur-controller-mod" in components:
+                        card = page.locator("#concur-controller-mod.plugin-card")
+                        expect(card).to_be_visible()
+                        expect(card.locator(":scope > h3")).to_contain_text("CONCUR")
+                        expect(card.locator(".plugin-public-effect")).to_contain_text(
+                            "87.23%"
+                        )
+                        expect(page.locator("#mod-concur-controller")).to_have_count(0)
+                        assert (
+                            components["concur-controller-mod"]["canonical_repository"]
+                            == "https://github.com/vLLM-HUST/concur-controller-mod"
+                        )
                     if "superload" in components:
                         card = page.locator("#superload")
                         expect(card).to_be_visible()
