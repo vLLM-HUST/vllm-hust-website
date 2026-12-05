@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -371,7 +372,18 @@ def verify(args):
             root_url = args.url.rstrip("/")
             page.goto(root_url + "/control-plane.html#components")
             cards = page.locator("#components .engine-cards article")
-            expect(cards).to_have_count(3)
+            expect(cards).to_have_count(4)
+            concur = cards.locator("#concur-controller")
+            expect(concur).to_be_visible()
+            expect(
+                concur.get_by_role("heading", name=re.compile("CONCUR"))
+            ).to_be_visible()
+            for target in (
+                "/archive/concur-14b-tuned-20261205",
+                "/archive/concur-14b-tuned-20261205/concur-tuned.example.json",
+                "/reports/concur-14b-tuned-20261205",
+            ):
+                expect(concur.locator(f'a[href$="{target}"]')).to_be_visible()
             expect(
                 page.locator("#instance-scaling-results, #kv-routing-results")
             ).to_have_count(0)
