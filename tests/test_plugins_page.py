@@ -1203,7 +1203,7 @@ def test_people_are_visible_without_expanding_technical_details() -> None:
 
 def test_dark_surfaces_and_dense_metadata_keep_readable_colors() -> None:
     assert "plugins.css?v=catalog-attribution-20261119" in PAGE
-    assert "plugins-page.js?v=superload-launch-20261130" in PAGE
+    assert "plugins-page.js?v=superload-tp2-20261213" in PAGE
     assert 'body[data-page="plugins"] .content-panel .highlights-head h2' in STYLES
     assert 'body[data-page="plugins"] .content-panel .highlight-lead h3' in STYLES
     assert 'body[data-page="plugins"] .content-panel .portfolio-head h2' in STYLES

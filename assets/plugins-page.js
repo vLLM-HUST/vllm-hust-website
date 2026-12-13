@@ -581,11 +581,14 @@
     superload: {
       title_en: "Install and start SuperLoad",
       title_zh: "安装并启动 SuperLoad",
-      note_en: "Prepare the matching prefix store and kv-transfer.json from the guide. If VLLM_PLUGINS is set, append superload to the existing list.",
-      note_zh: "按指南准备匹配的前缀库和 kv-transfer.json。若已设置 VLLM_PLUGINS，在现有列表中追加 superload。",
+      note_en: "The command above uses single-device dense KV. For Qwen3.5-35B-A3B use SuperLoadHybridConnector, TP2, hybrid cache management and a separate aligned prefix store. Append superload to VLLM_PLUGINS if set.",
+      note_zh: "上方命令适用于单卡标准 KV。Qwen3.5-35B-A3B 请使用 SuperLoadHybridConnector、TP2 和混合缓存管理，单独生成对齐的前缀库。若已设置 VLLM_PLUGINS，请追加 superload。",
       guide: "https://github.com/vLLM-HUST/SuperLoad#安装与启动",
       guide_en: "Configuration and rollback guide →",
       guide_zh: "配置与回滚指南 →",
+      release: "https://github.com/vLLM-HUST/SuperLoad/blob/main/docs/qwen35-tp2.md",
+      release_en: "Qwen3.5-35B-A3B · TP2 configuration and limitations →",
+      release_zh: "Qwen3.5-35B-A3B 双卡配置与限制 →",
       command: String.raw`python -m pip install --no-deps "git+https://github.com/vLLM-HUST/SuperLoad.git"
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 export VLLM_WORKER_MULTIPROC_METHOD=spawn

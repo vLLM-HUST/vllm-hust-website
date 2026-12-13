@@ -419,6 +419,14 @@ def main():
                         expect(
                             card.locator(".plugin-launch-tooltip code")
                         ).to_contain_text("VLLM_HUST_SUPERLOAD_ENABLE=1")
+                        expect(card.locator(".plugin-launch-tooltip")).to_contain_text(
+                            "SuperLoadHybridConnector"
+                        )
+                        guide = card.locator('a[href$="/docs/qwen35-tp2.md"]')
+                        expect(guide).to_be_visible()
+                        expect(guide).to_contain_text(
+                            "双卡配置与限制" if lang == "zh" else "TP2 configuration"
+                        )
                         launch.press("Escape")
                         expect(launch).to_have_attribute("aria-expanded", "false")
                     for component_id in (
