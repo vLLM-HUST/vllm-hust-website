@@ -581,8 +581,8 @@
     superload: {
       title_en: "Install and start SuperLoad",
       title_zh: "安装并启动 SuperLoad",
-      note_en: "The command above uses single-device dense KV. For Qwen3.5-35B-A3B use SuperLoadHybridConnector, TP2, hybrid cache management and a separate aligned prefix store. Append superload to VLLM_PLUGINS if set.",
-      note_zh: "上方命令适用于单卡标准 KV。Qwen3.5-35B-A3B 请使用 SuperLoadHybridConnector、TP2 和混合缓存管理，单独生成对齐的前缀库。若已设置 VLLM_PLUGINS，请追加 superload。",
+      note_en: "The command above uses single-device dense KV. Qwen3.5-35B-A3B requires SuperLoadHybridConnector, TP2, hybrid cache management and a separate aligned prefix store. The optional host_cache_mib budget applies per rank. Append superload to VLLM_PLUGINS if set.",
+      note_zh: "上方命令适用于单卡标准 KV。Qwen3.5-35B-A3B 请使用 SuperLoadHybridConnector、TP2 和混合缓存管理，单独生成对齐的前缀库。可选的 host_cache_mib 按每个 rank 计。若已设置 VLLM_PLUGINS，请追加 superload。",
       guide: "https://github.com/vLLM-HUST/SuperLoad#安装与启动",
       guide_en: "Configuration and rollback guide →",
       guide_zh: "配置与回滚指南 →",
@@ -1836,13 +1836,23 @@ vllm-hust-ext extension check ${extensionId}`
     } else {
       detailBody.append(modTestReview(item, performance));
     }
-    if (performance?.diagnostic_only && performance.url) {
-      const diagnostic = element("a", "plugin-public-effect-link", language() === "zh"
-        ? "历史吞吐诊断原件 ↗" : "Historical throughput diagnostic ↗");
-      diagnostic.href = performance.url;
-      diagnostic.target = "_blank";
-      diagnostic.rel = "noopener noreferrer";
-      detailBody.append(diagnostic);
+    if (performance?.diagnostic_only) {
+      const records = performance.observations.filter(row =>
+        row.diagnostic_only && row.modelLabel === performance.modelLabel);
+      for (const row of records) {
+        const label = local(row, "setting_label")
+          || (language() === "zh" ? "历史吞吐诊断原件" : "Historical throughput diagnostic");
+        const link = element("a", "plugin-public-effect-link", `${label} ↗`);
+        // Published comparisons can inherit the evidence URL from the entry.
+        link.href = row.review?.evidence_url || row.url || performance.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        const diagnostic = element("div", "plugin-diagnostic-record");
+        diagnostic.append(link);
+        const note = local(row, "aggregation_note");
+        if (note) diagnostic.append(element("p", "", note));
+        detailBody.append(diagnostic);
+      }
     }
     const compatibilityDetailsBlock = compatibilityDetails(item);
     if (compatibilityDetailsBlock) detailBody.append(compatibilityDetailsBlock);
