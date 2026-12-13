@@ -429,6 +429,43 @@ def main():
                         )
                         launch.press("Escape")
                         expect(launch).to_have_attribute("aria-expanded", "false")
+                        entry = next(
+                            row
+                            for row in payloads["plugin-performance.json"]["entries"]
+                            if row["id"] == "superload"
+                        )
+                        model = "Qwen3.5-35B-A3B"
+                        observations = [
+                            row
+                            for row in entry["observations"]
+                            if row.get("diagnostic_only")
+                            and row["comparisons"][0]["model_label"] == model
+                        ]
+                        if observations:
+                            selector = page.locator("[data-plugin-model]")
+                            selector.select_option(model)
+                            expect(card.locator(".plugin-performance")).to_have_count(0)
+                            details = card.locator(".plugin-technical-details")
+                            details.locator("summary").first.click()
+                            records = details.locator(".plugin-diagnostic-record")
+                            expect(records).to_have_count(len(observations))
+                            for index, row in enumerate(observations):
+                                record = records.nth(index)
+                                expect(record).to_be_visible()
+                                expect(record.locator("a")).to_have_attribute(
+                                    "href", row.get("url", entry["url"])
+                                )
+                                expect(record).to_contain_text(
+                                    row[f"setting_label_{lang}"]
+                                )
+                                expect(record).to_contain_text(
+                                    row[f"aggregation_note_{lang}"]
+                                )
+                            details.locator("summary").first.click()
+                            selector.select_option("")
+                            expect(
+                                card.locator(".plugin-diagnostic-record")
+                            ).to_have_count(0)
                     for component_id in (
                         "traceloom",
                         "latchmoe",
@@ -518,6 +555,20 @@ def main():
                     expect(simllm).to_contain_text("5/12")
                     expect(simllm).to_contain_text("12/12")
                     expect(simllm.locator(".plugin-performance")).to_have_count(0)
+                    sim_entry = next(
+                        row
+                        for row in payloads["plugin-performance.json"]["entries"]
+                        if row["id"] == "simllm-migration"
+                    )
+                    sim_default = next(
+                        row
+                        for row in sim_entry["observations"]
+                        if row["id"] == sim_entry["default_observation_id"]
+                    )
+                    sim_url = sim_default.get("url", sim_entry["url"])
+                    expect(
+                        simllm.locator(f".plugin-diagnostic-record a[href='{sim_url}']")
+                    ).to_have_count(1)
                     for component_id, value in (
                         ("pegaflow-vllm-connectors", "+6.34%"),
                         ("bidkv", "+13.83%"),
