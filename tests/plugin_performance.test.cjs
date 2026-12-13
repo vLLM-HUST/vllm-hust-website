@@ -115,7 +115,19 @@ test('model-scoped summaries expose and rank only measurements from the selected
   assert.equal(qwen35.get('kv-materialization-arrival-control').gain.toFixed(2), '7.13');
   assert.equal(qwen35.get('pegaflow-vllm-connectors').gain.toFixed(2), '6.34');
   if (hasSuperLoad) {
-    assert.equal(qwen35.get('superload').gain, null);
+    const tp2 = data.entries.find(row => row.id === 'superload').observations
+      .find(row => row.id === 'superload:qwen35-tp2-sharegpt');
+    const summary = qwen35.get('superload');
+    if (tp2) {
+      assert.equal(summary.review.model_label, 'Qwen3.5-35B-A3B');
+      assert.equal(summary.review.evidence_url, tp2.url);
+      assert.equal(summary.diagnostic_only, true);
+      assert.equal(summary.gain, null);
+      assert.deepEqual(summary.published_comparisons, tp2.comparisons);
+      assert.match(summary.review.scopes[0], /TP2/);
+    } else {
+      assert.equal(summary.gain, null);
+    }
     const qwen25SuperLoad = M.summarize(data, frontier, 'Qwen2.5-3B-Instruct').get('superload');
     assert.equal(qwen25SuperLoad.gain.toFixed(2), '11.62');
   }
