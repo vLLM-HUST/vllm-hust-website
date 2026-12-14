@@ -408,7 +408,9 @@ def main():
                     components = {
                         c["id"]: c for c in payloads["ecosystem.json"]["components"]
                     }
-                    bonus = page.locator('#internlumina-u2 a[href="./bonus.html#internlumina-u2"]')
+                    bonus = page.locator(
+                        '#internlumina-u2 a[href="./bonus.html#internlumina-u2"]'
+                    )
                     expect(bonus).to_be_visible()
                     expect(bonus).to_contain_text("Bonus")
                     if "concur-controller-mod" in components:

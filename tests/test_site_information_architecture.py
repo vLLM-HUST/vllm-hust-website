@@ -54,7 +54,10 @@ def test_engine_explains_mod_first_focus_and_two_supporting_forks() -> None:
 def test_performance_navigation_keeps_three_steps_and_separate_bonus() -> None:
     groups = SITE_JS.split("const NAV_GROUPS =", 1)[1].split("function navLink", 1)[0]
     performance = groups.split("id: 'performance'", 1)[1].split("id: 'community'", 1)[0]
-    assert "pages: ['dataset-entrypoints', 'b0-b1', 'serving-plan', 'bonus']" in performance
+    assert (
+        "pages: ['dataset-entrypoints', 'b0-b1', 'serving-plan', 'bonus']"
+        in performance
+    )
     assert (
         performance.index("./dataset-introductions.html")
         < performance.index("./b0-b1.html")

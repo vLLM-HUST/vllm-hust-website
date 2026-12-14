@@ -162,20 +162,26 @@ async def run(args):
                     if filename == "ecosystem-archive.html" and width == 390:
                         await expect(page.locator(".inference-fabric")).to_be_hidden()
                     if filename == "bonus.html":
-                        await expect(page.locator('[data-nav-page="bonus"]')).to_have_attribute("aria-current", "page")
+                        await expect(
+                            page.locator('[data-nav-page="bonus"]')
+                        ).to_have_attribute("aria-current", "page")
                         article = page.locator("#internlumina-u2")
                         await expect(article.locator("img")).to_have_count(2)
                         await expect(article.locator("blockquote")).to_have_count(2)
                         for image in await article.locator("img").all():
                             await image.evaluate("el => el.decode()")
                             assert await image.evaluate("el => el.naturalWidth > 0")
-                        await expect(article.locator('a[href="./plugins.html#internlumina-u2"]')).to_be_visible()
+                        await expect(
+                            article.locator('a[href="./plugins.html#internlumina-u2"]')
+                        ).to_be_visible()
                         details = article.locator(".timing summary")
                         await details.focus()
                         await details.press("Enter")
                         await expect(article.locator("tbody tr")).to_have_count(7)
                         await expect(article.locator("table")).to_be_visible()
-                        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                        assert await page.evaluate(
+                            "document.documentElement.scrollWidth <= innerWidth + 1"
+                        )
                     if filename == "versions.html":
                         await verify_version_snapshot(page, lang)
                         assert await page.locator("#versions-verified").evaluate(
