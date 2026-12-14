@@ -89,13 +89,18 @@
     return section;
   }
 
-  function model(entry) {
-    const article = el("article");
-    article.id = entry.id;
+  function exampleDialog(entry) {
+    const dialog = el("dialog");
+    dialog.id = entry.id + "-examples";
     const heading = el("header");
-    const title = el("div");
-    title.append(el("h2", entry.name), el("p", entry.platform + "  ·  " + entry.date, "meta"));
-    heading.append(title, link("./plugins.html#" + entry.id, t("查看 MOD 与兼容性 →", "MOD and compatibility →")));
+    const title = el("h3", entry.name);
+    title.id = dialog.id + "-title";
+    dialog.setAttribute("aria-labelledby", title.id);
+    const close = el("button", t("关闭 ×", "Close ×"));
+    close.type = "button";
+    close.addEventListener("click", () => dialog.close());
+    heading.append(title, close);
+    dialog.append(heading, el("p", entry.platform + "  ·  " + entry.date, "meta"));
     const examples = el("div", null, "examples");
     for (const sample of entry.samples || []) {
       const figure = el("figure");
@@ -115,12 +120,12 @@
       responses.append(item);
     }
     if (responses.childElementCount) examples.append(responses);
-    article.append(heading, examples, el("p", local(entry.verification), "note"));
-    if (entry.timing) article.append(timingPanel(entry.id, entry.timing));
+    dialog.append(examples, el("p", local(entry.verification), "note"));
+    if (entry.timing) dialog.append(timingPanel(entry.id, entry.timing));
     for (const note of entry.notes || []) {
       const details = el("details");
       details.append(el("summary", local(note.title)), el("p", local(note.body)));
-      article.append(details);
+      dialog.append(details);
     }
     const source = el("footer");
     source.append(el("p", entry.environment), el("p",
@@ -130,8 +135,8 @@
     if (entry.upstream?.startsWith("https://github.com/")) {
       source.append(link(entry.upstream, t("上游模型 ↗", "Upstream model ↗")));
     }
-    article.append(source);
-    return article;
+    dialog.append(source);
+    return dialog;
   }
 
   function evidence(source, revision) {
@@ -153,6 +158,17 @@
     }
   }
 
+  function taskExample(entry) {
+    const tasks = [...entry.samples || [], ...entry.responses || []].map(task => local(task.title));
+    return {
+      id: entry.id,
+      name: entry.name,
+      summary: entry.platform + " · " + tasks.join(t("、", ", ")),
+      sources: [{ kind: "mod", key: entry.id }],
+      example: entry
+    };
+  }
+
   function directory(group, revision) {
     const section = el("section", null, "support-group");
     section.id = group.id;
@@ -160,16 +176,29 @@
     heading.append(el("h2", local(group.title)), link("#bonus-title", t("返回目录 ↑", "Back to index ↑")));
     const grid = el("div", null, "support-grid");
     for (const item of group.items) {
-      const card = el("section", null, "support-card");
+      const card = el("article", null, "support-card");
       card.id = item.id;
       const sources = el("div", null, "support-sources");
       for (const source of item.sources) {
         const anchor = evidence(source, revision);
         anchor.title = source.key;
-        anchor.setAttribute("aria-label", local(item.name) + " · " + anchor.textContent);
+        anchor.setAttribute("aria-label", item.name + " · " + anchor.textContent);
         sources.append(anchor);
       }
-      card.append(el("h3", local(item.name)), el("p", local(item.summary)), sources);
+      card.append(el("h3", item.name), el("p", item.summary), sources);
+      if (item.example) {
+        const dialog = exampleDialog(item.example);
+        const show = el("button", t("样例与性能", "Examples and timings"));
+        show.type = "button";
+        show.setAttribute("aria-haspopup", "dialog");
+        show.setAttribute("aria-controls", dialog.id);
+        show.addEventListener("click", () => {
+          dialog.showModal();
+          dialog.scrollTop = 0;
+        });
+        sources.prepend(show);
+        card.append(dialog);
+      }
       grid.append(card);
     }
     section.append(heading, el("p", local(group.scope), "scope"), grid);
@@ -190,10 +219,16 @@
     try {
       const { entries, groups, evidence_revision: revision } = catalog;
       if (!groups?.length || !/^[a-f0-9]{40}$/.test(revision)) throw new Error("Missing directory");
-      content.replaceChildren(...entries.map(model), ...groups.map(group => directory(group, revision)));
+      const sections = groups.map(group => {
+        const items = group.items.map(item => ({
+          ...item, name: local(item.name), summary: local(item.summary)
+        }));
+        if (group.id === "tasks") items.push(...entries.map(taskExample));
+        return { ...group, items };
+      });
+      content.replaceChildren(...sections.map(group => directory(group, revision)));
       index.append(
-        ...entries.map(entry => shortcut(entry.id, entry.name, t("样例 ↓", "Examples ↓"))),
-        ...groups.map(group => shortcut(group.id, local(group.title), group.items.length + " ↓"))
+        ...sections.map(group => shortcut(group.id, local(group.title), group.items.length))
       );
       content.querySelectorAll("details").forEach((node, i) => { node.open = !!open[i]; });
     } catch {
@@ -201,14 +236,24 @@
       error.setAttribute("role", "alert");
       content.replaceChildren(error);
     }
-    index.append(link("./dataset-introductions.html", t("指定数据集与测试指南 →", "Datasets & test guide →")));
+    const guide = link("./dataset-introductions.html", t("指定数据集与测试指南", "Datasets & test guide"));
+    guide.append(el("span", "→"));
+    index.append(guide);
     content.setAttribute("aria-busy", "false");
   }
+  function revealTarget() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target || !content.contains(target)) return;
+    const dialog = target.closest("dialog");
+    if (dialog && !dialog.open) dialog.showModal();
+    target.scrollIntoView();
+  }
+  window.addEventListener("hashchange", revealTarget);
   window.addEventListener("vllm-hust:langchange", render);
   loadCatalog().then(data => {
     catalog = data;
     render();
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    revealTarget();
   }).catch(() => {
     catalog = null;
     render();

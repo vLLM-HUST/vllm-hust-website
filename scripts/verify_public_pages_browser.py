@@ -207,7 +207,25 @@ async def run(args):
                         await expect(page.locator("#tasks h2")).to_be_in_viewport()
                         await page.locator("#tasks .group-heading a").click()
                         await expect(page.locator("#bonus-title")).to_be_in_viewport()
-                        article = page.locator("#internlumina-u2")
+                        await expect(
+                            page.locator('#bonus-index a[href^="#"]')
+                        ).to_have_count(5)
+                        await expect(
+                            page.locator("#bonus-content > article")
+                        ).to_have_count(0)
+                        article = page.locator("#tasks .support-card#internlumina-u2")
+                        await expect(article).to_be_visible()
+                        dialog = article.locator("dialog")
+                        await expect(dialog).to_be_hidden()
+                        if width == 1440:
+                            assert await page.locator(
+                                "#tasks .support-card"
+                            ).evaluate_all(
+                                "cards => cards.every(c => c.offsetWidth === cards[0].offsetWidth && c.offsetHeight === cards[0].offsetHeight)"
+                            )
+                        opener = article.locator('[aria-haspopup="dialog"]')
+                        await opener.press("Enter")
+                        await expect(dialog).to_be_visible()
                         await expect(article.locator("img")).to_have_count(2)
                         await expect(article.locator("blockquote")).to_have_count(2)
                         for image in await article.locator("img").all():
@@ -221,6 +239,12 @@ async def run(args):
                         await details.press("Enter")
                         await expect(article.locator("tbody tr")).to_have_count(7)
                         await expect(article.locator("table")).to_be_visible()
+                        assert await dialog.evaluate(
+                            "d => d.scrollWidth <= d.clientWidth + 1"
+                        )
+                        await page.keyboard.press("Escape")
+                        await expect(dialog).to_be_hidden()
+                        await expect(opener).to_be_focused()
                         assert await page.evaluate(
                             "document.documentElement.scrollWidth <= innerWidth + 1"
                         )
