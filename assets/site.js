@@ -24,6 +24,7 @@
             navControlPlane: 'Control Plane',
             navContinuum: 'Agent Workspace',
             navPlugins: 'MOD catalog',
+            navBonus: 'Bonus support',
             navPublications: 'Papers & news',
             navPerformance: 'Performance data',
             navCommunity: 'Community',
@@ -68,6 +69,7 @@
             navControlPlane: '控制面',
             navContinuum: '智能体工作环境',
             navPlugins: 'MOD 目录',
+            navBonus: 'Bonus 扩展支持',
             navPublications: '论文与新闻',
             navPerformance: '性能数据',
             navCommunity: '社区',
@@ -95,7 +97,7 @@
         'demo-repository', 'fcs-domestic-chip-llm-recsys', 'llm-serving-workloads',
         'quality-bounded-inference-plugin', 'request-throttling-controller',
         'vllm-ascend-quantized-kv-cache-hust', 'vllm-hust-clm-lifecycle',
-        'vllm-hust-dla', 'vllm-hust-maintenance', 'vllm-hust-opfuse',
+        'vllm-hust-dla', 'vllm-hust-maintenance', 'vllm-hust-opfuse', 'vllm-hust-internlumina-u2',
     ]);
 
     function updateRepositoryAccess() {
@@ -161,6 +163,16 @@
         'dataset-introductions.html': {
             en: { title: 'Designated dataset tests · vLLM-HUST', 'footer-copy': 'Dataset sources, test instructions and evaluation tools.' },
             zh: { title: '指定数据集测试 · vLLM-HUST', 'footer-copy': '数据集来源、测试说明与评测工具。' },
+        },
+        'bonus.html': {
+            en: {
+                title: 'Bonus support · vLLM-HUST', 'bonus-title': 'Bonus support',
+                'bonus-lead': 'Explore additional models and tasks beyond the test guide. These results are separate from B0/B1 release comparisons.',
+            },
+            zh: {
+                title: 'Bonus 扩展支持 · vLLM-HUST', 'bonus-title': 'Bonus 扩展支持',
+                'bonus-lead': '这里收录测试指南之外的模型和任务，展示用例、运行条件与专项实测。结果不计入 B0/B1 正式版本对照。',
+            },
         },
         'serving-plan.html': {
             en: { 'footer-copy': 'Capacity & cost · Inputs stay in your browser.' },
@@ -280,11 +292,12 @@
         {
             id: 'performance',
             label: 'navPerformance',
-            pages: ['dataset-entrypoints', 'b0-b1', 'serving-plan'],
+            pages: ['dataset-entrypoints', 'b0-b1', 'serving-plan', 'bonus'],
             links: [
                 ['dataset-entrypoints', './dataset-introductions.html', 'navDatasetGuide'],
                 ['b0-b1', './b0-b1.html', 'navComparison'],
                 ['serving-plan', './serving-plan.html', 'navServingPlan'],
+                ['bonus', './bonus.html', 'navBonus'],
             ],
         },
         {
@@ -415,7 +428,7 @@
                 </div>
                 <nav class="site-directory-links" aria-label="Footer navigation">
                     <div><strong data-i18n-common="footerBuild">Build</strong><a href="./index.html" data-i18n-common="navProducts">Products</a><a href="./engine.html" data-i18n-common="navEngine">Engine</a><a href="./control-plane.html" data-i18n-common="navControlPlane">Control Plane</a><a href="./continuum.html" data-i18n-common="navContinuum">Continuum</a><a href="./plugins.html" data-i18n-common="navPlugins">Plugins</a><a href="./versions.html" data-i18n-common="navVersions">Versions</a></div>
-                    <div><strong data-i18n-common="footerPerformance">Performance data</strong><a href="./dataset-introductions.html" data-i18n-common="navDatasetGuide">1. Designated datasets</a><a href="./b0-b1.html" data-i18n-common="navComparison">2. B0/B1 results</a><a href="./serving-plan.html" data-i18n-common="navServingPlan">Capacity &amp; cost</a></div>
+                    <div><strong data-i18n-common="footerPerformance">Performance data</strong><a href="./dataset-introductions.html" data-i18n-common="navDatasetGuide">1. Designated datasets</a><a href="./b0-b1.html" data-i18n-common="navComparison">2. B0/B1 results</a><a href="./serving-plan.html" data-i18n-common="navServingPlan">Capacity &amp; cost</a><a href="./bonus.html" data-i18n-common="navBonus">Bonus support</a></div>
                     <div><strong data-i18n-common="footerPublications">Papers & news</strong><a href="./achievements.html" data-i18n-common="navAchievements">Papers & achievements</a><a href="./news.html" data-i18n-common="navNews">News</a></div>
                     <div><strong data-i18n-common="footerCommunity">Community</strong><a href="./members.html" data-i18n-common="navMembers">Members</a><a href="./contributors.html" data-i18n-common="navContributors">Contributors</a><a href="./conferences.html" data-i18n-common="navConferences">Conferences</a><a href="./courses.html" data-i18n-common="navCourses">Courses</a><a href="https://github.com/vLLM-HUST" target="_blank" rel="noopener noreferrer" data-i18n-common="navGithub">GitHub</a></div>
                     <div><strong data-i18n-common="navResources">Resources</strong><a href="./resources.html" data-i18n-common="navComputeResources">910B2 compute clusters</a><a href="./versions.html" data-i18n-common="navVersions">Versions</a><a href="./issues.html" data-i18n-common="navIssues">Issues</a></div>

@@ -56,7 +56,15 @@ def check_current_release_and_result_updates(page, components, release_history, 
         expect(pinned.locator(f"#{component} .release-component")).to_contain_text(
             label
         )
+    # The target is already rendered. Wait for the native navigation before filtering.
+    page.evaluate("""() => {
+        window.addEventListener('hashchange', () => {
+            window.releaseNavigation = location.hash;
+        }, {once: true});
+    }""")
     latest.locator('[data-release-component="intern-s2"]').click()
+    expect(page).to_have_url(re.compile(r"#intern-s2$"))
+    page.wait_for_function("window.releaseNavigation === '#intern-s2'")
     expect(page.locator("#intern-s2")).to_be_visible()
 
     for component_id, evidence_path, values in (
@@ -75,7 +83,11 @@ def check_current_release_and_result_updates(page, components, release_history, 
             expect(panel).to_contain_text(value)
 
     search = page.locator("[data-plugin-search]")
+    search.fill("InternLumina")
+    expect(page.locator("#internlumina-u2")).to_be_visible()
+    expect(page.locator("[data-pinned-release]")).to_have_count(0)
     search.fill("DiffSpec")
+    expect(page.locator("#internlumina-u2")).to_have_count(0)
     expect(page.locator("#diffspec")).to_be_visible()
     expect(page.locator("[data-pinned-release]")).to_have_count(0)
     expect(page.locator("#prefix-router-migration")).to_have_count(0)
@@ -396,6 +408,9 @@ def main():
                     components = {
                         c["id"]: c for c in payloads["ecosystem.json"]["components"]
                     }
+                    bonus = page.locator('#internlumina-u2 a[href="./bonus.html#internlumina-u2"]')
+                    expect(bonus).to_be_visible()
+                    expect(bonus).to_contain_text("Bonus")
                     if "concur-controller-mod" in components:
                         card = page.locator("#concur-controller-mod.plugin-card")
                         expect(card).to_be_visible()
