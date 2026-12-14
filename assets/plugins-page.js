@@ -1766,7 +1766,7 @@ vllm-hust-ext extension check ${extensionId}`
     card.dataset.projectComponentCount = String(projectItems.length);
     const cover = element("div", "workshop-cover");
     const displayName = local(item, "catalog_project_name") || local(item, "name");
-    const initials = displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 3).toUpperCase();
+    const initials = item.catalog_mark || displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 3).toUpperCase();
     cover.append(
       element("span", "workshop-cover-type", taxonomyLabel("kind", taxonomy.kind)),
       element("strong", "workshop-cover-mark", initials)
@@ -1901,6 +1901,12 @@ vllm-hust-ext extension check ${extensionId}`
       upstream.target = "_blank";
       upstream.rel = "noopener noreferrer";
       footer.append(upstream);
+    }
+    if (item.bonus_url === "./bonus.html#" + item.id) {
+      const bonus = element("a", "plugin-repository", language() === "zh"
+        ? "Bonus · 样例与性能对照 →" : "Bonus · Examples and timings →");
+      bonus.href = item.bonus_url;
+      footer.append(bonus);
     }
     if (item.documentation_url) {
       const detailsLink = element("a", "plugin-repository", language() === "zh" ? "项目介绍 →" : "Project details →");

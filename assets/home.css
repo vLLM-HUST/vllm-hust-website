@@ -629,7 +629,10 @@ body[data-page="home"] .lang-toggle {
 .execution-home-compact .execution-architecture a { min-height: 0; padding: 17px 19px; }
 .execution-home-compact .execution-architecture strong { margin-top: 0; font-size: 20px; }
 .execution-home-compact .execution-architecture small { line-height: 1.45; }
-.home-evidence-grid { margin-bottom: 18px; }
+.home-evidence-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+@media (max-width: 1100px) {
+  .home-evidence-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .home-evidence-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

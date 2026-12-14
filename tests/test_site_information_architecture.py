@@ -15,6 +15,7 @@ def test_labels_titles_and_footer_use_bilingual_public_copy() -> None:
     assert "navMembers: 'Organization members'" in SITE_JS
     for name in (
         "index.html",
+        "bonus.html",
         "b0-b1.html",
         "dataset-introductions.html",
         "serving-plan.html",
@@ -50,14 +51,18 @@ def test_engine_explains_mod_first_focus_and_two_supporting_forks() -> None:
     assert "独立的推理引擎" not in HOME
 
 
-def test_only_performance_navigation_is_reduced_to_three_deliverables() -> None:
+def test_performance_navigation_keeps_three_steps_and_separate_bonus() -> None:
     groups = SITE_JS.split("const NAV_GROUPS =", 1)[1].split("function navLink", 1)[0]
     performance = groups.split("id: 'performance'", 1)[1].split("id: 'community'", 1)[0]
-    assert "pages: ['dataset-entrypoints', 'b0-b1', 'serving-plan']" in performance
+    assert (
+        "pages: ['dataset-entrypoints', 'b0-b1', 'serving-plan', 'bonus']"
+        in performance
+    )
     assert (
         performance.index("./dataset-introductions.html")
         < performance.index("./b0-b1.html")
         < performance.index("./serving-plan.html")
+        < performance.index("./bonus.html")
     )
     assert groups.count("id:") == 5
     for name in ("publications", "community", "resources"):

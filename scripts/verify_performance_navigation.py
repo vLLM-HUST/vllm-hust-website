@@ -16,7 +16,12 @@ from verify_five_dataset_comparison_browser import latest_official_release
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "output/playwright/performance-navigation"
 PAGES = ("index.html", "dataset-introductions.html", "b0-b1.html", "serving-plan.html")
-LINKS = ["./dataset-introductions.html", "./b0-b1.html", "./serving-plan.html"]
+LINKS = [
+    "./dataset-introductions.html",
+    "./b0-b1.html",
+    "./serving-plan.html",
+    "./bonus.html",
+]
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -428,6 +433,9 @@ def main():
                             if language == "zh"
                             else "The vLLM and Ascend forks support MOD optimizations."
                         )
+                        expect(
+                            page.locator('#stack a[href="./bonus.html"]')
+                        ).to_be_visible()
                         expect(page.locator("#stack-results-link")).to_have_attribute(
                             "href", "./plugins.html#plugin-catalog"
                         )

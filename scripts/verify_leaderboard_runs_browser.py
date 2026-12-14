@@ -81,7 +81,8 @@ def main():
 
             # Legacy evidence remains reachable directly; primary discovery follows the new workflow.
             group = page.locator('.site-nav [data-nav-group="performance"]')
-            assert group.locator("a").count() == 3
+            assert group.locator("a").count() == 4
+            assert group.locator('a[href="./bonus.html"]').count() == 1
             assert group.locator('[data-nav-page="leaderboard-v2"]').count() == 0
             nav = group.locator('a[href="./b0-b1.html"]')
             assert nav.count() == 1

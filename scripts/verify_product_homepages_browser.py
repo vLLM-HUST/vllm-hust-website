@@ -533,13 +533,19 @@ def verify_home_product_navigation(browser, args, rows):
                     "href", "./dataset-introductions.html"
                 )
                 evidence = page.locator(".home-evidence-card")
-                expect(evidence).to_have_count(3)
+                expect(evidence).to_have_count(4)
                 expect(evidence.locator("strong")).to_have_text(
-                    ["B0/B1 正式版本对照", "指定数据集与测试指南", "数据集实测矩阵"]
+                    [
+                        "B0/B1 正式版本对照",
+                        "指定数据集与测试指南",
+                        "Bonus 扩展支持",
+                        "数据集实测矩阵",
+                    ]
                     if language == "zh"
                     else [
                         "B0/B1 release comparison",
                         "Datasets & test guide",
+                        "Bonus support",
                         "Dataset validation matrix",
                     ]
                 )
@@ -548,6 +554,7 @@ def verify_home_product_navigation(browser, args, rows):
                     (
                         "./b0-b1.html",
                         "./dataset-introductions.html",
+                        "./bonus.html",
                         "./dataset-validation.html",
                     ),
                     strict=True,

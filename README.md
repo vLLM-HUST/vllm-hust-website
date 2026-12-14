@@ -60,6 +60,16 @@ _该区块由 `data/version_meta.json` 驱动，运行 `python scripts/sync_vers
 - Consistency/stale check: `bash scripts/check_stale_versions.sh`
 - 维护说明：`docs/VERSION_METADATA.md`
 
+## Bonus 扩展支持
+
+[Bonus](https://vllm-hust.sage.org.ai/bonus.html) 收录指定测试指南之外的模型和任务。首页、性能数据菜单和测试指南均提供入口，正式 B0/B1
+测试流程保持独立。
+
+在 benchmark 的 `website-publication/data/bonus/catalog.json` 中追加条目，使用 MOD 目录的稳定 ID。 在
+`ecosystem.json` 对应条目设置 `bonus_url` 为 `./bonus.html#<id>`，即可从 MOD 卡片进入样例页。 复验用例与研发计时分开记录。没有配对时省略
+`timing`，不填估计值。样图与公开记录随 benchmark 来源发布。 页面校验来源清单中的字节数与 SHA256，再按条目生成导航和详情。核验入口见
+`scripts/verify_public_pages_browser.py` 和 `scripts/verify_plugin_effects_browser.py`。
+
 ## 首页应用展示
 
 - [Sage Mate 学术分身](https://twin.sage.org.ai/) 提供研究方向、课题组和公开资料问答。
