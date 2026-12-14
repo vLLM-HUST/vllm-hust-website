@@ -297,7 +297,7 @@ def test_pegaflow_credits_upstream_and_scopes_local_adaptation_maintainers() -> 
 
     assert "外部 KV 状态服务" in by_id("pegaflow")["summary_zh"]
     assert (
-        "其他模型、设备、并行拓扑与服务容量尚未完成资格验证"
+        "验证配置为 Ascend 910B2、Qwen3.5-35B-A3B BF16、TP2/PP1，服务容量待测"
         in by_id("pegaflow")["summary_zh"]
     )
     connector_summary = by_id("pegaflow-vllm-connectors")["summary_zh"]
@@ -1183,7 +1183,11 @@ def test_quantization_entries_preserve_runtime_boundaries() -> None:
     assert toolkit["artifact_type"] == "tool"
     assert toolkit["system_role"] == "offline_model_quantization"
     assert "bundled fail-closed artifact validator" in toolkit["summary_en"]
-    assert "The validator ships as a toolkit subcomponent" in toolkit["summary_en"]
+    assert "内置校验器会拒绝无效产物" in toolkit["summary_zh"]
+    assert (
+        "Online serving requires typed loader and operator interfaces"
+        in toolkit["summary_en"]
+    )
     assert latchmoe["integration_surfaces"] == [
         "vllm.general_plugins",
         "vllm-ascend-hust MoE offload seam v2 (organization PR #9 merged)",
@@ -1772,7 +1776,9 @@ def test_promoted_runtime_entries_publish_current_hardware_contracts() -> None:
     assert quantized["compatibility"]["status"] == "experimental"
     assert quantized["evidence_level"] == "hardware_verified"
     assert quantized["public_effect_status"] == "validated"
-    assert "No matched performance comparison" in quantized["public_effect_en"]
+    assert "ACL Graph replay" in quantized["public_effect_en"]
+    assert "three OpenAI API requests" in quantized["public_effect_en"]
+    assert "Paired performance testing is pending" in quantized["public_effect_en"]
 
     pipeline = by_id("pipeline-microbatch-migration")
     assert pipeline["compatibility"]["status"] == "verified"

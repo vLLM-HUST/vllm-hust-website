@@ -144,6 +144,11 @@ def main():
                         path=str(args.output / f"{suffix}.png"), full_page=True
                     )
                 else:
+                    page.wait_for_selector(".plugin-card")
+                    advanced = page.locator(".mod-advanced")
+                    assert not advanced.evaluate("el => el.open")
+                    advanced.locator("summary").focus()
+                    page.keyboard.press("Enter")
                     page.wait_for_selector(".workload-filter")
                     if page.locator("html").get_attribute("lang").startswith("zh"):
                         page.locator("#langToggle").click()
@@ -163,7 +168,12 @@ def main():
                     assert (
                         pegaflow.get_attribute("data-project-component-count") == "2"
                     ), pegaflow_text
-                    assert "PROJECT COMPONENTS" in pegaflow_text, pegaflow_text
+                    assert (
+                        pegaflow.locator(
+                            ".plugin-project-components .plugin-community-label"
+                        ).first.text_content()
+                        == "Project components"
+                    ), pegaflow_text
                     assert "PegaFlow KV Transfer" in pegaflow.inner_text()
                     assert "+6.34%" in pegaflow.inner_text()
                     performance_link = pegaflow.locator(

@@ -507,16 +507,16 @@ typed KV 路径在 Mooncake 与 PegaFlow 的真实等价和回退门槛通过前
 </aside>
       <aside class="plugin-runtime-note">
 <strong>
-<span class="lang-en">Extension release and platform support are separate gates</span>
-<span class="lang-zh">扩展发布与平台支持采用不同门禁</span>
+<span class="lang-en">Extension compatibility and CPU test results</span>
+<span class="lang-zh">扩展兼容性与 CPU 测试结果</span>
 </strong>
 <p>
-<span class="lang-en">The opt-in ecosystem reorganization can be published with experimental labels because its focused compatibility and rollback gates pass.
-The official CPU image still fails 17 of 96 upstream-identical fused-MoE BF16 vec cases, so CPU support and release-candidate promotion remain blocked.
-The exact kernel, test, and tolerance files match upstream main; focused diagnostics also show that fast-exp alone and reference accumulation order do not explain the failures.
+<span class="lang-en">The opt-in extensions passed compatibility and rollback checks and remain experimental.
+The official CPU image failed 17 of 96 upstream fused-MoE BF16 vector tests. CPU support and release-candidate promotion are on hold.
+The kernel, test and tolerance files match upstream main. Neither fast-exp alone nor the reference accumulation order explains the failures.
 </span>
-<span class="lang-zh">生态重组的兼容与回退专项门禁已经通过，因此可以保持 opt-in 与实验性标签发布；但官方 CPU 镜像在与上游完全相同的 fused-MoE BF16 vec 矩阵中仍有 17/96 个 case 失败，所以 CPU 支持声明与 release-candidate 晋级继续阻塞。
-内核、测试和容差文件与 upstream main 一致，专项诊断也表明 fast-exp 本身及参考累加顺序都不足以解释失败。
+<span class="lang-zh">可选扩展已通过兼容性和回退测试，当前处于实验阶段。官方 CPU 镜像在上游 fused-MoE BF16 向量测试中有 17 项失败，共 96 项。CPU 支持和候选版本发布暂缓。
+内核、测试和容差文件与上游主分支一致。单独调整 fast-exp 或参考实现的累加顺序都未能解释这些失败。
 </span>
 </p>
 </aside>
