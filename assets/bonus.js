@@ -35,7 +35,7 @@
     }
     const data = JSON.parse(new TextDecoder().decode(bytes));
     if (data.schema !== "bonus-support/v1" || !data.entries?.length) throw new Error("Empty catalog");
-    return data.entries;
+    return data;
   }
 
   function timingPanel(id, timing) {
@@ -134,16 +134,67 @@
     return article;
   }
 
-  let entries;
+  function evidence(source, revision) {
+    const { kind, key } = source;
+    if (!/^[a-z0-9][a-z0-9_.-]*$/.test(key)) throw new Error("Invalid evidence key");
+    switch (kind) {
+      case "publication":
+        return link("./data/" + key, key.endsWith("_evidence.json") ?
+          t("逐次记录 ↗", "Run logs ↗") : t("数据记录 ↗", "Data ↗"));
+      case "report":
+        return link("https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/" +
+          revision + "/reports/" + key + "/README.md", t("实验报告 ↗", "Run report ↗"));
+      case "mod":
+        return link("./plugins.html#" + key, "MOD · " + key + " →");
+      case "showcase":
+        return link("https://vllm-hust.github.io/" + key + "/", t("项目展示 ↗", "Project site ↗"));
+      default:
+        throw new Error("Unknown evidence type");
+    }
+  }
+
+  function directory(group, revision) {
+    const section = el("section", null, "support-group");
+    section.id = group.id;
+    const heading = el("div", null, "group-heading");
+    heading.append(el("h2", local(group.title)), link("#bonus-title", t("返回目录 ↑", "Back to index ↑")));
+    const grid = el("div", null, "support-grid");
+    for (const item of group.items) {
+      const card = el("section", null, "support-card");
+      card.id = item.id;
+      const sources = el("div", null, "support-sources");
+      for (const source of item.sources) {
+        const anchor = evidence(source, revision);
+        anchor.title = source.key;
+        anchor.setAttribute("aria-label", local(item.name) + " · " + anchor.textContent);
+        sources.append(anchor);
+      }
+      card.append(el("h3", local(item.name)), el("p", local(item.summary)), sources);
+      grid.append(card);
+    }
+    section.append(heading, el("p", local(group.scope), "scope"), grid);
+    return section;
+  }
+
+  function shortcut(id, title, hint) {
+    const anchor = link("#" + id, title);
+    anchor.append(el("span", hint));
+    return anchor;
+  }
+
+  let catalog;
   function render() {
-    if (entries === undefined) return;
+    if (catalog === undefined) return;
     const open = Array.from(content.querySelectorAll("details"), node => node.open);
     index.replaceChildren();
-
     try {
-      if (!entries) throw new Error("Missing support records");
-      index.append(...entries.map(entry => link("#" + entry.id, entry.name)));
-      content.replaceChildren(...entries.map(model));
+      const { entries, groups, evidence_revision: revision } = catalog;
+      if (!groups?.length || !/^[a-f0-9]{40}$/.test(revision)) throw new Error("Missing directory");
+      content.replaceChildren(...entries.map(model), ...groups.map(group => directory(group, revision)));
+      index.append(
+        ...entries.map(entry => shortcut(entry.id, entry.name, t("样例 ↓", "Examples ↓"))),
+        ...groups.map(group => shortcut(group.id, local(group.title), group.items.length + " ↓"))
+      );
       content.querySelectorAll("details").forEach((node, i) => { node.open = !!open[i]; });
     } catch {
       const error = el("p", t("支持记录暂不可用，请刷新重试。", "Support records are unavailable. Please reload."));
@@ -155,11 +206,11 @@
   }
   window.addEventListener("vllm-hust:langchange", render);
   loadCatalog().then(data => {
-    entries = data;
+    catalog = data;
     render();
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }).catch(() => {
-    entries = null;
+    catalog = null;
     render();
   });
 })();

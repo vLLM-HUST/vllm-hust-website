@@ -165,6 +165,48 @@ async def run(args):
                         await expect(
                             page.locator('[data-nav-page="bonus"]')
                         ).to_have_attribute("aria-current", "page")
+                        headings = page.locator(".bonus h1, .bonus h2, .bonus h3")
+                        expected_ink = (
+                            "rgb(21, 42, 46)"
+                            if theme == "light"
+                            else "rgb(242, 247, 246)"
+                        )
+                        await expect(page.locator("#tasks h2")).to_be_visible()
+                        assert await headings.evaluate_all(
+                            "(nodes, ink) => nodes.every(n => getComputedStyle(n).color === ink)",
+                            expected_ink,
+                        )
+                        for group in (
+                            "compatibility",
+                            "tasks",
+                            "specialized",
+                            "historical",
+                            "platforms",
+                        ):
+                            shortcut = page.locator(f'#bonus-index a[href="#{group}"]')
+                            await expect(shortcut).to_be_visible()
+                            await expect(page.locator(f"#{group} h2")).to_be_visible()
+                        await expect(page.locator("#compatibility h2")).to_have_text(
+                            "R11 兼容模型" if lang == "zh" else "R11 compatible models"
+                        )
+                        await expect(
+                            page.locator(
+                                '#intern-s2 a[href="./plugins.html#intern-s2"]'
+                            )
+                        ).to_be_visible()
+                        await expect(page.locator("#longbench a")).to_have_attribute(
+                            "href",
+                            re.compile(r"/blob/[0-9a-f]{40}/reports/.+/README[.]md$"),
+                        )
+                        await expect(
+                            page.locator(
+                                '#platforms a[href="./data/leaderboard_frontier.json"]'
+                            ).first
+                        ).to_be_visible()
+                        await page.locator('#bonus-index a[href="#tasks"]').click()
+                        await expect(page.locator("#tasks h2")).to_be_in_viewport()
+                        await page.locator("#tasks .group-heading a").click()
+                        await expect(page.locator("#bonus-title")).to_be_in_viewport()
                         article = page.locator("#internlumina-u2")
                         await expect(article.locator("img")).to_have_count(2)
                         await expect(article.locator("blockquote")).to_have_count(2)
