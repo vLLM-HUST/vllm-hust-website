@@ -83,6 +83,7 @@ def check_current_release_and_result_updates(page, components, release_history, 
             expect(panel).to_contain_text(value)
 
     search = page.locator("[data-plugin-search]")
+    expect(page.locator('.mod-links a[href="./bonus.html"]')).to_be_visible()
     search.fill("InternLumina")
     expect(page.locator("#internlumina-u2")).to_be_visible()
     expect(page.locator("[data-pinned-release]")).to_have_count(0)
@@ -170,11 +171,22 @@ def check_product_views(page, taxonomy):
                 product == "control-plane"
             )
             # A filter with a real phase must not escape its product scope.
+            advanced = page.locator(".mod-advanced")
+            if not advanced.evaluate("d => d.open"):
+                advanced.locator("summary").click()
             phases = page.locator("[data-phase]:enabled:not([data-phase=all])")
             if phases.count():
                 phases.first.click()
                 filtered = set(cards.evaluate_all("nodes => nodes.map(n => n.id)"))
                 assert filtered and filtered <= expected[product]
+                expect(advanced.locator(".active-filters")).not_to_be_empty()
+                page.locator("[data-reset-filters]").click()
+                expect(advanced.locator(".active-filters")).to_be_empty()
+                expect(button).to_have_attribute("aria-pressed", "true")
+                assert (
+                    set(cards.evaluate_all("nodes => nodes.map(n => n.id)"))
+                    == expected[product]
+                )
             search.fill("no-such-product-mod-entry")
             expect(cards).to_have_count(0)
             # Switching products clears filters and search, including empty states.

@@ -59,8 +59,11 @@ def test_muxpd_has_three_paired_contracts_and_an_explicit_launch_boundary():
         "vllm.batch-admission-policy.v1",
     ):
         assert contract in entry["note_en"] and contract in entry["note_zh"]
-    assert "enablement do not start a model" in entry["note_en"]
-    assert "all three components, not merely health readiness" in entry["note_en"]
+    assert (
+        "Enablement saves the configuration. The serve command starts the model."
+        in entry["note_en"]
+    )
+    assert "successful output receipts from all three components" in entry["note_en"]
     command = entry["command"]
     steps = [
         'export VLLM_HUST_EXT_CONFIG="$PWD/muxpd-state/config.json"',
@@ -108,11 +111,8 @@ def test_muxpd_alpha_keeps_the_numerical_limitation_visible_in_both_languages():
         "https://github.com/vLLM-HUST/vllm-ascend-MuxPD-hust/issues/23"
     )
     assert "Experimental alpha" in entry["note_en"]
-    assert (
-        "does not guarantee token-by-token or exact text consistency"
-        in entry["note_en"]
-    )
-    assert "不保证与原生 vLLM 逐 token 或文本精确一致" in entry["note_zh"]
+    assert "tokens and output text can differ from native vLLM" in entry["note_en"]
+    assert "token 和输出文本可能与原生 vLLM 有差异" in entry["note_zh"]
     assert "Issue #23" in entry["note_en"] and "Issue #23" in entry["note_zh"]
     source = SCRIPT.read_text()
     assert "limitation.href = value.limitation" in source

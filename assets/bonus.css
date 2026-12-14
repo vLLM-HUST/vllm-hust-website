@@ -129,3 +129,31 @@ body[data-page="bonus"]:has(dialog[open]) { overflow: hidden; }
   .bonus dialog > header { padding: 10px 0; }
   .bonus dialog > header h3 { font-size: 1.1rem; }
 }
+
+.bonus [hidden] { display: none !important; }
+.bonus .bonus-tools, .bonus .bonus-query { display: flex; align-items: center; gap: 16px; }
+.bonus .bonus-tools { margin: 22px 0 14px; font-size: .94rem; }
+.bonus .bonus-query {
+  flex: 1; min-width: 0; padding: 0 14px; gap: 12px;
+  border: 1px solid var(--rule); border-radius: 10px; background: var(--paper);
+}
+.bonus .bonus-query:focus-within { border-color: var(--accent); }
+#bonus-search {
+  flex: 1; min-width: 0; padding: 12px 0; font: inherit; color: var(--text);
+  border: 0; background: transparent; line-height: 1.5;
+}
+#bonus-search::-webkit-search-cancel-button { display: none; }
+#bonus-search::placeholder, #bonus-count { color: var(--subtle); opacity: 1; }
+#bonus-count { white-space: nowrap; font-size: .86rem; font-variant-numeric: tabular-nums; }
+#bonus-index { margin-top: 12px; }
+#bonus-index a, .bonus .support-card { transition: border-color .15s; }
+#bonus-index a:hover, .bonus .support-card:focus-within, .bonus .support-card:hover { border-color: var(--accent); }
+.bonus .support-card > p { line-height: 1.72; }
+.bonus .support-sources a, .bonus .group-heading a, #bonus-mods, .bonus .support-sources button { text-decoration: none; }
+.bonus .support-sources :is(a,button):hover, .bonus .group-heading a:hover, #bonus-mods:hover { text-decoration: underline; }
+@media (max-width: 700px) {
+  .bonus .bonus-tools { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 14px; }
+  .bonus .bonus-query { padding-inline: 10px; gap: 8px; }
+  #bonus-search { font-size: 16px; }
+  #bonus-mods { justify-self: end; }
+}

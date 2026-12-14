@@ -179,7 +179,7 @@ def main():
                                 page.locator(".plugin-catalog-scope")
                             ).to_contain_text(str(active_count))
                             expect(
-                                page.locator(".plugin-catalog-scope")
+                                page.locator("[data-plugin-status]")
                             ).to_contain_text(str(card_count))
                             expect(page.locator(".plugin-card")).to_have_count(
                                 card_count
@@ -204,15 +204,12 @@ def main():
                             expect(
                                 page.locator(".plugin-compatibility-facts").first
                             ).to_be_hidden()
-                            selectors = [".plugin-catalog-scope", ".plugin-summary"]
-                            # Hero is a gradient: verify its explicitly light text,
-                            # not a flat-color contrast approximation through it.
-                            assert (
-                                page.locator("#plugins-lede").evaluate(
-                                    "e => getComputedStyle(e).color"
-                                )
-                                == "rgb(199, 212, 209)"
-                            )
+                            selectors = [
+                                "#plugins-lede",
+                                "[data-plugin-status]",
+                                ".plugin-catalog-scope",
+                                ".plugin-summary",
+                            ]
                             if width == 390:
                                 assert (
                                     page.locator(".plugin-controls").evaluate(

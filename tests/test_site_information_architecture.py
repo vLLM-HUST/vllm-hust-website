@@ -251,7 +251,7 @@ def test_ecosystem_page_marks_entry_point_standard_as_legacy() -> None:
     assert "former entry-point-based Plugin Standard 1.0" in page
     assert "Manifest `0.3`" in standard
     assert "`0.3-experimental` remain readable migration inputs" in standard
-    assert "One materializer does not prove ecosystem compatibility" in page
+    assert "Connector and policy compatibility" in page
     assert "Zero typed providers retain legacy auto-discovery" in page
     assert "explicit victim_selector_plugin must select exactly one" in page
     assert "Platform, operator, and model-runner materializers remain pending" in page

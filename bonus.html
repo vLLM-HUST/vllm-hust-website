@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/bonus.html">
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png">
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-nav-20261029">
-  <link rel="stylesheet" href="./assets/bonus.css?v=20261214-3">
+  <link rel="stylesheet" href="./assets/bonus.css?v=20261214-4">
 </head>
 <body data-page="bonus">
   <nav class="site-nav">
@@ -24,14 +24,22 @@
   <main class="site-shell bonus">
     <header>
       <h1 id="bonus-title">Bonus support</h1>
-      <p id="bonus-lead">Additional models and tasks beyond the test guide. Results here are separate from B0/B1 release comparisons.</p>
+      <p id="bonus-lead">Additional models, tasks and platforms with test configurations and run reports.</p>
+      <div class="bonus-tools" hidden>
+        <div class="bonus-query">
+          <input id="bonus-search" type="search" aria-label="Search models, tasks and hardware">
+          <button type="button" id="bonus-clear" hidden></button>
+          <span id="bonus-count" role="status"></span>
+        </div>
+        <a href="./plugins.html" id="bonus-mods">MOD catalog →</a>
+      </div>
       <nav id="bonus-index" aria-label="Bonus"></nav>
     </header>
     <div id="bonus-content" aria-busy="true"><p role="status">Loading… / 加载中…</p></div>
     <noscript><a href="./data/bonus/catalog.json">Support records / 支持记录</a></noscript>
   </main>
   <footer class="site-footer"><span id="footer-copy">vLLM-HUST</span></footer>
-  <script src="./assets/site.js?v=public-audit-20261101&amp;nav=bonus-20261214"></script>
-  <script src="./assets/bonus.js?v=20261214-3"></script>
+  <script src="./assets/site.js?v=public-audit-20261101&amp;nav=bonus-20261214-4"></script>
+  <script src="./assets/bonus.js?v=20261214-4"></script>
 </body>
 </html>

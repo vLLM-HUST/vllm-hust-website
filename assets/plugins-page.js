@@ -64,8 +64,8 @@
     mod: "MOD",
     entries: "个项目",
     empty: "没有符合当前筛选条件的组件。",
-    repository: "规范仓库",
-    noRepository: "尚无公开主仓库",
+    repository: "项目仓库",
+    noRepository: "无公开仓库链接",
     searchPlaceholder: "搜索 MOD、宿主、平台或仓库",
     evidence: "证据",
     ownership: "维护",
@@ -85,7 +85,7 @@
     stars: "Stars",
     pullRequests: "开放 PR",
     forks: "Forks",
-    publicEffect: "公开效果",
+    publicEffect: "测试结果",
     measuredResults: "实测结果",
     retestPending: "重组后待复测",
     retestPendingCopy: "已有实测对应历史版本，当前版本待复测。",
@@ -115,7 +115,7 @@
     python: "Python",
     requirements: "前置条件",
     followup: "负责人跟进 Issue",
-    details: "兼容性与技术详情",
+    details: "兼容性与接入",
     testReview: "测试配置与复查",
     normalizedReview: "以下为实测的基线与候选配置。",
     legacyReviewWarning: "历史记录的配置不全。下列结果适用于记录中的 token、计时和并发口径。",
@@ -134,9 +134,9 @@
     launchCommand: "启动命令",
     mtp4Example: "原生 MTP4 完整复现样例",
     allPhases: "全部阶段",
-    allScenarios: "全部场景 / 用例",
+    allScenarios: "全部场景",
     phaseAxis: "生命周期阶段",
-    scenarioTraits: "适用场景 / 用例",
+    scenarioTraits: "应用场景",
     allPhaseDescription: "按 MOD 在推理流程中的作用阶段筛选。",
     allScenarioDescription: "场景标签表示已记录的典型用例。",
     installRun: "安装 / 启动",
@@ -160,10 +160,10 @@
     componentRepository: "组件仓库",
     forkBadge: "上游同步 fork",
     forksTitle: "上游同步 HUST 分支系统",
-    forksCopy: "这些仓库跟随官方项目演进，只承载 HUST 必需的窄幅差异。它们是完整系统或平台发行分支，不是插件。"
+    forksCopy: "这些发行分支跟随上游项目更新，维护 HUST 的引擎、后端与平台适配。"
   } : {
     all: "All",
-    extensions: "All classified",
+    extensions: "All types",
     runtime_mod: "Runtime MODs",
     connector_mod: "Connector MODs",
     tool_mod: "Tool MODs",
@@ -173,9 +173,9 @@
     mod: "MOD",
     entries: "projects",
     empty: "No classified components match the current filters.",
-    repository: "Canonical repository",
-    noRepository: "No public canonical repository",
-    searchPlaceholder: "Search MOD, host, platform, or repository",
+    repository: "Project repository",
+    noRepository: "No public repository link",
+    searchPlaceholder: "Search MODs or repositories",
     evidence: "Evidence",
     ownership: "Ownership",
     maintainers: "Original creators",
@@ -194,7 +194,7 @@
     stars: "Stars",
     pullRequests: "Open PRs",
     forks: "Forks",
-    publicEffect: "Public result",
+    publicEffect: "Test results",
     measuredResults: "Measured results",
     retestPending: "Fresh qualification pending",
     retestPendingCopy: "Published results cover earlier versions. The current version awaits retesting.",
@@ -224,7 +224,7 @@
     python: "Python",
     requirements: "Requirements",
     followup: "Owner follow-up issue",
-    details: "Compatibility & technical details",
+    details: "Compatibility and setup",
     testReview: "Test configuration & review",
     normalizedReview: "Baseline and candidate settings for the reported measurements.",
     legacyReviewWarning: "This historical result has incomplete configuration details. It applies to the recorded token, timing, and concurrency settings.",
@@ -243,7 +243,7 @@
     launchCommand: "Launch command",
     mtp4Example: "Complete native MTP4 reproduction example",
     allPhases: "All phases",
-    allScenarios: "All scenarios / use cases",
+    allScenarios: "All use cases",
     phaseAxis: "Lifecycle phase",
     scenarioTraits: "Scenario / use-case fit",
     allPhaseDescription: "Filter by where a MOD operates in the inference pipeline.",
@@ -345,7 +345,7 @@
       host_integration_pending: { en: "Host integration pending", zh: "宿主接入待完成" },
       topology_limited: { en: "Topology-limited evidence", zh: "拓扑受限证据" },
       functionally_validated: { en: "Functionally validated", zh: "功能已验证" },
-      no_performance_claim: { en: "No performance claim", zh: "不声明性能收益" },
+      no_performance_claim: { en: "Performance unmeasured", zh: "性能待测" },
       observer_contract_pending: { en: "Observer contract pending", zh: "观察契约待完成" },
       offline_tool: { en: "Offline tool", zh: "离线工具" },
       metadata_validation_only: { en: "Metadata validation only", zh: "仅元数据校验" },
@@ -461,13 +461,11 @@
       if (id === 'continuum') button.append(element('small', '', language() === 'zh' ? '架构规划' : 'Architecture planning'));
       const link = element('a', '', language() === 'zh' ? '产品主页 ↗' : 'Product home ↗');
       link.href = href;
+      link.setAttribute("aria-label", name + " · " + link.textContent);
       card.append(button, link); root.append(card);
     });
     document.querySelector('[data-product-filter="all"]').setAttribute('aria-pressed', String(selectedProduct === 'all'));
     document.querySelector('[data-product-navigation]').setAttribute('aria-label', language() === 'zh' ? '按产品浏览 MOD' : 'Browse MODs by product');
-    document.querySelector('[data-product-view-note]').textContent = language() === 'zh'
-      ? '按现有组件身份浏览；宿主与接入状态见各条目。'
-      : 'Browse by existing component role; each entry retains its host and integration status.';
     const planned = selectedProduct === 'continuum';
     document.querySelectorAll('.plugin-controls, .workload-navigation').forEach(node => { node.hidden = planned; });
     document.querySelectorAll('.workshop-scope-note').forEach(node => { node.hidden = !['all', 'engine'].includes(selectedProduct); });
@@ -485,6 +483,7 @@
   function renderCurrentRelease() {
     if (!currentReleaseRoot) return;
     currentReleaseRoot.hidden = !currentComponents.size || !["all", "engine"].includes(selectedProduct);
+    document.querySelector("[data-release-link]").hidden = currentReleaseRoot.hidden;
     if (currentReleaseRoot.hidden) return;
     const release = currentRelease.full_acceptance;
     const id = currentRelease.id.toUpperCase();
@@ -553,7 +552,7 @@
     (zh ? ['记忆与上下文组织', '文件与工具产物管理', '沙箱预热、快照与复用', '任务检查点与恢复']
       : ['Memory and context assembly', 'Files and tool artifacts', 'Sandbox warmup, snapshots and reuse', 'Task checkpoints and recovery'])
       .forEach(text => list.append(element('li', '', text)));
-    panel.append(list, element('p', '', zh ? '上述为扩展方向，现有目录尚无 Continuum MOD。' : 'These are extension directions; the current catalog has no Continuum MODs.'));
+    panel.append(list, element('p', '', zh ? 'Continuum 正在规划首批扩展。' : 'The first Continuum extensions are in planning.'));
     const link = element('a', '', zh ? '查看 Continuum 规划与负责人招募 ↗' : 'Continuum plans & lead recruitment ↗');
     link.href = './continuum.html'; panel.append(link);
     return panel;
@@ -604,8 +603,8 @@ vllm serve /path/to/Qwen2.5-3B-Instruct \
       title_zh: "安装并显式启用 MuxPD",
       action_en: "installation, launch and rollback",
       action_zh: "安装、启动与回滚",
-      note_en: "Experimental alpha on the pinned Ascend stack only. Functional qualification does not guarantee token-by-token or exact text consistency with native vLLM; see the numerical limitation in Issue #23. Use the Manager 0.3.1.dev1 build and wheel checksums specified in the release. The Manager projects vllm.scheduler-class.v1, vllm.worker-class.v1 and vllm.batch-admission-policy.v1 together. Installation, configuration and enablement do not start a model; only the explicit serve command launches it. Live effectiveness requires successful output receipts from all three components, not merely health readiness. Drain requests and stop the old service before rollback: disable changes only the next launch. Restart native vLLM in fresh workers, not with vllm-muxpd serve. See the guide for exact software, model and device restrictions.",
-      note_zh: "仅限固定 Ascend 软件栈的实验性 alpha。功能验收不保证与原生 vLLM 逐 token 或文本精确一致；数值限制见 Issue #23。请使用发布说明指定的 Manager 0.3.1.dev1 构建和 wheel 校验和。Manager 成对投影 vllm.scheduler-class.v1、vllm.worker-class.v1 与 vllm.batch-admission-policy.v1。安装、配置和启用不启动模型；只有显式 serve 命令才启动。运行生效要求三个组件的成功输出回执，健康检查并不足够。回滚前须排空请求并停止旧服务：disable 只影响下一次启动。用全新 worker 启动原生 vLLM，不继续使用 vllm-muxpd serve。精确软件、模型和设备限制见部署指南。",
+      note_en: "Experimental alpha for the pinned Ascend stack. With BF16 greedy decoding, tokens and output text can differ from native vLLM (Issue #23). Use the Manager 0.3.1.dev1 build and wheel checksums specified in the release. The Manager projects vllm.scheduler-class.v1, vllm.worker-class.v1 and vllm.batch-admission-policy.v1 together. Enablement saves the configuration. The serve command starts the model. Verify successful output receipts from all three components. Drain requests and stop the old service before rollback: disable changes only the next launch. Restart native vLLM in fresh workers, not with vllm-muxpd serve. See the guide for exact software, model and device restrictions.",
+      note_zh: "实验版适用固定的昇腾软件栈。BF16 贪心解码的 token 和输出文本可能与原生 vLLM 有差异，详见 Issue #23。安装时按发布说明核对 Manager 0.3.1.dev1 构建和 wheel 校验和。Manager 成对投影 vllm.scheduler-class.v1、vllm.worker-class.v1 与 vllm.batch-admission-policy.v1。启用时保存配置。执行 serve 启动模型后，分别核对三个组件的成功输出回执。回滚前须排空请求并停止旧服务：disable 只影响下一次启动。用全新 worker 启动原生 vLLM，不继续使用 vllm-muxpd serve。精确软件、模型和设备限制见部署指南。",
       guide: "https://github.com/vLLM-HUST/vllm-ascend-MuxPD-hust/blob/v0.2.0a1/docs/ecpa-deployment.md",
       guide_en: "Pinned Manager build, configuration and rollback guide →",
       guide_zh: "指定 Manager 构建、配置与回滚指南 →",
@@ -644,8 +643,8 @@ vllm-hust-ext extension status org.vllm-hust.muxpd
       title_zh: "安装并检查 OPset",
       action_en: "installation and checks",
       action_zh: "安装与检查命令",
-      note_en: "Use the pinned Ascend 910B2 Graph environment and source revisions documented by OPset. Enable only after compatibility checks; this is not a general ACLNN or eager optimization.",
-      note_zh: "须使用 OPset 文档中的 Ascend 910B2 Graph 固定环境与源码版本，通过兼容性检查后再启用；不适用于普通 ACLNN 或 eager 路径。",
+      note_en: "Use the pinned Ascend 910B2 Graph environment and source revisions documented by OPset. Enable only after compatibility checks.",
+      note_zh: "须使用 OPset 文档中的 Ascend 910B2 Graph 固定环境与源码版本，通过兼容性检查后再启用。",
       command: `python -m pip install "vllm-hust-ext @ git+https://github.com/vLLM-HUST/extension-manager.git"
 python -m pip install vllm-hust-opset==0.3.2
 vllm-hust-opset --vllm-src /path/to/vllm --vllm-ascend-src /path/to/vllm-ascend-hust
@@ -657,8 +656,8 @@ vllm-hust-ext extension enable org.vllm-hust.operator-optimizations`
       title_zh: "检查固定版本的 KV Tiering 候选实现",
       action_en: "inspection commands",
       action_zh: "检查命令",
-      note_en: "Experimental pinned setting only. Requires the pinned Host hybrid-prefix fix, compatible Ascend runtime, and explicit CPU/storage budgets before activation. These commands install and inspect; see PR #3 for qualification and the exact runtime scope.",
-      note_zh: "仅限实验中的固定设定。启用前需要固定版本的 Host 混合前缀修复、配套 Ascend 运行时，并配置 CPU 与存储预算。以下命令用于安装和检查；资格结果及适配范围见 PR #3。",
+      note_en: "The experiment used the Host build with the hybrid-prefix fix and a matching Ascend runtime. Set CPU and storage budgets before activation. The commands below install and inspect the package. PR #3 lists the tested settings.",
+      note_zh: "实验配置使用包含混合前缀修复的指定 Host 版本和配套的昇腾运行时。启用前需设置 CPU 和存储预算。下方命令用于安装与检查，完整配置见 PR #3。",
       guide: "https://github.com/vLLM-HUST/vllm-hust-kv-tiering/pull/3",
       guide_en: "Pinned runtime and qualification →",
       guide_zh: "固定运行时与资格验证 →",
@@ -743,8 +742,8 @@ vllm serve /path/to/model --async-scheduling \
       title_zh: "安装并检查 CLM 生命周期控制面",
       action_en: "inspection commands",
       action_zh: "检查命令",
-      note_en: "Requires a host exposing vllm.request-lifecycle.v1. With no controller endpoint configured, the component remains observation-only and claims no throughput benefit.",
-      note_zh: "要求宿主提供 vllm.request-lifecycle.v1；未配置控制器端点时仅进行观察，不声明吞吐收益。",
+      note_en: "Requires a host exposing vllm.request-lifecycle.v1. With no controller endpoint configured, the component remains observation-only.",
+      note_zh: "要求宿主提供 vllm.request-lifecycle.v1；未配置控制器端点时仅进行观察。",
       command: `python -m pip install vllm-hust-clm-lifecycle==0.1.1
 vllm-hust-ext extension inspect org.vllm-hust.clm-lifecycle
 vllm-hust-ext extension check org.vllm-hust.clm-lifecycle
@@ -755,8 +754,8 @@ export VLLM_PLUGINS=ascend,clm_lifecycle`
       title_zh: "检查并渲染请求控制器",
       action_en: "ECPA plan and operator handoff",
       action_zh: "ECPA 计划与 operator 交接",
-      note_en: "ECPA records intent, checks the pinned controller identity and rejects a competing program-admission controller. The rendered command is an operator handoff: ECPA does not start or stop this external service, and enablement is not runtime-effective evidence.",
-      note_zh: "ECPA 记录意图、核对固定版本的控制器身份，并拒绝并存的 program-admission 控制器。渲染出的命令用于交给 operator；ECPA 不启动或停止该外部服务，enable 也不等于运行时生效。",
+      note_en: "ECPA records the requested configuration, checks the pinned controller and detects conflicting admission policies. Operators start and stop the service. Runtime events confirm activation.",
+      note_zh: "ECPA 记录配置、核对控制器版本并检测准入策略冲突。运维人员负责启停服务，运行事件用于确认策略生效。",
       guide: "https://github.com/vLLM-HUST/request-throttling-controller#ecpa-%E7%AE%A1%E7%90%86%E8%BE%B9%E7%95%8C",
       guide_en: "Control boundary and runbook →",
       guide_zh: "控制边界与运行手册 →",
@@ -773,8 +772,8 @@ vllm-hust-ext extension render org.vllm-hust.request-throttling-controller`
       title_zh: "检查并暂存昇腾分布式元数据 MOD",
       action_en: "ECPA staging commands",
       action_zh: "ECPA 暂存命令",
-      note_en: "This records activation intent only. Launch requires the exact qualified vLLM-HUST and vLLM-Ascend-HUST revisions; import or enablement alone is not runtime-effective evidence and does not broaden the published DP4 result.",
-      note_zh: "这里只记录启用意图。启动仍要求精确匹配已验收的 vLLM-HUST 与 vLLM-Ascend-HUST 提交；仅导入或启用不是 runtime_effective 证据，也不会扩大已发布的 DP4 结果。",
+      note_en: "Launch requires the tested vLLM-HUST and vLLM-Ascend-HUST revisions. Runtime events confirm activation. The published test used DP4.",
+      note_zh: "启动时需匹配已验证的 vLLM-HUST 和 vLLM-Ascend-HUST 版本。运行事件用于确认激活状态。已发布测试采用 DP4。",
       command: `python -m pip install "vllm-hust-ext @ git+https://github.com/vLLM-HUST/extension-manager.git"
 python -m pip install "git+https://github.com/vLLM-HUST/ascend-distributed-metadata.git@462e0750faf7eea6317b13b692fb3326894d5796"
 vllm-hust-ext extension inspect org.vllm-hust.ascend-distributed-metadata
@@ -884,8 +883,8 @@ latchmoe serve /path/to/model`
       title_zh: "配置 PegaFlow Connector",
       action_en: "configuration commands",
       action_zh: "配置命令",
-      note_en: "PegaFlow is operated separately; the Manager checks health and never starts, stops, or clears the service.",
-      note_zh: "PegaFlow 服务由外部单独运维；Manager 只检查健康状态，不启动、停止或清空服务。",
+      note_en: "Operators manage the PegaFlow service and its data. The Manager checks service health.",
+      note_zh: "运维人员管理 PegaFlow 服务及其数据，Manager 检查服务健康状态。",
       command: `pip install "vllm-hust-ext @ git+https://github.com/vLLM-HUST/extension-manager.git"
 pip install "git+https://github.com/vLLM-HUST/pegaflow-hust.git#subdirectory=extension-provider"
 vllm-hust-ext extension configure org.vllm-hust.pegaflow --file pegaflow.json
@@ -1009,7 +1008,7 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
       ])
     ].filter(Boolean);
     return [
-      item.id, item.name, item.name_en, item.name_zh, local(item, "summary"),
+      item.id, item.name, item.name_en, item.name_zh, item.summary_zh, item.summary_en,
       local(item, "catalog_project_name"), local(item, "catalog_project_summary"),
       local(item, "catalog_role"), local(item, "catalog_independent_reason"), item.artifact_type,
       item.system_role, item.delivery_model, item.ownership, item.maturity,
@@ -1061,6 +1060,13 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
       });
       phaseFilters.append(button);
     });
+    const selection = [
+      selectedPhase === "all" ? "" : taxonomyLabel("phases", selectedPhase),
+      selectedScenario === "all" ? "" : traitLabel(selectedScenario)
+    ].filter(Boolean);
+    workloadNavigationRoot.querySelector(".active-filters").textContent = selection.join(" · ");
+    phaseDescription.hidden = selectedPhase === "all";
+    workloadDescription.hidden = selectedScenario === "all";
     phaseDescription.textContent = selectedPhase === "all"
       ? copy().allPhaseDescription
       : phaseDescriptions[selectedPhase]?.[language()] || taxonomyLabel("phases", selectedPhase);
@@ -1110,6 +1116,9 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
         selectedPhase = phaseId;
         renderDiscoveryNavigation();
         renderCatalog();
+        status.tabIndex = -1;
+        status.focus({preventScroll: true});
+        status.scrollIntoView({block: "start"});
       });
       panel.append(tag);
     });
@@ -1128,6 +1137,9 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
         selectedScenario = traitId;
         renderDiscoveryNavigation();
         renderCatalog();
+        status.tabIndex = -1;
+        status.focus({preventScroll: true});
+        status.scrollIntoView({block: "start"});
       });
       panel.append(tag);
     });
@@ -1795,7 +1807,24 @@ vllm-hust-ext extension check ${extensionId}`
     top.append(badges);
 
     const summary = local(item, "catalog_project_summary") || local(item, "summary");
-    card.append(cover, top, element("h3", "", displayName), element("p", "plugin-summary", summary));
+    const description = element("p", "plugin-summary", summary);
+    card.append(cover, top, element("h3", "", displayName), description);
+    if (summary.length > (language() === "zh" ? 85 : 170)) {
+      const expand = element("button", "summary-toggle");
+      expand.type = "button";
+      description.id = item.id + "-summary";
+      expand.setAttribute("aria-controls", description.id);
+      function setExpanded(expanded) {
+        description.classList.toggle("compact", !expanded);
+        expand.setAttribute("aria-expanded", String(expanded));
+        expand.textContent = language() === "zh"
+          ? (expanded ? "收起介绍" : "完整介绍")
+          : (expanded ? "Show less" : "Full description");
+      }
+      setExpanded(false);
+      expand.addEventListener("click", () => setExpanded(description.classList.contains("compact")));
+      card.append(expand);
+    }
     const community = communityPanel(item)
       || document.getElementById(`community-${item.id}`)?.content.firstElementChild.cloneNode(true);
     const repositoryMetrics = community?.querySelector(".plugin-repo-metrics");
@@ -1933,11 +1962,11 @@ vllm-hust-ext extension check ${extensionId}`
     adjacent.replaceChildren();
     const boundaries = language() === "zh" ? [
       ["Plugin bundle", "负责交付、校验、启停与治理，不定义 scheduler、KV 或 platform 业务协议。"],
-      ["KV connector", "是 vLLM 与状态系统的 scheduler/worker 适配契约，不等于存储系统本身。"],
+      ["KV connector", "连接 vLLM 的调度器、执行进程与外部状态系统。"],
       ["Control plane", "在 vLLM 进程外做跨实例决策，只通过版本化 action/receipt bridge 接入。"]
     ] : [
-      ["Plugin bundle", "Owns delivery, validation, enablement, and governance; it does not redefine scheduler, KV, or platform protocols."],
-      ["KV connector", "Is the scheduler/worker adapter between vLLM and a state system, not the storage system itself."],
+      ["Plugin bundle", "Handles delivery, validation and activation. The host defines scheduler, KV and platform protocols."],
+      ["KV connector", "Connects the vLLM scheduler and workers to a state system."],
       ["Control plane", "Makes cross-instance decisions outside vLLM and integrates only through versioned action/receipt bridges."]
     ];
     boundaries.forEach(([title, summary]) => {
@@ -2041,7 +2070,19 @@ vllm-hust-ext extension check ${extensionId}`
       : copy().repositoryEmpty;
   }
 
+  const reset = document.querySelector("[data-reset-filters]");
+  reset.addEventListener("click", () => {
+    resetCatalogFilters();
+    renderFilters();
+    renderDiscoveryNavigation();
+    renderCatalog();
+    document.querySelector('.mod-advanced').open = false;
+    search.focus();
+  });
+
   function renderCatalog() {
+    reset.disabled = !search.value && selectedType === "extensions" &&
+      selectedPhase === "all" && selectedScenario === "all" && !selectedModel;
     const query = search.value.trim().toLowerCase();
     const visible = catalogProjects().filter((project) => {
       const matchesComponent = project.items.some((item) => {
@@ -2128,7 +2169,7 @@ vllm-hust-ext extension check ${extensionId}`
         const rank = project => Math.min(...project.releaseItems.map(item => item.rank));
         pinned.sort((left, right) => rank(left) - rank(right));
         const id = currentRelease.id.toUpperCase();
-        appendGroup(language() === "zh" ? `${id} · 当前 Release 启用组件` : `${id} · Current release components`,
+        appendGroup(language() === "zh" ? `${id} · 当前版本启用的组件` : `${id} · Current release components`,
           pinned, "current-release");
       }
       const remaining = matches.filter(project => !project.releaseItems.length);
@@ -2145,8 +2186,8 @@ vllm-hust-ext extension check ${extensionId}`
     const activeCount = window.EcosystemCatalog.summarize(registry, {schema_version: 'mod-taxonomy/v2', components: modTaxonomy}).total;
     const extraCount = catalogProjects().length - activeCount;
     const scope = element('p', 'plugin-catalog-scope', language() === 'zh'
-      ? `目录共 ${catalogProjects().length} 个项目：${activeCount} 个公开 MOD（与首页一致），另有 ${extraCount} 个外部系统或退役项目。`
-      : `${catalogProjects().length} catalog projects: ${activeCount} public MODs (as on the homepage), plus ${extraCount} external or retired projects.`);
+      ? `公开 MOD ${activeCount} · 外部系统与归档项目 ${extraCount}`
+      : `${activeCount} public MODs · ${extraCount} external systems and archived projects`);
     document.querySelector('.plugin-catalog-scope')?.remove();
     scope.hidden = selectedProduct === 'continuum';
     status.after(scope);
@@ -2173,7 +2214,7 @@ vllm-hust-ext extension check ${extensionId}`
     const zh = language() === "zh";
     const values = {
       "plugins-title": zh ? "MOD 目录" : "MOD catalog",
-      "plugins-lede": zh ? "按 Engine、Control Plane、Continuum 浏览扩展，再查看兼容性、接入方式与实测结果。" : "Explore MODs for Engine, Control Plane and Continuum. Filter by product, then inspect compatibility and results.",
+      "plugins-lede": zh ? "Engine、Control Plane、Continuum 的扩展组件、兼容版本和实测结果。" : "Extensions for inference, scheduling and agent workspaces, with compatibility and test results.",
       "plugins-fact-items": zh ? "个公开 MOD" : "public MODs",
       "plugins-fact-runtime": zh ? "个兼容性已验证" : "compatibility verified",
       "plugins-fact-review": zh ? "个实验性或仅检查" : "experimental or inspection-only",
