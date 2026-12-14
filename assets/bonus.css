@@ -103,4 +103,3 @@ body[data-page="bonus"] .bonus :is(h1,h2,h3) { color: var(--text); }
   .bonus .support-grid { grid-template-columns: 1fr; gap: 12px; }
   .bonus .support-card { padding: 16px; }
 }
-
