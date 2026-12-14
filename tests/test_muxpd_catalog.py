@@ -81,6 +81,6 @@ def test_muxpd_declares_the_three_actual_class_contracts_and_pinned_host():
         "42 runtime-package file bytes" in value for value in compatibility["versions"]
     )
     assert (
-        "HTTP/nonempty checks are not a semantic oracle"
+        "HTTP checks record status codes and whether the response is empty"
         in compatibility["requirements_en"]
     )
