@@ -159,12 +159,13 @@
   }
 
   function taskExample(entry) {
-    const tasks = [...entry.samples || [], ...entry.responses || []].map(task => local(task.title));
+    const tasks = [...(entry.samples || []), ...(entry.responses || [])].map(task => local(task.title));
     return {
       id: entry.id,
       name: entry.name,
       summary: entry.platform + " · " + tasks.join(t("、", ", ")),
       sources: [{ kind: "mod", key: entry.id }],
+      keywords: [...(entry.samples || []), ...(entry.responses || [])].flatMap(task => Object.values(task.title)),
       example: entry
     };
   }
@@ -178,6 +179,8 @@
     for (const item of group.items) {
       const card = el("article", null, "support-card");
       card.id = item.id;
+      card.dataset.search = [item.id, item.name, item.summary, local(group.title),
+        ...item.keywords, ...item.sources.map(source => source.key)].join(" ").toLowerCase();
       const sources = el("div", null, "support-sources");
       for (const source of item.sources) {
         const anchor = evidence(source, revision);
@@ -211,6 +214,37 @@
     return anchor;
   }
 
+  const search = document.getElementById("bonus-search");
+  const counter = document.getElementById("bonus-count");
+  const clear = document.getElementById("bonus-clear");
+  function filterCards() {
+    const query = search.value.trim().toLowerCase();
+    let total = 0;
+    for (const group of content.querySelectorAll(".support-group")) {
+      let visible = 0;
+      for (const card of group.querySelectorAll(".support-card")) {
+        card.hidden = !card.dataset.search.includes(query);
+        if (!card.hidden) visible++;
+      }
+      group.hidden = !visible;
+      const shortcut = index.querySelector('a[href="#' + group.id + '"]');
+      shortcut.hidden = !visible;
+      shortcut.querySelector("span").textContent = visible;
+      total += visible;
+    }
+    clear.hidden = !search.value;
+    counter.textContent = total
+      ? t(total + " 条记录", total + (total === 1 ? " result" : " results"))
+      : t("没有匹配项", "No matches");
+  }
+  function resetSearch() {
+    search.value = "";
+    filterCards();
+    search.focus();
+  }
+  search.addEventListener("input", filterCards);
+  clear.addEventListener("click", resetSearch);
+
   let catalog;
   function render() {
     if (catalog === undefined) return;
@@ -221,7 +255,8 @@
       if (!groups?.length || !/^[a-f0-9]{40}$/.test(revision)) throw new Error("Missing directory");
       const sections = groups.map(group => {
         const items = group.items.map(item => ({
-          ...item, name: local(item.name), summary: local(item.summary)
+          ...item, name: local(item.name), summary: local(item.summary),
+          keywords: [...Object.values(item.name), ...Object.values(item.summary), ...Object.values(group.title)]
         }));
         if (group.id === "tasks") items.push(...entries.map(taskExample));
         return { ...group, items };
@@ -230,13 +265,20 @@
       index.append(
         ...sections.map(group => shortcut(group.id, local(group.title), group.items.length))
       );
+      search.placeholder = t("搜索模型、任务或 MOD", "Search models or tasks");
+      search.setAttribute("aria-label", search.placeholder);
+      clear.textContent = t("清空", "Clear");
+      document.getElementById("bonus-mods").textContent = t("MOD 目录 →", "MOD catalog →");
+      document.querySelector(".bonus-tools").hidden = false;
+      filterCards();
       content.querySelectorAll("details").forEach((node, i) => { node.open = !!open[i]; });
     } catch {
+      document.querySelector(".bonus-tools").hidden = true;
       const error = el("p", t("支持记录暂不可用，请刷新重试。", "Support records are unavailable. Please reload."));
       error.setAttribute("role", "alert");
       content.replaceChildren(error);
     }
-    const guide = link("./dataset-introductions.html", t("指定数据集与测试指南", "Datasets & test guide"));
+    const guide = link("./dataset-introductions.html", t("数据集与测试指南", "Datasets & test guide"));
     guide.append(el("span", "→"));
     index.append(guide);
     content.setAttribute("aria-busy", "false");
@@ -244,6 +286,7 @@
   function revealTarget() {
     const target = document.getElementById(location.hash.slice(1));
     if (!target || !content.contains(target)) return;
+    if (target.closest("[hidden]")) resetSearch();
     const dialog = target.closest("dialog");
     if (dialog && !dialog.open) dialog.showModal();
     target.scrollIntoView();

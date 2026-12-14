@@ -552,3 +552,146 @@ body[data-page="plugins"] .mod-reference :is(.technical-highlights, .plugin-stan
 .plugin-upstream-creator-list { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .plugin-upstream-creator { color: inherit; font-size: 12px; font-weight: 700; text-underline-offset: 3px; }
 #r8-mods { scroll-margin-top: 100px; }
+
+/* Directory */
+body[data-page="plugins"] { background: #f6f9f8; }
+body[data-page="plugins"] .plugin-page {
+  --ink: #152a2e; --sea: #006671; --line: #bfd1cf; --secondary: #455b5f;
+  max-width: 1120px; padding-block: 40px 72px; color: var(--ink);
+}
+body[data-page="plugins"] .plugin-hero,
+body[data-page="plugins"] .plugin-hero .content-panel {
+  display: block; position: static; min-height: 0; max-width: none; margin: 0; padding: 0; border: 0;
+  background: transparent; box-shadow: none; border-radius: 0; color: var(--ink);
+}
+body[data-page="plugins"] .plugin-hero .content-panel::before,
+body[data-page="plugins"] .plugin-hero .content-panel::after { content: none; }
+body[data-page="plugins"] #plugins-title {
+  color: var(--ink); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.2; letter-spacing: -.03em; margin: 0;
+}
+body[data-page="plugins"] #plugins-lede {
+  max-width: none; margin: 8px 0; font: inherit; line-height: 1.65; color: var(--secondary);
+}
+.plugin-page .mod-links { display: flex; gap: 10px 22px; flex-wrap: wrap; margin: 14px 0 22px; }
+.plugin-page .mod-links a, .plugin-page .summary-toggle {
+  color: var(--sea); text-decoration: none; font-family: inherit;
+  font-size: .9rem; font-weight: 650; text-underline-offset: 4px;
+}
+.plugin-page .mod-links a:hover, .plugin-page .summary-toggle:hover { text-decoration: underline; }
+.plugin-page .mod-products {
+  display: flex; align-items: stretch; gap: 10px; margin: 0 0 14px; padding: 0; background: none; border: 0;
+}
+.plugin-page .mod-product-navigation { flex: 1; gap: 10px; }
+.plugin-page .mod-product-actions { order: -1; margin: 0; }
+.plugin-page .mod-product-actions button { height: 100%; border-radius: 10px; padding-inline: 18px; }
+.plugin-page .mod-product-option { background: white; border-radius: 10px; position: relative; }
+.plugin-page .mod-product-option button { padding: 11px 14px; gap: 5px; }
+.plugin-page .mod-product-option button strong { font-size: 1rem; }
+.plugin-page .mod-product-option button span { font-size: .8rem; line-height: 1.4; }
+.plugin-page .mod-product-option small { position: absolute; right: 36px; top: 10px; }
+.plugin-page .mod-product-option a { position: absolute; right: 12px; top: 10px; margin: 0; font-size: 0; text-decoration: none; }
+.plugin-page .mod-product-option a::after { content: "↗"; font-size: 16px; }
+body[data-page="plugins"] .plugin-controls {
+  margin: 0; background: white; padding: 14px 18px; border-radius: 12px 12px 0 0;
+  grid-template-columns: minmax(0,1fr) minmax(190px,30%) auto; align-items: end;
+  gap: 12px; border: 1px solid var(--line); box-shadow: none; position: static;
+}
+body[data-page="plugins"] .plugin-controls:has(> label[hidden]) { grid-template-columns: 1fr auto; }
+.plugin-page .plugin-controls > div { grid-column: 1 / -1; gap: 6px; }
+.plugin-page .plugin-controls label { color: var(--secondary); font-size: .8rem; text-transform: none; min-width: 0; }
+.plugin-page .plugin-controls :is(select,input), .plugin-page .reset-mods {
+  height: 42px; min-width: 0; width: 100%; border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 12px; color: var(--ink); background: white; font: 400 .92rem/1.4 system-ui,sans-serif;
+}
+.plugin-page .reset-mods { width: auto; color: var(--sea); font-weight: 650; cursor: pointer; }
+.plugin-page .reset-mods:disabled { background: #f5f8f8; color: #526466; cursor: default; }
+.plugin-page .workshop-scope-note { margin: 0; padding: 0 18px 12px; background: white; border-inline: 1px solid var(--line); color: var(--secondary); font-size: .8rem; }
+.plugin-page .plugin-controls:has(+ .workshop-scope-note:not([hidden])) { border-bottom: 0; }
+.plugin-page .workload-navigation { padding: 0 18px; border: 1px solid var(--line); border-radius: 0 0 12px 12px; background: white; box-shadow: none; }
+.plugin-page .workload-navigation > header { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
+.plugin-page .discovery-axis {
+  margin: 0; padding: 12px 0; display: grid; grid-template-columns: 7.2em minmax(0,1fr);
+  gap: 6px 12px; align-items: start; border: 0; font-size: .84rem;
+}
+.plugin-page .discovery-axis + .discovery-axis { border-top: 1px solid #d8e2e0; }
+.plugin-page .discovery-axis > strong { color: var(--secondary); font: inherit; font-weight: 650; line-height: 1.4; padding-block: 6px; text-transform: none; }
+.plugin-page .workload-filter-list { margin: 0; gap: 6px; }
+.plugin-page .workload-filter-description { margin: 0; grid-column: 2; font-size: .82rem; color: var(--secondary); }
+.plugin-page :is(.plugin-filter,.workload-filter) {
+  color: var(--secondary); border-radius: 7px; border: 1px solid #d6e2df; background: white;
+  min-height: 32px; font: 550 .79rem/1.4 system-ui,sans-serif; padding: 5px 10px; gap: 7px;
+}
+.plugin-page .workload-filter strong { min-width: 0; height: auto; padding: 0; font-size: .76rem; color: inherit; background: none; font-weight: 500; }
+.plugin-page :is(.plugin-filter,.workload-filter):hover { border-color: var(--sea); }
+.plugin-page :is(.plugin-filter,.workload-filter).active, .plugin-page .mod-product-actions button[aria-pressed="true"] { background: var(--sea); border-color: var(--sea); color: white; }
+.plugin-page :is(button,input,select,a,summary):focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+.plugin-page .plugin-status, .plugin-page .plugin-catalog-scope { display: inline-block; margin: 18px 14px 18px 0; font: 500 .87rem/1.6 system-ui,sans-serif; color: var(--secondary); }
+.plugin-page .plugin-status { color: var(--ink); font-weight: 750; }
+body[data-page="plugins"] .workshop-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+body[data-page="plugins"] .workshop-card {
+  padding: 18px 20px; border-radius: 12px; box-shadow: none; border-color: var(--line); min-width: 0; scroll-margin-top: 90px;
+}
+body[data-page="plugins"] .workshop-card:hover { transform: none; border-color: var(--sea); box-shadow: none; }
+.plugin-page .workshop-cover { display: none; }
+body[data-page="plugins"] .workshop-card > h3 { color: var(--ink); font-size: 1.14rem; line-height: 1.4; margin: 12px 0 6px; }
+body[data-page="plugins"] .workshop-card .plugin-summary { color: var(--secondary); min-height: 0; font-size: .92rem; line-height: 1.6; }
+body[data-page="plugins"] .workshop-card .plugin-summary:not(.compact) { display: block; overflow: visible; }
+.plugin-page .summary-toggle { border: 0; background: transparent; padding: 5px 0; align-self: start; cursor: pointer; font-size: .84rem; }
+.plugin-page .plugin-public-effect { border-radius: 9px; padding: 12px 14px; background: #f4f8f7; border-color: #ccdedb; }
+.plugin-page .plugin-public-effect :is(.plugin-public-effect-title,.plugin-public-effect-link) { color: var(--sea); font-size: .8rem; }
+.plugin-page .plugin-public-effect p { font-size: .88rem; }
+.plugin-page .plugin-card-footer { gap: 10px; flex-wrap: wrap; }
+.plugin-page .plugin-card-footer a { border-radius: 6px; background: white; border: 1px solid var(--line); color: var(--sea); font-size: .8rem; text-transform: none; }
+.plugin-page #r11-mods { scroll-margin-top: 96px; padding: 20px; border-radius: 12px; box-shadow: none; }
+@media (max-width: 1020px) {
+  .plugin-page .mod-product-option small { position: static; }
+  .plugin-page .mod-product-option button { padding-right: 26px; }
+}
+@media (max-width: 760px) {
+  body[data-page="plugins"] .plugin-page { padding-block: 24px 48px; }
+  body[data-page="plugins"] .workshop-grid { grid-template-columns: 1fr; }
+  .plugin-page .mod-products { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .plugin-page .mod-product-navigation { display: contents; }
+  .plugin-page .mod-product-actions button { width: 100%; }
+  .plugin-page .mod-product-option { display: flex; }
+  .plugin-page .mod-product-option button { padding: 12px 24px 12px 10px; }
+  .plugin-page .mod-product-option button span, .plugin-page .mod-product-option small { display: none; }
+  .plugin-page .mod-product-option button strong { font-size: .85rem; }
+  body[data-page="plugins"] .plugin-controls { grid-template-columns: minmax(0,1fr) auto; gap: 10px; padding: 12px; }
+  .plugin-page .plugin-controls label:first-child { grid-column: 1/-1; }
+  .plugin-page .plugin-controls:has(> label[hidden]) label:first-child { grid-column: 1; }
+  .plugin-page .plugin-controls :is(select,input) { font-size: 16px; }
+  .plugin-page .workshop-scope-note { padding-inline: 12px; }
+  .plugin-page .workload-navigation { padding-inline: 12px; }
+  .plugin-page .discovery-axis { grid-template-columns: minmax(0,1fr); gap: 3px; padding: 8px 0; }
+  .plugin-page .workload-filter-list { margin: 0; padding: 3px 0 6px; overflow: visible; flex-wrap: wrap; }
+  .plugin-page .workload-filter-description { grid-column: 1; }
+  .plugin-page .mod-links { gap: 8px 14px; }
+  .plugin-page .mod-links a { font-size: .81rem; }
+  .plugin-page .plugin-catalog-scope { margin-block: 0 14px; }
+}
+
+.plugin-page .mod-advanced > summary { cursor: pointer; color: var(--sea); font-size: .87rem; font-weight: 650; padding: 13px 0; }
+.plugin-page .active-filters { margin-left: 14px; color: var(--secondary); font-weight: 500; }
+.plugin-page .mod-advanced[open] > summary { border-bottom: 1px solid var(--line); }
+.plugin-page .plugin-category { background: transparent; border: none; margin: 0; }
+body[data-page="plugins"] .plugin-page .plugin-category-title { font-size: 1rem; padding: 0 0 12px; background: none; color: var(--ink); border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.plugin-page .workshop-card:only-child { grid-column: 1/-1; }
+.plugin-page .workshop-grid:has(> :only-child) { display: block; }
+.plugin-page .workshop-card :is(.plugin-maintainer,.plugin-advisors,.plugin-phase-tag,.plugin-workload-tag,.plugin-badge) { font-size: .77rem; }
+.plugin-page .workshop-card :is(.plugin-details > summary,.plugin-maintainer strong) { font-size: .85rem; }
+@media (min-width: 761px) {
+  .plugin-page .workshop-grid .plugin-card:nth-child(odd) .plugin-launch-tooltip { left: 0; right: auto; }
+  .plugin-page .workshop-grid .plugin-card:nth-child(even) .plugin-launch-tooltip { left: auto; right: 0; }
+}
+.plugin-page .workshop-card :is(.plugin-technical-details > summary,.plugin-community-label,.plugin-workload-label,.plugin-advisor-names,.plugin-maintainer-identity small,.plugin-compatibility-facts dt,.plugin-component-facts dt,.plugin-interface-label) {
+  font-family: inherit; font-size: .76rem; letter-spacing: 0; text-transform: none; line-height: 1.45;
+}
+.plugin-page .workshop-card :is(.plugin-compatibility-facts dd,.plugin-component-facts dd,.plugin-compatibility-note,.plugin-contracts code) {
+  font-size: .82rem; line-height: 1.5; overflow-wrap: anywhere;
+}
+.plugin-page .workshop-card .plugin-technical-details > summary { font-size: .85rem; color: var(--sea); }
+.plugin-page .plugin-status { scroll-margin-top: 100px; }
+.plugin-page .workshop-card .plugin-badge { border-radius: 5px; font-family: inherit; letter-spacing: 0; text-transform: none; }
+.plugin-page .mod-product-option a::after { display: inline-grid; place-items: center; width: 24px; height: 24px; }
+.plugin-page .mod-product-option a { right: 7px; top: 8px; }

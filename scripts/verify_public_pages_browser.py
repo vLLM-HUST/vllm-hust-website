@@ -223,6 +223,20 @@ async def run(args):
                             ).evaluate_all(
                                 "cards => cards.every(c => c.offsetWidth === cards[0].offsetWidth && c.offsetHeight === cards[0].offsetHeight)"
                             )
+                        query = page.locator("#bonus-search")
+                        await query.fill("Ray Serve")
+                        await expect(page.locator("#ray-serve")).to_be_visible()
+                        await expect(page.locator("#compatibility")).to_be_hidden()
+                        await query.fill("zz-missing-task")
+                        await expect(
+                            page.locator(".support-card:visible")
+                        ).to_have_count(0)
+                        await page.locator("#bonus-clear").click()
+                        await expect(query).to_have_value("")
+                        await expect(page.locator("#compatibility")).to_be_visible()
+                        await expect(
+                            page.locator('#bonus-mods[href="./plugins.html"]')
+                        ).to_be_visible()
                         opener = article.locator('[aria-haspopup="dialog"]')
                         await opener.press("Enter")
                         await expect(dialog).to_be_visible()

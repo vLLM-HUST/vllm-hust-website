@@ -167,11 +167,11 @@
         'bonus.html': {
             en: {
                 title: 'Bonus support · vLLM-HUST', 'bonus-title': 'Bonus support',
-                'bonus-lead': 'Explore additional models and tasks beyond the test guide. These results are separate from B0/B1 release comparisons.',
+                'bonus-lead': 'Additional models, tasks and platforms with test configurations and run reports.',
             },
             zh: {
                 title: 'Bonus 扩展支持 · vLLM-HUST', 'bonus-title': 'Bonus 扩展支持',
-                'bonus-lead': '这里收录测试指南之外的模型和任务，展示用例、运行条件与专项实测。结果不计入 B0/B1 正式版本对照。',
+                'bonus-lead': '测试指南之外的模型、任务与平台实测，附运行配置和实验报告。',
             },
         },
         'serving-plan.html': {

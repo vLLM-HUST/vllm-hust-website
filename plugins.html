@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fira+Code&family=Sora:wght@600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029">
 <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-public-pages-20261024">
-<link rel="stylesheet" href="./assets/plugins.css?v=catalog-attribution-20261119">
+<link rel="stylesheet" href="./assets/plugins.css?v=mod-directory-20261214">
 </head>
 <body data-page="plugins">
   <nav class="site-nav">
@@ -36,7 +36,12 @@
     <section class="page-hero plugin-hero">
 <div class="content-panel">
 <h1 id="plugins-title">MOD catalog</h1>
-<p id="plugins-lede" class="hero-lede">Explore MODs for Engine, Control Plane and Continuum. Filter by product, then inspect compatibility and results.</p>
+<p id="plugins-lede" class="hero-lede">Extensions for inference, scheduling and agent workspaces, with compatibility and test results.</p>
+<nav class="mod-links" aria-label="MOD">
+  <a href="#r11-mods" data-release-link hidden><span class="lang-en">Release components ↓</span><span class="lang-zh">版本组件 ↓</span></a>
+  <a href="#mod-test-protocol"><span class="lang-en">Test methodology ↓</span><span class="lang-zh">测试口径 ↓</span></a>
+  <a href="./bonus.html"><span class="lang-en">Bonus support →</span><span class="lang-zh">Bonus 扩展支持 →</span></a>
+</nav>
 <div class="plugin-hero-facts">
 <span>
 <strong data-plugin-count>—</strong>
@@ -61,15 +66,9 @@
 </div>
 </div>
 </section>
-    <section class="mod-products" aria-labelledby="plugins-boundary-title">
-      <div class="mod-products-heading"><div><span id="plugins-boundary-kicker" class="eyebrow">ONE MOD ECOSYSTEM</span><h2 id="plugins-boundary-title">Three products. One extension ecosystem.</h2></div><p id="plugins-boundary-copy">Execution, service policies, context and sandboxes can each be extended through MODs.</p></div>
+    <section class="mod-products" aria-label="Products">
       <div class="mod-product-navigation" data-product-navigation role="group" aria-label="Product filters"></div>
-      <div class="mod-product-actions"><button type="button" data-product-filter="all" aria-pressed="true"><span class="lang-en">All products</span><span class="lang-zh">全部产品</span></button><span data-product-view-note></span></div>
-    </section>
-
-    <section id="r11-mods" class="content-panel" aria-labelledby="r11-mods-title" data-current-release data-source="./data/engine-release-history-v1.json" hidden>
-      <h2 id="r11-mods-title"><span class="lang-en">Current release stack</span><span class="lang-zh">当前 Release 启用组件</span></h2>
-      <div data-current-release-content></div>
+      <div class="mod-product-actions"><button type="button" data-product-filter="all" aria-pressed="true"><span class="lang-en">All products</span><span class="lang-zh">全部产品</span></button></div>
     </section>
 
     <section id="plugin-catalog" class="plugin-controls" aria-label="MOD filters">
@@ -78,38 +77,46 @@
 <input data-plugin-search type="search" placeholder="Search MODs, hosts, platforms, or repositories">
 </label>
 <label>
-<span><span class="lang-en">Performance model</span><span class="lang-zh">性能模型</span></span>
-<select data-plugin-model aria-label="Performance model">
+<span><span class="lang-en">Benchmark model</span><span class="lang-zh">测试模型</span></span>
+<select data-plugin-model aria-label="Benchmark model">
 <option value="">All models</option>
 </select>
 </label>
+<button type="button" class="reset-mods" data-reset-filters disabled>
+  <span class="lang-en">Reset filters</span><span class="lang-zh">重置筛选</span>
+</button>
 <div data-plugin-filters>
 </div>
 </section>
     <p class="workshop-scope-note">
-      <span class="lang-en">Performance filters cover runtime and connector MODs. Results include measured gains and regressions.</span>
-      <span class="lang-zh">性能筛选适用于运行时 MOD 和连接器 MOD，实测结果包含提升与下降。</span>
+      <span class="lang-en">Model results cover runtime and connector MODs.</span>
+      <span class="lang-zh">模型筛选范围包括运行时 MOD 和连接器 MOD。</span>
     </p>
     <span id="r8-mods" aria-hidden="true"></span>
     <section class="workload-navigation" data-workload-navigation data-source="./data/plugin-workload-navigation.json?v=catalog-b1-r6-20261116" aria-labelledby="workload-navigation-title">
-      <header>
-        <h2 id="workload-navigation-title"><span class="lang-en">Inference stages and use cases</span><span class="lang-zh">推理阶段与使用场景</span></h2>
-      </header>
+      <details class="mod-advanced">
+        <summary id="workload-navigation-title"><span class="lang-en">Inference stages and use cases</span><span class="lang-zh">推理阶段与使用场景</span><span class="active-filters"></span></summary>
       <div class="discovery-axis">
-        <strong><span class="lang-en">Lifecycle phase</span><span class="lang-zh">生命周期阶段</span></strong>
+        <strong><span class="lang-en">Lifecycle phase</span><span class="lang-zh">推理阶段</span></strong>
         <div class="workload-filter-list" data-phase-filters tabindex="0" role="group" aria-label="Lifecycle phase"></div>
         <p class="workload-filter-description" data-phase-description aria-live="polite"></p>
       </div>
       <div class="discovery-axis">
-        <strong><span class="lang-en">Scenario / use case (optional)</span><span class="lang-zh">场景 / 用例（可选）</span></strong>
+        <strong><span class="lang-en">Use cases</span><span class="lang-zh">应用场景</span></strong>
         <div class="workload-filter-list" data-workload-filters tabindex="0" role="group" aria-label="Scenario or use case"></div>
         <p class="workload-filter-description" data-workload-description aria-live="polite"></p>
       </div>
+      </details>
     </section>
     <p class="plugin-status" data-plugin-status aria-live="polite">Loading ecosystem registry…</p>
     <div class="plugin-layer-list" data-plugin-catalog data-source="./data/ecosystem.json?v=catalog-b1-r6-20261116" data-metadata="./data/plugin-workshop-metadata.json?v=catalog-delist-20261106" data-taxonomy="./data/mod-taxonomy.json?v=catalog-b1-r6-20261116">
 </div>
     <button class="plugin-more" data-plugin-more type="button" hidden>Show all extensions</button>
+
+    <section id="r11-mods" class="content-panel" aria-labelledby="r11-mods-title" data-current-release data-source="./data/engine-release-history-v1.json" hidden>
+      <h2 id="r11-mods-title"><span class="lang-en">Current release stack</span><span class="lang-zh">当前版本启用的组件</span></h2>
+      <div data-current-release-content></div>
+    </section>
 
 <section class="mod-reference-list" aria-label="Guides and archives">
       <details class="mod-reference"><summary><span class="lang-en">Engine integration contracts & architecture</span><span class="lang-zh">Engine 接入契约与架构详情</span></summary><section id="plugin-standard" class="content-panel plugin-standard" aria-labelledby="plugin-standard-title">
@@ -136,8 +143,8 @@
 </header>
       <p class="standard-intro">
 <span class="lang-en">The former entry-point-based Plugin Standard 1.0 remains a legacy compatibility profile during migration.
-It is not the universal architecture for platform profiles, external KV systems, control planes, or device hot paths.</span>
-<span class="lang-zh">原有基于 entry point 的 Plugin Standard 1.0 在迁移期间仅作为 legacy compatibility profile；它不再被视为平台 profile、外部 KV 系统、control plane 或设备热路径的统一架构。
+Platform profiles, external KV services, control planes and device execution paths use dedicated interfaces.</span>
+<span class="lang-zh">迁移期间保留 Plugin Standard 1.0 的入口兼容配置。平台、外部 KV 服务、控制面与设备执行路径各有专用接口。
 </span>
 </p>
 
@@ -294,21 +301,21 @@ The generic loader never chooses provider precedence or invokes hot-path callbac
         <article>
 <span>PERMISSIONS</span>
 <h3>
-<span class="lang-en">Declaration is not a sandbox</span>
-<span class="lang-zh">声明不等于沙箱</span>
+<span class="lang-en">In-process permissions</span>
+<span class="lang-zh">进程内权限</span>
 </h3>
 <p>
 <span class="lang-en">Non-empty permissions are denied by default.
-Trusted in-process code still has host authority; unsupported isolation cannot be claimed.</span>
-<span class="lang-zh">非空权限默认拒绝；可信进程内代码仍拥有 host 权限，不能宣称未实现的隔离能力。
+Trusted in-process code runs with host privileges.</span>
+<span class="lang-zh">默认拒绝非空权限请求。可信进程内代码使用宿主权限。
 </span>
 </p>
 </article>
         <article>
 <span>COMPATIBILITY</span>
 <h3>
-<span class="lang-en">Behavior, not import success</span>
-<span class="lang-zh">兼容是行为而非 import 成功</span>
+<span class="lang-en">Runtime compatibility</span>
+<span class="lang-zh">运行时兼容性</span>
 </h3>
 <p>
 <span class="lang-en">Manifest admission proves only static compatibility.
@@ -400,8 +407,8 @@ vllm-hust-ext run -- vllm serve MODEL
 <div class="standard-code-head">
 <span>03 / PROJECT STATE</span>
 <strong>
-<span class="lang-en">Evidence, not one Boolean</span>
-<span class="lang-zh">状态证据，而非单一开关</span>
+<span class="lang-en">Activation status</span>
+<span class="lang-zh">激活状态</span>
 </strong>
 </div>
 <pre>
@@ -418,17 +425,17 @@ vllm-hust-ext run -- vllm serve MODEL
 
       <aside class="plugin-runtime-note">
 <strong>
-<span class="lang-en">ECPA 0.3 release boundary: Manager stability is not universal MOD qualification</span>
-<span class="lang-zh">ECPA 0.3 发布边界：Manager 稳定不等于所有 MOD 自动合格</span>
+<span class="lang-en">ECPA 0.3 compatibility and component tests</span>
+<span class="lang-zh">ECPA 0.3 兼容性与组件测试</span>
 </strong>
 <p>
 <span class="lang-en">ECPA 0.3.0 freezes the Manager's Manifest 0.3, saved-intent, composition, conflict-rejection, supervised-run, and process-owned observer semantics. The former single Python Bundle v1 design remains an unstable historical experiment.
-Manifest 0.3 retains the 0.2 fields and adds explicit extension dependencies and resource claims so incomplete or conflicting activation graphs fail before host launch. Manifest 0.2 remains readable for migration, not as a current composition claim. Each MOD and Provider keeps its own compatibility, rollback, device, and performance qualification.
+Manifest 0.3 retains the 0.2 fields and adds explicit extension dependencies and resource claims so incomplete or conflicting activation graphs fail before host launch. The loader reads Manifest 0.2 for migration. Each MOD and Provider keeps its own compatibility, rollback, device, and performance qualification.
 MooncakeStoreConnector has passed a real Ascend save/load and outage/recovery gate.
 Production Stack has passed controller reconciliation, metrics-backed scaling, and a real GLM Router 500-to-200 recovery without restarting vLLM. Its arm64 carrier was published by GitHub-hosted runners, then pulled and entrypoint-tested in an arm64 validation environment; amd64 and self-hosted infrastructure are not required.
 BidKV's newer Qwen3.5 TP4 campaign completed two alternating-order C12 pairs with identical output-token totals, active policy selections and zero policy failures. Its positive KV-pressure cell, retained negative tuning trials, and post-result shutdown diagnostic are published together. The older Qwen3.8 TP4 matrix still has eight of thirteen Stage-1 cells pending. The generic scheduler contract is merged in vLLM-HUST organization PR #11; every qualification remains model-, artifact-, setting-, and workload-specific.</span>
 <span class="lang-zh">ECPA 0.3.0 冻结的是 Manager 的 Manifest 0.3、保存的启用意图、组合与冲突拒绝、受监管运行及进程自有 observer 语义；原单一 Python Bundle v1 设计仍属于不稳定的历史实验。
-Manifest 0.3 保留 0.2 字段，并新增显式扩展依赖与资源声明，使不完整或冲突的激活图在宿主启动前失败；Manifest 0.2 仅为迁移保持可读，不代表当前组合能力。每个 MOD 与 Provider 仍分别保留自己的兼容性、回滚、设备和性能资格。
+Manifest 0.3 保留 0.2 字段，并新增显式扩展依赖与资源声明，使不完整或冲突的激活图在宿主启动前失败；加载器保留 Manifest 0.2 的迁移支持。各 MOD 与 Provider 分别验证兼容性、回滚、设备和性能。
 MooncakeStoreConnector 已通过真实 Ascend save/load 与中断/恢复门禁。
 Production Stack 已通过 controller 调谐、Metrics 扩容，以及不重启 vLLM 的真实 GLM Router 500→200 恢复；arm64 载体已由 GitHub-hosted runner 发布，并在 arm64 验证环境完成拉取与入口验收，不要求 amd64 或 self-hosted 基础设施。
 BidKV 新增的 Qwen3.5 TP4 实验完成两轮交替顺序 C12 配对，各臂输出 token 总数一致，策略真实执行且失败为 0；正向 KV-pressure 单元、负向调参试验与结果保存后的退出诊断一并公开。旧 Qwen3.8 TP4 矩阵仍有十三个 Stage-1 单元中的八个待测。通用 scheduler 契约已通过 vLLM-HUST 组织 PR #11 合并；资格仍按模型、制品、设定与 workload 单独判定。
@@ -442,7 +449,7 @@ BidKV 新增的 Qwen3.5 TP4 实验完成两轮交替顺序 C12 配对，各臂�
 <span class="lang-zh">BidKV 按精确实验设定分开记录</span>
 </strong>
 <p>
-<span class="lang-en">The current BidKV distribution uses <code>vllm.preemption_policy.v1</code> and does not monkey-patch the removed private victim selector. In the Qwen3.5-35B-A3B TP4 FULL_AND_PIECEWISE C12 cell with 512 MiB KV/NPU, paired changes were +17.11% and +10.65%: +13.83% geometric mean under the Workshop aggregation contract, or +13.88% arithmetic mean of the two percentage changes. Candidate arms made 10 and 7 active selections with zero policy failures. Separate negative tuning trials are retained. The older Qwen3.8 FULL_DECODE_ONLY matrix, its -25.31% interactive c=8 cell, and the TP2/SWE zero-action five-point observation are not pooled with this result.</span>
+<span class="lang-en">The current BidKV distribution uses <code>vllm.preemption_policy.v1</code>. In the Qwen3.5-35B-A3B TP4 FULL_AND_PIECEWISE C12 cell with 512 MiB KV/NPU, paired changes were +17.11% and +10.65%: +13.83% geometric mean under the Workshop aggregation contract, or +13.88% arithmetic mean of the two percentage changes. Candidate arms made 10 and 7 active selections with zero policy failures. Separate negative tuning trials are retained. The older Qwen3.8 FULL_DECODE_ONLY matrix, its -25.31% interactive c=8 cell, and the TP2/SWE zero-action five-point observation are not pooled with this result.</span>
 <span class="lang-zh">当前 BidKV 使用 <code>vllm.preemption_policy.v1</code>，不再 monkey-patch 已移除的私有 victim selector。在 Qwen3.5-35B-A3B、TP4 FULL_AND_PIECEWISE、C12、每 NPU 512 MiB KV 的单元中，两轮配对变化为 +17.11% 与 +10.65%；按扩展工坊统一聚合合同，几何平均为 +13.83%，两轮百分比变化的算术平均为 +13.88%。候选臂分别执行 10 与 7 次有效选择，策略失败为 0，负向调参试验也完整保留。旧 Qwen3.8 FULL_DECODE_ONLY 矩阵、其中 interactive c=8 的 -25.31%，以及 TP2/SWE 未触发策略的五点观察均不会与此结果合并。
 </span>
 </p>
@@ -463,8 +470,8 @@ It renders <code>PegaKVConnector</code> configuration and checks the operator-su
 </aside>
       <aside class="plugin-runtime-note">
 <strong>
-<span class="lang-en">One materializer does not prove ecosystem compatibility</span>
-<span class="lang-zh">一个 materializer 不代表生态兼容已经完成</span>
+<span class="lang-en">Connector and policy compatibility</span>
+<span class="lang-zh">连接器与策略兼容性</span>
 </strong>
 <p>
 <span class="lang-en">The earlier core-owned Bundle prototype validated and snapshotted descriptors before implementation imports.
@@ -475,10 +482,10 @@ The KV domain validates exact scheduler, worker, and API-plane telemetry compone
 Typed single and ordered_multi selections now materialize through KVConnectorFactory: configuration checks import nothing, each process imports only its selected roles, declaration mismatches fail closed, and ordered child configuration plus telemetry are keyed by logical connector ID instead of class name.
 Conflicting ordered layouts fail before import.
 The two built-in Mooncake direct/store names pass a bounded factory-level legacy/typed gate for exact class and role resolution, telemetry codec shape, next-start rollback names, and equivalent optional-dependency failure.
-This is materialization equivalence, not service, lifecycle, accelerator, or performance equivalence.
+The comparison covers object construction at the factory layer.
 KVTransferConfig keeps typed and legacy paths mutually exclusive, and the legacy MultiConnector path forwards recovery lifecycle signals across its children.
 BidKV's installed legacy/typed contract replay now passes for victim choices, metrics, snapshots, initialization failure, next-start rollback, and emergency disable.
-It remains experimental because this is deterministic contract replay, not real online workload, accelerator, or performance evidence.
+This experimental path uses deterministic contract replay. Online accelerator tests are pending.
 API-plane IO processors now use an explicit qualified typed selector while unqualified names retain legacy behavior.
 Typed stat loggers fan out with distinct legacy providers and deduplicate a class published through both paths.
 Their selected import, type, and initialization failures fail closed.
@@ -489,9 +496,9 @@ Platform, operator, and model-runner materializers remain pending.</span>
 没有 typed provider 时保留 legacy 自动发现；显式 victim_selector_plugin 必须唯一选择一个 legacy provider，其发现、加载、工厂或协议失败均 fail closed；typed 歧义、import 或协议失败同样 fail closed。
 KV 领域会在不 import 实现的前提下校验精确的 scheduler、worker 与 API-plane telemetry 组件、显式有序组合，以及声明的 HMA、piecewise 与 cache-layout 能力。
 typed single 与 ordered_multi 现已通过 KVConnectorFactory 实例化：配置检查不 import 实现，各进程只导入自己的角色，声明不一致则 fail closed，有序子配置与遥测统一按逻辑 connector ID 而非类名关联；layout 冲突仍会在 import 前失败。
-两个内置 Mooncake direct/store 名称已通过有边界的 factory 级 legacy/typed 验收，覆盖精确类与角色解析、telemetry codec 结构、下次启动回退名称及可选依赖缺失的等价失败；这只是材料化等价，不是服务、生命周期、加速器或性能等价。
+两个内置 Mooncake direct/store 名称已通过有边界的 factory 级 legacy/typed 验收，覆盖精确类与角色解析、telemetry codec 结构、下次启动回退名称及可选依赖缺失的等价失败；验证范围为工厂层的对象构造。
 KVTransferConfig 保证 typed 与 legacy 路径互斥，legacy MultiConnector 路径继续向子 connector 转发生命周期信号。
-BidKV 已通过安装态 legacy/typed 契约回放，覆盖 victim 选择、指标、快照、初始化失败、下次启动回退和紧急禁用；它仍为实验性，因为这是确定性契约回放，不是真实在线负载、加速器或性能证据。
+BidKV 已通过安装态 legacy/typed 契约回放，覆盖 victim 选择、指标、快照、初始化失败、下次启动回退和紧急禁用；该实验路径使用固定输入回放，在线负载和设备性能待测。
 API-plane IO processor 现在使用显式全限定 typed selector，未限定名称继续保留 legacy 行为；typed stat logger 与不同的 legacy provider fan-out，并对双路径发布的同一类去重。
 选中后的 import、类型与初始化失败均 fail closed。
 typed KV 路径在 Mooncake 与 PegaFlow 的真实等价和回退门槛通过前仍为实验性；platform、operator 与 model runner materializer 尚未实现。
@@ -522,10 +529,10 @@ The exact kernel, test, and tolerance files match upstream main; focused diagnos
 <span class="lang-en">The direct runner executes exactly one fresh-start state: legacy, typed, or rollback.
 It retains one process group per prefiller, decoder, and proxy, fails when a child exits during readiness, probes the proxy's actual OpenAPI route, and maps remote HUP plus normal signals to bounded cleanup of only those children.
 Typed manifest variables are absent from legacy and rollback.
-This is a safe comparison harness, not Mooncake behavior evidence by itself.</span>
+The harness compares the two connector configurations.</span>
 <span class="lang-zh">direct runner 每次只执行一个全新启动状态：legacy、typed 或 rollback。
 它分别持有 prefiller、decoder 与 proxy 的进程组，在就绪阶段发现子进程退出即失败，检查代理实际存在的 OpenAPI 路由，并将远程 HUP 和普通信号统一映射到仅针对这些子进程的有界清理；legacy 与 rollback 不含 typed manifest 环境变量。
-这是安全的对比 harness，本身不构成 Mooncake 行为证据。
+该工具用于对比两种连接器配置。
 </span>
 </p>
 </aside>
@@ -539,11 +546,11 @@ This is a safe comparison harness, not Mooncake behavior evidence by itself.</sp
 No benchmark ran: the former harness expected a nonexistent proxy /health route, and SSH interruption exposed a missing HUP cleanup path.
 The exact child groups were terminated without touching other services; both defects are fixed and tested.
 Before a fresh matrix, an unrelated 32B service reclaimed both GPUs and port 18000, so final-revision preflight correctly rejected both GPUs below 20,000 MiB.
-This is startup and blocked-admission evidence, not a Mooncake failure or real-online result.</span>
+The run stopped at admission, before Mooncake served traffic.</span>
 <span class="lang-zh">受控 A100 运行环境已达到 Mooncake 0.3.10、Torch 2.11、精确 core CLI，并让真实 7B prefill/decode 服务进入健康状态。
 由于旧 harness 错误等待不存在的代理 /health 路由，且 SSH 中断暴露出缺少 HUP 清理路径，benchmark 并未执行；三个精确子进程组随后在不触碰其他服务的情况下被终止，两项缺陷均已修复并测试。
 新的矩阵启动前，一个无关的 32B 服务重新占用了两张 GPU 与 18000 端口，因此最终提交的 preflight 正确判定两张卡空闲显存低于 20,000 MiB。
-这是启动与准入阻塞证据，不是 Mooncake 失败或 real-online 结果。
+运行在准入阶段中止，未进入 Mooncake 在线服务阶段。
 </span>
 </p>
 </aside>
@@ -606,8 +613,8 @@ This is startup and blocked-admission evidence, not a Mooncake failure or real-o
 </span>
 </li>
 <li>
-<span class="lang-en">No lifecycle or performance claim is inferred from admission or one materializer alone.</span>
-<span class="lang-zh">不会仅凭准入或单个 materializer 推断完整生命周期或性能结论。
+<span class="lang-en">Lifecycle and performance tests run separately from admission and object construction.</span>
+<span class="lang-zh">准入、对象构造、生命周期和性能分别测试。
 </span>
 </li>
 </ul>
@@ -780,10 +787,10 @@ Research code can evolve without permanent forks or a universal plugin abstracti
 <span class="lang-zh">设备机制与外部 KV 状态</span>
 </h3>
 <p>
-<span class="lang-en">LatchMoE is not applicable to dense Qwen3.8-27B. Qwen3-30B-A3B passed functional TP4 PIECEWISE graph qualification, but throughput was about 2.91 tok/s versus 23.57 tok/s without the plugin, so it is not a speedup claim or production recommendation.
+<span class="lang-en">LatchMoE is not applicable to dense Qwen3.8-27B. Qwen3-30B-A3B passed functional TP4 PIECEWISE graph qualification, but throughput was about 2.91 tok/s versus 23.57 tok/s without the plugin.
 PegaFlow is an external KV state system; its non-invasive Host Provider renders PegaKVConnector configuration and health checks without owning the service lifecycle.
 </span>
-<span class="lang-zh">LatchMoE 不适用于 dense Qwen3.8-27B；Qwen3-30B-A3B 已通过 TP4 PIECEWISE graph 功能资格验证，但吞吐约为 2.91 tok/s，显著低于无插件基线的 23.57 tok/s，因此不构成加速声明或生产推荐。PegaFlow 是外部 KV 状态系统，其无侵入 Host Provider 只生成 PegaKVConnector 配置并执行健康检查，不接管服务生命周期。
+<span class="lang-zh">LatchMoE 不适用于 dense Qwen3.8-27B；Qwen3-30B-A3B 已通过 TP4 PIECEWISE graph 功能资格验证，但吞吐约为 2.91 tok/s，显著低于无插件基线的 23.57 tok/s。PegaFlow 是外部 KV 状态系统，其无侵入 Host Provider 只生成 PegaKVConnector 配置并执行健康检查，不接管服务生命周期。
 </span>
 </p>
 <div class="highlight-links">
@@ -864,9 +871,9 @@ sidecar 按客户端证书指纹准入并透明转发有界原始帧；HMAC、sc
 <p>
 <span class="lang-en">
 <b>Published</b> links to a paper record; <b>merged</b> means the mechanism is on the engine main branch; <b>available plugin</b> means a public repository exposes a runtime entry point; <b>in review</b> and <b>research draft</b> are not presented as delivered capability.
-Smoke, replay, simulation, and projected profiles are never described as real performance gains.</span>
+Records identify smoke tests, replays, simulations and projections separately.</span>
 <span class="lang-zh">
-<b>已发表</b>链接到论文记录；<b>已合并</b>表示机制进入引擎 main；<b>已有插件</b>表示公开仓库提供运行时入口；<b>评审中</b>与<b>研究草案</b>不作为已交付能力展示。
+<b>已发表</b>链接到论文记录；<b>已合并</b>表示机制进入引擎 main；<b>已有插件</b>表示公开仓库提供运行时入口；<b>评审中</b>与<b>研究草案</b>标记仍在开发的项目。
 smoke、replay、simulation 与 projected profile 均不会被描述为真实性能收益。
 </span>
 </p>
@@ -890,8 +897,8 @@ smoke、replay、simulation 与 projected profile 均不会被描述为真实性
 <span id="plugins-legend-prototype-copy">Implemented, restricted, pending, research, external, or retired—independent from benchmark outcome.</span>
 </li>
 <li>
-<strong id="plugins-legend-roadmap">Evidence, not identity</strong>
-<span id="plugins-legend-roadmap-copy">Positive, negative, inconclusive, functional-only, or pending evidence never changes what the component is.</span>
+<strong id="plugins-legend-roadmap">Test outcomes</strong>
+<span id="plugins-legend-roadmap-copy">Results distinguish improvements, regressions, inconclusive runs, functional checks and pending tests.</span>
 </li>
 </ul>
 </section><section id="upstream-sync-forks" class="content-panel adjacent-section upstream-fork-notice" aria-labelledby="upstream-sync-forks-title">
@@ -961,7 +968,7 @@ smoke、replay、simulation 与 projected profile 均不会被描述为真实性
 <div class="adjacent-head">
 <div>
 <span id="plugins-adjacent-kicker" class="eyebrow">Architecture boundaries</span>
-<h2 id="plugins-adjacent-title">Plugin, connector, and control plane are different concepts.</h2>
+<h2 id="plugins-adjacent-title">Plugins, connectors and control planes</h2>
 </div>
 <p id="plugins-adjacent-copy">The catalog separates a component's system role from its integration contract, execution plane, deployment topology, and delivery model.</p>
 </div>
@@ -1014,7 +1021,7 @@ Open <a href="./data/ecosystem.json">the canonical registry mirror</a>.</p>
       </div>
     </section>
   </template>
-  <script>window.vllmHustPageDict={"en":{"title":"MOD catalog | vLLM-HUST","plugins-title":"MOD catalog","plugins-lede":"Explore MODs for Engine, Control Plane and Continuum. Filter by product, then inspect compatibility and results.","plugins-fact-items":"public MODs","plugins-fact-runtime":"compatibility verified","plugins-fact-review":"experimental or inspection-only","plugins-fact-publications":"hardware/performance evidence","plugins-fact-adjacent":"external systems","plugins-boundary-kicker":"ONE MOD ECOSYSTEM","plugins-boundary-title":"Three products. One extension ecosystem.","plugins-boundary-copy":"Execution, service policies, context and sandboxes can each be extended through MODs.","plugins-legend-kicker":"Catalog details","plugins-legend-title":"See what each project does, where it runs, and how it is delivered.","plugins-legend-existing":"System role","plugins-legend-existing-copy":"Runtime, platform, policy, KV system, control plane, evidence, or application.","plugins-legend-active":"Integration contract","plugins-legend-active-copy":"The versioned interface used to connect to vLLM.","plugins-legend-prototype":"Execution and topology","plugins-legend-prototype-copy":"The process, device, service, and deployment boundaries.","plugins-legend-roadmap":"Maintainers and evidence","plugins-legend-roadmap-copy":"Who maintains the project and how far its support has been verified.","plugins-search-label":"Search","plugins-adjacent-kicker":"Architecture boundaries","plugins-adjacent-title":"Plugins, connectors, and control planes play different roles.","plugins-adjacent-copy":"Each catalog entry shows its role, integration contract, execution boundary, deployment shape, and delivery format.","footer-copy":"A practical serving ecosystem for domestic compute, backed by clear compatibility and evidence."},"zh":{"title":"MOD 目录 | vLLM-HUST","plugins-title":"MOD 目录","plugins-lede":"按 Engine、Control Plane、Continuum 浏览扩展，再查看兼容性、接入方式与实测结果。","plugins-fact-items":"个公开 MOD","plugins-fact-runtime":"个兼容性已验证","plugins-fact-review":"个实验性或仅检查","plugins-fact-publications":"项硬件或性能证据","plugins-fact-adjacent":"个外部系统","plugins-boundary-kicker":"共同扩展生态","plugins-boundary-title":"三个产品，共用 MOD 扩展生态。","plugins-boundary-copy":"MOD 分别扩展执行优化、服务策略、上下文与沙箱，按产品方向组织浏览。","plugins-legend-kicker":"目录详情","plugins-legend-title":"了解每个项目做什么、在哪里运行、如何交付。","plugins-legend-existing":"系统角色","plugins-legend-existing-copy":"运行时、平台、策略、KV 系统、控制面、证据或应用。","plugins-legend-active":"集成契约","plugins-legend-active-copy":"连接 vLLM 时使用的版本化接口。","plugins-legend-prototype":"执行面与拓扑","plugins-legend-prototype-copy":"进程、设备、服务与部署边界。","plugins-legend-roadmap":"维护者与证据","plugins-legend-roadmap-copy":"由谁维护，以及目前验证到什么支持程度。","plugins-search-label":"搜索","plugins-adjacent-kicker":"架构边界","plugins-adjacent-title":"插件、connector 与 control plane 承担不同角色。","plugins-adjacent-copy":"每个条目都会展示系统角色、集成契约、执行边界、部署形态与交付方式。","footer-copy":"面向国产算力的实用推理生态，兼容状态与验证依据清晰可查。"}};</script>
+  <script>window.vllmHustPageDict={"en":{"title":"MOD catalog | vLLM-HUST","plugins-title":"MOD catalog","plugins-lede":"Extensions for inference, scheduling and agent workspaces, with compatibility and test results.","plugins-fact-items":"public MODs","plugins-fact-runtime":"compatibility verified","plugins-fact-review":"experimental or inspection-only","plugins-fact-publications":"hardware/performance evidence","plugins-fact-adjacent":"external systems","plugins-boundary-kicker":"ONE MOD ECOSYSTEM","plugins-boundary-title":"Products","plugins-boundary-copy":"Execution, service policies, context and sandboxes can each be extended through MODs.","plugins-legend-kicker":"Catalog details","plugins-legend-title":"See what each project does, where it runs, and how it is delivered.","plugins-legend-existing":"System role","plugins-legend-existing-copy":"Runtime, platform, policy, KV system, control plane, evidence, or application.","plugins-legend-active":"Integration contract","plugins-legend-active-copy":"The versioned interface used to connect to vLLM.","plugins-legend-prototype":"Execution and topology","plugins-legend-prototype-copy":"The process, device, service, and deployment boundaries.","plugins-legend-roadmap":"Maintainers and evidence","plugins-legend-roadmap-copy":"Who maintains the project and how far its support has been verified.","plugins-search-label":"Search","plugins-adjacent-kicker":"Architecture boundaries","plugins-adjacent-title":"Plugins, connectors and control planes","plugins-adjacent-copy":"Each catalog entry shows its role, integration contract, execution boundary, deployment shape, and delivery format.","footer-copy":"A practical serving ecosystem for domestic compute, backed by clear compatibility and evidence."},"zh":{"title":"MOD 目录 | vLLM-HUST","plugins-title":"MOD 目录","plugins-lede":"Engine、Control Plane、Continuum 的扩展组件、兼容版本和实测结果。","plugins-fact-items":"个公开 MOD","plugins-fact-runtime":"个兼容性已验证","plugins-fact-review":"个实验性或仅检查","plugins-fact-publications":"项硬件或性能证据","plugins-fact-adjacent":"个外部系统","plugins-boundary-kicker":"共同扩展生态","plugins-boundary-title":"所属产品","plugins-boundary-copy":"MOD 分别扩展执行优化、服务策略、上下文与沙箱，按产品方向组织浏览。","plugins-legend-kicker":"目录详情","plugins-legend-title":"了解每个项目做什么、在哪里运行、如何交付。","plugins-legend-existing":"系统角色","plugins-legend-existing-copy":"运行时、平台、策略、KV 系统、控制面、证据或应用。","plugins-legend-active":"集成契约","plugins-legend-active-copy":"连接 vLLM 时使用的版本化接口。","plugins-legend-prototype":"执行面与拓扑","plugins-legend-prototype-copy":"进程、设备、服务与部署边界。","plugins-legend-roadmap":"维护者与证据","plugins-legend-roadmap-copy":"由谁维护，以及目前验证到什么支持程度。","plugins-search-label":"搜索","plugins-adjacent-kicker":"架构边界","plugins-adjacent-title":"插件、连接器与控制面","plugins-adjacent-copy":"每个条目都会展示系统角色、集成契约、执行边界、部署形态与交付方式。","footer-copy":"面向国产算力的实用推理生态，兼容状态与验证依据清晰可查。"}};</script>
   <script>
     Object.assign(window.vllmHustPageDict.en, {
       "plugins-legend-existing": "MOD identity",
@@ -1023,8 +1030,8 @@ Open <a href="./data/ecosystem.json">the canonical registry mirror</a>.</p>
       "plugins-legend-active-copy": "Execution, KV, decoding, scheduling, communication, model preparation, or observability.",
       "plugins-legend-prototype": "Lifecycle and activation",
       "plugins-legend-prototype-copy": "Implemented, restricted, pending, research, external, or retired—independent from benchmark outcome.",
-      "plugins-legend-roadmap": "Evidence, not identity",
-      "plugins-legend-roadmap-copy": "Positive, negative, inconclusive, functional-only, or pending evidence never changes what the component is."
+      "plugins-legend-roadmap": "Test outcomes",
+      "plugins-legend-roadmap-copy": "Results distinguish improvements, regressions, inconclusive runs, functional checks and pending tests."
     });
     Object.assign(window.vllmHustPageDict.zh, {
       "plugins-legend-existing": "MOD 身份",
@@ -1033,15 +1040,15 @@ Open <a href="./data/ecosystem.json">the canonical registry mirror</a>.</p>
       "plugins-legend-active-copy": "执行、KV、解码、调度、通信、模型准备或可观测性。",
       "plugins-legend-prototype": "生命周期与激活",
       "plugins-legend-prototype-copy": "已实现、条件受限、接入中、研究中、外部运维或已退役，与性能结果相互独立。",
-      "plugins-legend-roadmap": "证据不是身份",
-      "plugins-legend-roadmap-copy": "正向、负向、效果未定、仅功能验证或待验证，都不会改变组件本身的类型。"
+      "plugins-legend-roadmap": "测试结果",
+      "plugins-legend-roadmap-copy": "测试结果分为性能提升、性能下降、效果未定、功能验证和待验证。"
     });
   </script>
   <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261214">
 </script>
 <script src="./assets/plugin-performance.js?v=mod-review-20261110"></script>
 <script src="./assets/ecosystem-catalog.js?v=catalog-audit-20261105"></script>
-<script src="./assets/plugins-page.js?v=tp2-diagnostics-20261213&amp;bonus=20261214">
+<script src="./assets/plugins-page.js?v=tp2-diagnostics-20261213&amp;bonus=20261214-2">
 </script>
 </body>
 </html>

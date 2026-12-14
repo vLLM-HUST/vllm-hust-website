@@ -253,7 +253,10 @@ def test_request_controller_is_an_external_ecpa_control_plane() -> None:
     assert (
         '"request-throttling-controller": "org.vllm-hust.request-throttling-controller"'
     ) in SCRIPT
-    assert "ECPA does not start or stop this external service" in SCRIPT
+    assert (
+        "Operators start and stop the service. Runtime events confirm activation"
+        in SCRIPT
+    )
 
 
 def test_registry_is_canonical_and_multidimensional() -> None:
@@ -301,7 +304,10 @@ def test_pegaflow_credits_upstream_and_scopes_local_adaptation_maintainers() -> 
     assert "KV save/load" in connector_summary
     assert "fail-closed" in connector_summary
     assert "不负责启动、扩缩或修复" in connector_summary
-    assert "尚不能外推到其他模型、设备或拓扑" in connector_summary
+    assert (
+        "仅在 Ascend 910B2、Qwen3.5-35B-A3B BF16 的固定配置上形成性能证据"
+        in connector_summary
+    )
     assert 'adaptationMaintainers: "国产化适配制作者"' in SCRIPT
     assert 'upstreamOwner: "上游原项目"' in SCRIPT
     assert 'item.contribution_scope === "local_adaptation"' in SCRIPT
@@ -506,7 +512,10 @@ def test_upstream_synchronized_hust_forks_are_a_separate_system_class() -> None:
     }
     assert all(item["delivery_model"] != "plugin_bundle" for item in forks.values())
     assert by_id("vllm-ascend-hust")["name"] == "vLLM Ascend HUST"
-    assert "it is not a HUST plugin" in by_id("vllm-ascend-hust")["summary_en"]
+    assert (
+        "Ascend platform distribution paired with vLLM-HUST"
+        in by_id("vllm-ascend-hust")["summary_en"]
+    )
 
     assert (
         "One place for upstream forks that carry required base-layer changes." in PAGE
@@ -726,7 +735,10 @@ def test_standardized_extensions_expose_honest_accessible_tooltips() -> None:
     assert "latchmoe serve /path/to/model" in SCRIPT
     assert '"pegaflow-vllm-connectors": {' in SCRIPT
     assert "extension check org.vllm-hust.pegaflow" in SCRIPT
-    assert "Manager checks health and never starts, stops, or clears" in SCRIPT
+    assert (
+        "Operators manage the PegaFlow service and its data. The Manager checks service health"
+        in SCRIPT
+    )
     assert '"ascend-adaptive-quantized-kv": {' in SCRIPT
     assert "inspection is supported, enablement is intentionally refused" in SCRIPT
     assert 'action_zh: "检查命令"' in SCRIPT
@@ -919,7 +931,7 @@ def test_workshop_uses_taxonomy_while_grouping_related_project_components() -> N
     assert "taxonomyProfile(project.primary).kind" in SCRIPT
     assert '"connector_mod"' in SCRIPT
     assert '"external_system"' in SCRIPT
-    assert "Performance filters cover runtime and connector MODs" in PAGE
+    assert "Model results cover runtime and connector MODs" in PAGE
     assert 'data-taxonomy="./data/mod-taxonomy.json?v=catalog-b1-r6-20261116"' in PAGE
     assert "async function fetchModTaxonomy(url)" in SCRIPT
     assert 'refreshUrl.searchParams.set("refresh", Date.now().toString())' in SCRIPT
@@ -1151,7 +1163,10 @@ def test_visible_ecpa_mods_publish_manifest03_and_scoped_effects() -> None:
 
     toolkit = by_id("ascend-quant-toolkit")
     assert toolkit["public_effect_status"] == "preview"
-    assert "no online latency" in toolkit["public_effect_en"]
+    assert (
+        "Online latency, throughput, quality and NPU execution remain untested"
+        in toolkit["public_effect_en"]
+    )
 
 
 def test_quantization_entries_preserve_runtime_boundaries() -> None:
@@ -1168,7 +1183,7 @@ def test_quantization_entries_preserve_runtime_boundaries() -> None:
     assert toolkit["artifact_type"] == "tool"
     assert toolkit["system_role"] == "offline_model_quantization"
     assert "bundled fail-closed artifact validator" in toolkit["summary_en"]
-    assert "not a second runtime MOD" in toolkit["summary_en"]
+    assert "The validator ships as a toolkit subcomponent" in toolkit["summary_en"]
     assert latchmoe["integration_surfaces"] == [
         "vllm.general_plugins",
         "vllm-ascend-hust MoE offload seam v2 (organization PR #9 merged)",
@@ -1202,7 +1217,7 @@ def test_people_are_visible_without_expanding_technical_details() -> None:
 
 
 def test_dark_surfaces_and_dense_metadata_keep_readable_colors() -> None:
-    assert "plugins.css?v=catalog-attribution-20261119" in PAGE
+    assert "plugins.css?v=mod-directory-20261214" in PAGE
     assert "plugins-page.js?v=tp2-diagnostics-20261213" in PAGE
     assert 'body[data-page="plugins"] .content-panel .highlights-head h2' in STYLES
     assert 'body[data-page="plugins"] .content-panel .highlight-lead h3' in STYLES
@@ -1298,7 +1313,10 @@ def test_adm_mod_catalog_keeps_the_published_comparator_and_runtime_scope() -> N
         for version in adm["compatibility"]["versions"]
     )
     assert "previous published MOD" in adm["public_effect_en"]
-    assert "not establish general speedup" in adm["public_effect_en"]
+    assert (
+        "Individual rounds varied. Research recovery acceptance remains pending"
+        in adm["public_effect_en"]
+    )
     assert any(
         "ECPA 0.3 package 462e0750" in version
         for version in adm["compatibility"]["versions"]
@@ -1504,8 +1522,11 @@ def test_extension_standard_covers_core_and_host_providers() -> None:
     assert "vllm-hust-ext extension check org.example.kv-adapter" in PAGE
     assert "vllm-hust-ext run -- vllm serve MODEL" in PAGE
     assert "Only explicit <code>vllm-hust-ext</code> extension commands" in PAGE
-    assert "ECPA 0.3 release boundary" in PAGE
-    assert "Manager stability is not universal MOD qualification" in PAGE
+    assert "ECPA 0.3 compatibility and component tests" in PAGE
+    assert (
+        "Each MOD and Provider keeps its own compatibility, rollback, device, and performance qualification"
+        in PAGE
+    )
     assert "Historical prototype evidence (superseded)" in PAGE
     assert "Normal vLLM import and startup never invoke the manager" in PAGE
     assert "external services and clusters remain operator-owned" in PAGE.lower()
@@ -1518,8 +1539,8 @@ def test_extension_standard_covers_core_and_host_providers() -> None:
 def test_public_copy_uses_ecosystem_language() -> None:
     assert "MOD catalog" in PAGE
     assert "MOD 目录" in PAGE
-    assert "Three products. One extension ecosystem." in PAGE
-    assert "插件、connector 与 control plane 承担不同角色。" in PAGE
+    assert "Extensions for inference, scheduling and agent workspaces" in PAGE
+    assert "插件、连接器与控制面" in PAGE
 
 
 def test_candidate_architecture_links_use_the_published_docs_branch() -> None:
@@ -1898,8 +1919,14 @@ def test_performance_defaults_match_catalog_models_and_evidence_sources() -> Non
         for entry in PLUGIN_PERFORMANCE["entries"]
     )
     mooncake = by_id("mooncake-vllm-connectors")
-    assert "not scored on this card" in mooncake["public_effect_en"]
-    assert "不会归入此卡片的性能分数" in mooncake["public_effect_zh"]
+    assert (
+        "Performance measurements for AscendStoreConnector + Mooncake are recorded separately"
+        in mooncake["public_effect_en"]
+    )
+    assert (
+        "AscendStoreConnector + Mooncake 的性能测试单独记录"
+        in mooncake["public_effect_zh"]
+    )
 
     observation_ids = {
         observation["id"]
@@ -2027,7 +2054,10 @@ def test_new_ecpa_descriptors_are_listed_with_truthful_activation_boundaries():
     assert "5a820400" in kv_observer["compatibility"]["versions"][1]
     assert "vllm.kv-transfer.observer.v2" in kv_observer["integration_contracts"]
     assert "v2-correlated recovery chains" in kv_observer["summary_en"]
-    assert "not release-level NPU qualification" in kv_observer["public_effect_en"]
+    assert (
+        "Release-level NPU qualification and performance tests are pending"
+        in kv_observer["public_effect_en"]
+    )
 
     runtime = by_id("vllm-hust-runtime")
     assert "vllm.kv-transfer.observer.v2" in runtime["integration_contracts"]
@@ -2078,7 +2108,7 @@ def test_new_ecpa_descriptors_are_listed_with_truthful_activation_boundaries():
     assert "extension plan org.vllm-hust.tricard-clm" in SCRIPT
     assert "external controller remains operator-owned" in SCRIPT
     assert "extension enable org.vllm-hust.ascend-distributed-metadata" in SCRIPT
-    assert "import or enablement alone is not runtime-effective evidence" in SCRIPT
+    assert "Runtime events confirm activation. The published test used DP4" in SCRIPT
     for component_id in (
         "tricard-clm-lifecycle",
         "quality-bounded-inference",
@@ -2096,7 +2126,7 @@ def test_clm_is_cataloged_as_a_tool_control_plane_without_a_speedup_claim():
         "ECPA manifest 0.3",
     ]
     assert clm["repository_visibility"] == "private"
-    assert "makes no throughput claim" in clm["public_effect_en"]
+    assert "Tests cover reporting and lifecycle management" in clm["public_effect_en"]
     assert WORKLOAD_NAVIGATION["plugins"]["clm-lifecycle"] == [
         "lifecycle_control",
         "repeated_prefix_agent",
