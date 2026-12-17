@@ -1,8 +1,8 @@
-# vllm-hust-website (Website Demo Kit)
+# [vLLM-HUST 网站](https://vllm-hust.sage.org.ai/)
 
 **数据提交规则：本仓库不接受数据 PR。** 实验结果、曲线、矩阵、基线、价格依据、元数据与证据 必须 PR 到
-[vllm-hust-benchmark](https://github.com/vLLM-HUST/vllm-hust-benchmark)。 网站只接收展示和代码变更。详见
-[贡献规则](CONTRIBUTING.md)。
+[llm-workloads-and-benchmarks](https://github.com/vLLM-HUST/llm-workloads-and-benchmarks)。
+网站只接收展示和代码变更。详见 [贡献规则](CONTRIBUTING.md)。
 
 ## 产品主页
 
@@ -51,14 +51,10 @@ _该区块由 `data/version_meta.json` 驱动，运行 `python scripts/sync_vers
 
 ## Version Metadata Maintenance
 
-- Source of truth: `data/version_meta.json`
-- Refresh public GitHub/PyPI facts: `python scripts/refresh_site_status.py --refresh`
-- Render README from reviewed metadata: `python scripts/sync_version_meta.py`
-- Read-only daily drift/age check: `.github/workflows/site-status-check.yml`
-- README consistency workflow: `.github/workflows/sync-version-meta.yml` (does not refresh source
-  SHAs)
-- Consistency/stale check: `bash scripts/check_stale_versions.sh`
-- 维护说明：`docs/VERSION_METADATA.md`
+网站从固定的
+[benchmark 发布目录](https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/tree/main/website-publication)
+读取 `data/version_meta.json`。`Sync Version Metadata` 每六小时或手动运行，按已审核的元数据生成上方简介和部署指引。 内容有变化时，工作流只为
+README 发起更新。详见[维护流程](docs/VERSION_METADATA.md)。
 
 ## Bonus 扩展支持
 

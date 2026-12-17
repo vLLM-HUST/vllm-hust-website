@@ -34,31 +34,22 @@
 
 ## Update Flow
 
-1. Refresh the curated public snapshot with `python scripts/refresh_site_status.py --refresh`. Set
-   `GH_TOKEN` through the environment for authenticated GitHub rate limits; never put it in files.
-   All requests must succeed before either data file is written. Review both resulting diffs.
+1. Submit metadata and curated issue changes to the
+   [benchmark publication](https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/tree/main/website-publication).
+   Keep source revisions, verification dates and registry identity separate. A registry release
+   alone does not establish runtime compatibility.
 
-1. Edit copy fields under `release` / `quickstart` only when guidance changes. The seven source
-   repositories are explicitly allowlisted in the refresh script; do not infer runtime compatibility
-   from their independent `main` heads. `source_commit_url` contains the full immutable commit;
-   `version` is its short display label. `source_updated_at` is the commit date, while `updated_at`
-   is the API verification time. `registry` is historical PyPI identity, not deployment approval.
+1. After merge, follow the
+   [publication revision procedure](REPOSITORY_MAINTENANCE.md#publication-revisions) to pin the
+   reviewed commit. Website PRs must leave `data/` unchanged.
 
-1. Run sync script:
-
-   ```bash
-   python scripts/sync_version_meta.py
-   ```
-
-1. Validate stale/version consistency:
+1. To preview the README, check out the pinned benchmark revision in `.benchmark-source` and run
 
    ```bash
+   python scripts/sync_version_meta.py --readme-only \
+     --metadata .benchmark-source/website-publication/data/version_meta.json
    bash scripts/check_stale_versions.sh
    ```
-
-1. Run `python scripts/refresh_site_status.py --check` and the regression tests, then commit the
-   reviewed updates (`data/issues.json`, `data/version_meta.json`, `README.md`). Push to main for
-   Pages.
 
 ## Curated issue history and freshness
 
@@ -73,22 +64,11 @@
 
 ## Automation
 
-- Workflow: `.github/workflows/sync-version-meta.yml`
-
-  - Runs on schedule and manual dispatch
-  - Renders the README block from reviewed metadata
-  - Never replaces source snapshots with PyPI versions
-  - Commits only when file content changes
-
-- Workflow: `.github/workflows/site-status-check.yml`
-
-  - Daily read-only API comparison plus seven-day age guard; failure is an actionable drift alert
-  - Never auto-approves a new registry release or publishes a new production compatibility pair
-  - Maintainers run the refresh command above, review, test and push; the browser warns meanwhile
-
-- Workflow: `.github/workflows/check-stale-versions.yml`
-
-  - Blocks stale version rollback and metadata inconsistency in CI
+- [Sync Version Metadata](../.github/workflows/sync-version-meta.yml) runs every six hours and on
+  manual dispatch. It renders and validates the README, saves a preview artifact and opens or
+  updates a README-only pull request when the content changes.
+- [Check stale versions](../.github/workflows/check-stale-versions.yml) checks version consistency.
+  Check the snapshot timestamps on Issues and Versions before relying on repository status.
 
 ## Browser regression
 

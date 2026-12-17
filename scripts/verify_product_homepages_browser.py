@@ -663,10 +663,15 @@ def verify_homepage_research(browser, args, rows):
                     if page.locator("html").get_attribute("lang") != language:
                         page.locator("#langToggle").click()
                     expect(page.locator("html")).to_have_attribute("lang", language)
+                    expect(page.locator("#home-fact-2-value")).to_have_text(
+                        "8 个阶段 · 16 类场景"
+                        if language == "zh"
+                        else "8 phases · 16 scenarios"
+                    )
                     expected = (
                         {
-                            "name": "推理研究日报",
-                            "lead": "基于 SAGE 构建，提供每日研报与专题综述。",
+                            "name": "自动研报系统",
+                            "lead": "阅读推理日报和技术专题，按主题生成研报。",
                             "daily": "每日研报",
                             "topic": "专题综述",
                             "feature": "推理全景",
@@ -674,10 +679,10 @@ def verify_homepage_research(browser, args, rows):
                         }
                         if language == "zh"
                         else {
-                            "name": "Inference Research Reports",
+                            "name": "Auto Research Report",
                             "lead": (
-                                "Built with SAGE, offering daily reports "
-                                "and topic reviews."
+                                "Read daily inference reports, explore technical "
+                                "topics and generate reports on demand."
                             ),
                             "daily": "Daily report",
                             "topic": "Topic review",

@@ -1046,7 +1046,7 @@ def test_homepage_exposes_multi_page_navigation_and_products() -> None:
     assert 'data-page="home"' in text
     assert 'href="./leaderboard-runs.html"' in text
     assert 'href="./dataset-validation.html"' in text
-    assert 'href="https://github.com/vLLM-HUST/vllm-hust-benchmark"' in text
+    assert 'href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks"' in text
     assert 'href="./achievements.html"' in text
     assert 'href="./contributors.html"' in text
     assert 'href="./conferences.html"' in text
@@ -1245,7 +1245,7 @@ def test_homepage_presents_a_verified_serving_ecosystem() -> None:
         "ascend-runtime-manager",
         "vllm-hust-perf-analyzer",
         "vllm-hust-profiling",
-        "vllm-hust-benchmark",
+        "llm-workloads-and-benchmarks",
         "vllm-ascend-hust",
         "mooncake-hust",
         "production-stack-hust",
