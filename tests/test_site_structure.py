@@ -1080,7 +1080,7 @@ def test_homepage_does_not_duplicate_nav_links_below_hero() -> None:
     assert "<strong>SAGE</strong>" not in ecosystem
     assert "Agent-native LLM control plane and SAGE core stewardship" in ecosystem
     assert (
-        "Sage Mate is an application built with SAGE and backed by vLLM-HUST."
+        "A cited AI twin built with SAGE that calls vLLM-HUST for model execution."
         in html_text
     )
 
