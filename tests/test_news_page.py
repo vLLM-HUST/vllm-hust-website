@@ -4,16 +4,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_news_page_remains_in_navigation_and_footer() -> None:
-    page = (ROOT / "news.html").read_text(encoding="utf-8")
-    shell = (ROOT / "assets" / "site.js").read_text(encoding="utf-8")
-
-    assert 'data-page="news"' in page
-    assert 'data-source="./data/news.json"' in page
-    assert "['news', './news.html', 'navNews']" in shell
-    assert '<a href="./news.html" data-i18n-common="navNews">News</a>' in shell
-    assert "navNews: 'News'" in shell
-    assert "navNews: '新闻'" in shell
+def test_news_and_events_share_the_archive_with_review_records() -> None:
+    archive = (ROOT / "archive.html").read_text(encoding="utf-8")
+    shell = (ROOT / "assets/site.js").read_text(encoding="utf-8")
+    assert 'data-source="./data/news.json"' in archive
+    assert "['archive', './archive.html', 'navArchive']" in shell
+    for slug in ("news", "conferences", "issues"):
+        old = (ROOT / f"{slug}.html").read_text(encoding="utf-8")
+        assert f'id="{slug}"' in archive
+        assert f"archive.html#{slug}" in old
+        assert "location.search" in old and "location.hash" in old
+        assert f"./{slug}.html" not in shell
 
 
 def test_ray_scaling_news_is_bilingual_and_source_backed() -> None:

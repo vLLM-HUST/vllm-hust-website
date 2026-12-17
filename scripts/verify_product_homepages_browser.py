@@ -999,9 +999,9 @@ def main():
                                 == 1
                             )
                         expect(menu.locator("a")).to_have_text(
-                            ["首页", "引擎", "控制面", "智能体工作环境"]
+                            ["引擎", "控制面", "智能体工作环境"]
                             if language == "zh"
-                            else ["Home", "Engine", "Control Plane", "Agent Workspace"]
+                            else ["Engine", "Control Plane", "Agent Workspace"]
                         )
                         if slug == "control-plane":
                             expect(

@@ -37,7 +37,7 @@
     );
 
     const content = make('div', 'news-card-content');
-    content.append(make('h2', '', local(item.title)), make('p', 'news-summary', local(item.summary)));
+    content.append(make('h3', '', local(item.title)), make('p', 'news-summary', local(item.summary)));
 
     if (Array.isArray(item.metrics) && item.metrics.length) {
       const metrics = make('div', 'news-metrics');

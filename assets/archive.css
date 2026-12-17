@@ -1,0 +1,24 @@
+body[data-page="archive"] .page-hero .content-panel { min-height: 0; padding-block: 36px; }
+body[data-page="archive"] .page-hero h1 { margin: 12px 0 24px; font-size: 48px; }
+.archive-index { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.archive-index a { color: #ffcb68; font-weight: 700; text-underline-offset: 5px; }
+.archive-index a:hover { text-decoration: underline; }
+body[data-page="archive"] main [id] { scroll-margin-block-start: 100px; }
+body[data-page="archive"] main > section { margin-block: 24px; }
+body[data-page="archive"] main > section > h2 { margin: 0 0 20px; font-size: 28px; }
+.archive-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 32px; }
+body[data-page="archive"] .archive-grid a { text-decoration: none; display: grid; align-content: start; gap: 8px; padding: 18px 0; border-top: 1px solid #bccac7; }
+.archive-grid span { font-size: 15px; line-height: 1.6; color: #475451; }
+.archive-grid strong, #statesys-open-link, #issues-source-link { color: #116263; font-weight: 750; }
+.archive-grid a:hover strong, #statesys-open-link:hover, #issues-source-link:hover { text-decoration: underline; }
+body[data-page="archive"] main a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+#issues .issue-snapshot-statistics { margin-top: 20px; }
+#issues .issue-snapshot-statistics summary { cursor: pointer; font-weight: 650; }
+#issues .issue-list[hidden] { display: none; }
+@media (max-width: 720px) {
+  .archive-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  body[data-page="archive"] .page-hero h1 { font-size: 35px; }
+  .archive-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .archive-index a { padding-block: 6px; }
+  #issues .issue-list { grid-template-columns: minmax(0, 1fr); }
+}

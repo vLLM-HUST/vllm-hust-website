@@ -22,6 +22,7 @@ def test_required_entry_files_exist() -> None:
         root / "achievements.html",
         root / "contributors.html",
         root / "conferences.html",
+        root / "archive.html",
         root / "courses.html",
         root / "versions.html",
         root / "resources.html",
@@ -115,7 +116,7 @@ def test_site_uses_vllm_hust_brand_icon() -> None:
         "achievements.html",
         "news.html",
         "contributors.html",
-        "conferences.html",
+        "archive.html",
         "versions.html",
     ):
         text = (root / name).read_text(encoding="utf-8")
@@ -978,7 +979,7 @@ def test_runtime_data_consumers_revalidate_cached_snapshots() -> None:
         ),
         "dataset-validation.html": ("quality-regression-20261020",),
         "members.html": ("data-freshness-20261009",),
-        "news.html": ("data-freshness-20261009",),
+        "archive.html": ("data-freshness-20261009",),
         "plugins.html": ("catalog-b1-r6-20261116",),
     }
     for name, cache_keys in page_cache_keys.items():
@@ -1049,7 +1050,7 @@ def test_homepage_exposes_multi_page_navigation_and_products() -> None:
     assert 'href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks"' in text
     assert 'href="./achievements.html"' in text
     assert 'href="./contributors.html"' in text
-    assert 'href="./conferences.html"' in text
+    assert 'href="./archive.html"' in text
     assert 'href="./courses.html"' in text
     assert 'id="products"' in text
     assert 'data-product-id="workstation"' in text
@@ -1067,7 +1068,7 @@ def test_homepage_does_not_duplicate_nav_links_below_hero() -> None:
     assert 'id="nav-home"' in html_text
     assert 'id="nav-leaderboard"' in html_text
     assert 'id="nav-achievements"' in html_text
-    assert 'id="nav-conferences"' in html_text
+    assert 'id="nav-archive"' in html_text
     assert 'id="nav-courses"' in html_text
     assert 'class="cosmic-links"' not in html_text
     assert "home-card-leaderboard-title" not in html_text
@@ -1094,7 +1095,7 @@ def test_leaderboard_hides_internal_automation_submitter_labels() -> None:
 def test_conference_navigation_is_general_not_event_specific() -> None:
     root = Path(__file__).resolve().parents[1]
     site_js = (root / "assets" / "site.js").read_text(encoding="utf-8")
-    conferences_html = (root / "conferences.html").read_text(encoding="utf-8")
+    conferences_html = (root / "archive.html").read_text(encoding="utf-8")
 
     for name in (
         "ecosystem-archive.html",
@@ -1104,11 +1105,11 @@ def test_conference_navigation_is_general_not_event_specific() -> None:
         "courses.html",
     ):
         text = (root / name).read_text(encoding="utf-8")
-        assert 'id="nav-conferences"' in text
-        assert 'href="./conferences.html"' in text
+        assert 'id="nav-archive"' in text
+        assert 'href="./archive.html"' in text
 
-    assert "navConferences: 'Conferences'" in site_js
-    assert "navConferences: '会议'" in site_js
+    assert "navArchive: 'Archive'" in site_js
+    assert "navArchive: '历史归档'" in site_js
     assert "navWorkshop" not in site_js
     assert "StateSys 2026" not in (root / "ecosystem-archive.html").read_text(
         encoding="utf-8"
@@ -1127,7 +1128,7 @@ def test_courses_page_exposes_course_materials_and_project_pointers() -> None:
         "leaderboard-runs.html",
         "achievements.html",
         "contributors.html",
-        "conferences.html",
+        "archive.html",
     ):
         text = (root / name).read_text(encoding="utf-8")
         assert 'id="nav-courses"' in text
@@ -1159,7 +1160,7 @@ def test_language_toggle_is_integrated_into_the_enhanced_navigation() -> None:
         "leaderboard-runs.html",
         "achievements.html",
         "contributors.html",
-        "conferences.html",
+        "archive.html",
         "courses.html",
     ):
         text = (root / name).read_text(encoding="utf-8")
@@ -1197,7 +1198,7 @@ def test_shared_visual_styles_use_current_cache_key_and_non_negative_tracking() 
         "leaderboard-runs.html",
         "achievements.html",
         "contributors.html",
-        "conferences.html",
+        "archive.html",
         "courses.html",
     ):
         text = (root / name).read_text(encoding="utf-8")
@@ -1332,7 +1333,7 @@ def test_subpages_use_shared_ecosystem_visual_system() -> None:
         "leaderboard-runs.html",
         "achievements.html",
         "contributors.html",
-        "conferences.html",
+        "archive.html",
         "courses.html",
     ):
         text = (root / name).read_text(encoding="utf-8")
@@ -2824,12 +2825,12 @@ def test_leaderboard_uses_one_metric_state_contract_across_views() -> None:
 
 def test_issues_page_exists_and_has_nav() -> None:
     root = Path(__file__).resolve().parents[1]
-    html_text = (root / "issues.html").read_text(encoding="utf-8")
+    html_text = (root / "archive.html").read_text(encoding="utf-8")
     site_js = (root / "assets" / "site.js").read_text(encoding="utf-8")
 
-    assert 'data-page="issues"' in html_text
-    assert 'id="nav-issues"' in html_text
-    assert 'href="./issues.html"' in html_text
+    assert 'data-page="archive"' in html_text
+    assert 'id="nav-archive"' in html_text
+    assert 'href="./archive.html"' in html_text
     assert 'id="issue-list"' in html_text
     assert 'id="issues-loading"' in html_text
     assert 'id="issues-error"' in html_text
@@ -2840,8 +2841,8 @@ def test_issues_page_exists_and_has_nav() -> None:
     assert "assets/site.js?v=public-audit-20261101" in html_text
     assert "window.vllmHustIssuesDataUrl" in html_text
     assert "./data/issues.json" in html_text
-    assert "navIssues: 'Issues'" in site_js
-    assert "navIssues: '议题'" in site_js
+    assert "navArchive: 'Archive'" in site_js
+    assert "navArchive: '历史归档'" in site_js
 
 
 def test_issues_data_has_three_tracked_issues() -> None:
@@ -2872,7 +2873,7 @@ def test_issues_data_has_three_tracked_issues() -> None:
         assert "url" in issue["pr"]
 
 
-def test_all_pages_have_issues_nav_link() -> None:
+def test_static_navigation_links_to_the_shared_archive() -> None:
     root = Path(__file__).resolve().parents[1]
     site_js = (root / "assets" / "site.js").read_text(encoding="utf-8")
 
@@ -2881,26 +2882,25 @@ def test_all_pages_have_issues_nav_link() -> None:
         "leaderboard-runs.html",
         "achievements.html",
         "contributors.html",
-        "conferences.html",
+        "archive.html",
         "courses.html",
-        "issues.html",
     ):
         text = (root / name).read_text(encoding="utf-8")
-        assert 'id="nav-issues"' in text, f"{name} should have the Issues nav link"
-        assert 'href="./issues.html"' in text, f"{name} should link to issues.html"
+        assert 'id="nav-archive"' in text, f"{name} should have the archive link"
+        assert 'href="./archive.html"' in text, f"{name} should link to archive.html"
 
-    assert "navIssues: 'Issues'" in site_js
-    assert "navIssues: '议题'" in site_js
-    assert "setText('nav-issues', common.navIssues);" in site_js
+    assert "navArchive: 'Archive'" in site_js
+    assert "navArchive: '历史归档'" in site_js
+    assert "setText('nav-archive', common.navArchive);" in site_js
 
 
-def test_site_js_has_issues_nav_i18n() -> None:
+def test_site_js_has_archive_nav_i18n() -> None:
     root = Path(__file__).resolve().parents[1]
     site_js = (root / "assets" / "site.js").read_text(encoding="utf-8")
 
-    assert "navIssues: 'Issues'" in site_js
-    assert "navIssues: '议题'" in site_js
-    assert "setText('nav-issues', common.navIssues);" in site_js
+    assert "navArchive: 'Archive'" in site_js
+    assert "navArchive: '历史归档'" in site_js
+    assert "setText('nav-archive', common.navArchive);" in site_js
     assert "navWorkshop" not in site_js
 
 

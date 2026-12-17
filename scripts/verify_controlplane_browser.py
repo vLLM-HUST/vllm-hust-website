@@ -95,9 +95,9 @@ def verify(args):
                         page.locator("#langToggle").click()
                     product_links = page.locator('[data-nav-group="products"] a')
                     expect(product_links).to_have_text(
-                        ["首页", "引擎", "控制面", "智能体工作环境"]
+                        ["引擎", "控制面", "智能体工作环境"]
                         if language == "zh"
-                        else ["Home", "Engine", "Control Plane", "Agent Workspace"]
+                        else ["Engine", "Control Plane", "Agent Workspace"]
                     )
                     expect(page.locator("#control-title")).to_have_text(
                         "请求限流控制器"

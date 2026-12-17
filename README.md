@@ -74,6 +74,12 @@ README 发起更新。详见[维护流程](docs/VERSION_METADATA.md)。
 
 三个应用在首页并列展示，入口地址由 `assets/product-catalog.js` 维护。生态详情页保留各应用的介绍。
 
+## 导航与历史归档
+
+站标返回首页。产品、MOD 目录、性能数据、社区和资源共用 `assets/site.js` 中的导航定义，页脚从同一份清单生成。
+[历史归档](https://vllm-hust.sage.org.ai/archive.html) 收录报告和版本入口、新闻、会议及议题评审。
+旧的新闻、会议和议题地址保留跳转，分享链接中的查询参数和定位标记继续有效。
+
 ## Public evaluation entry points
 
 | To look up                                                     | Start here                                                                                                                             |
