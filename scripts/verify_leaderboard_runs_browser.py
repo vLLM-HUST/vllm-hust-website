@@ -86,11 +86,15 @@ def main():
             assert group.locator('[data-nav-page="leaderboard-v2"]').count() == 0
             nav = group.locator('a[href="./b0-b1.html"]')
             assert nav.count() == 1
+            assert "active" in group.get_attribute("class").split()
             if width < 860:
                 page.locator("#navToggle").click()
-            group.locator("summary").click()
+                assert group.get_attribute("open") is not None
+            else:
+                group.locator("summary").click()
             assert nav.is_visible()
             group.locator("summary").click()
+            assert not nav.is_visible()
             if width < 860:
                 page.locator("#navToggle").click()
 

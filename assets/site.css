@@ -1787,7 +1787,7 @@ h1 {
     margin: 0 auto;
     padding: 48px 0 56px;
     display: grid;
-    grid-template-columns: minmax(220px, 1fr) minmax(480px, 1.5fr);
+    grid-template-columns: minmax(180px, 1fr) minmax(510px, 2.6fr);
     gap: 64px;
     border-top: 1px solid rgba(125, 211, 252, 0.16);
 }
@@ -1810,8 +1810,9 @@ h1 {
 
 .site-directory-links {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 30px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow-wrap: anywhere;
+    gap: 20px;
 }
 
 .site-directory-links div {
@@ -2084,6 +2085,7 @@ h1 {
     }
 
     .site-nav.enhanced .nav-links > .nav-link {
+        grid-column: 1 / -1;
         min-height: 46px;
         justify-content: flex-start;
         color: #fff;
@@ -2137,7 +2139,8 @@ h1 {
     }
 
     .site-directory-links {
-        gap: 18px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
     }
 
     .hero-grid,

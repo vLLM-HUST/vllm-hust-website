@@ -2,6 +2,7 @@
     const I18N = {
         en: {
             navHome: 'Home',
+            navArchive: 'Archive',
             navDatasetGuide: '1. Designated datasets',
             navComparison: '2. B0/B1 results',
             navLeaderboard: 'Benchmarks',
@@ -12,12 +13,9 @@
             navCapabilityCoverage: 'Capability coverage',
             navAchievements: 'Papers & achievements',
             navServingPlan: '3. Capacity & cost',
-            navNews: 'News',
             navContributors: 'Contributors',
             navMembers: 'Organization members',
-            navConferences: 'Conferences',
             navCourses: 'Courses',
-            navIssues: 'Issues',
             navProducts: 'Products',
             navEngine: 'Engine',
             navRequestThrottling: 'Request Throttling Controller',
@@ -25,21 +23,14 @@
             navContinuum: 'Agent Workspace',
             navPlugins: 'MOD catalog',
             navBonus: 'Bonus support',
-            navPublications: 'Papers & news',
             navPerformance: 'Performance data',
             navCommunity: 'Community',
             navResources: 'Resources',
             navComputeResources: '910B2 compute clusters',
-            navCluster9443: 'Cluster console · 9443',
-            navCluster9450: 'Cluster console · 9450',
             navVersions: 'Versions',
             navGithub: 'GitHub',
             navMenu: 'Open navigation',
             navMenuClose: 'Close navigation',
-            footerBuild: 'Build',
-            footerPublications: 'Papers & news',
-            footerPerformance: 'Performance data',
-            footerCommunity: 'Community',
             footerNavigation: 'Footer navigation',
             brandSubtitle: 'Domestic-compute inference engine',
             langToggle: 'ZH',
@@ -47,6 +38,7 @@
         },
         zh: {
             navHome: '首页',
+            navArchive: '历史归档',
             navDatasetGuide: '1. 指定数据集测试',
             navComparison: '2. B0/B1 大纲对比',
             navLeaderboard: '评测',
@@ -57,12 +49,9 @@
             navCapabilityCoverage: '能力覆盖表',
             navAchievements: '论文与成果',
             navServingPlan: '3. 产能与成本',
-            navNews: '新闻',
             navContributors: '贡献者',
             navMembers: '组织成员',
-            navConferences: '会议',
             navCourses: '课程',
-            navIssues: '议题',
             navProducts: '产品',
             navEngine: '引擎',
             navRequestThrottling: '请求限流组件',
@@ -70,21 +59,14 @@
             navContinuum: '智能体工作环境',
             navPlugins: 'MOD 目录',
             navBonus: 'Bonus 扩展支持',
-            navPublications: '论文与新闻',
             navPerformance: '性能数据',
             navCommunity: '社区',
             navResources: '资源',
             navComputeResources: '910B2 算力集群',
-            navCluster9443: '集群入口 · 9443',
-            navCluster9450: '集群入口 · 9450',
             navVersions: '版本',
             navGithub: 'GitHub',
             navMenu: '打开导航',
             navMenuClose: '关闭导航',
-            footerBuild: '构建',
-            footerPublications: '论文与新闻',
-            footerPerformance: '性能数据',
-            footerCommunity: '社区',
             footerNavigation: '页脚导航',
             brandSubtitle: '面向国产算力的推理引擎',
             langToggle: 'EN',
@@ -228,18 +210,15 @@
         localStorage.setItem('vllm-hust_lang', lang);
 
         setText('nav-home', common.navHome);
+        setText('nav-archive', common.navArchive);
         setText('nav-leaderboard', common.navLeaderboard);
         setText('nav-achievements', common.navAchievements);
-        setText('nav-news', common.navNews);
         setText('nav-contributors', common.navContributors);
         setText('nav-members', common.navMembers);
-        setText('nav-conferences', common.navConferences);
         setText('nav-courses', common.navCourses);
-        setText('nav-issues', common.navIssues);
         setText('nav-products', common.navProducts);
         setText('nav-engine', common.navEngine);
         setText('nav-plugins', common.navPlugins);
-        setText('nav-publications', common.navPublications);
         setText('nav-performance', common.navPerformance);
         setText('nav-community', common.navCommunity);
         setText('nav-resources', common.navResources);
@@ -272,27 +251,17 @@
         {
             id: 'products',
             label: 'navProducts',
-            pages: ['home', 'engine', 'control-plane', 'controlplane', 'continuum'],
+            pages: ['engine', 'control-plane', 'controlplane', 'continuum'],
             links: [
-                ['home', './index.html', 'navHome'],
                 ['engine', './engine.html', 'navEngine'],
                 ['control-plane', './control-plane.html', 'navControlPlane'],
                 ['continuum', './continuum.html', 'navContinuum'],
             ],
         },
         {
-            id: 'publications',
-            label: 'navPublications',
-            pages: ['achievements', 'news'],
-            links: [
-                ['achievements', './achievements.html', 'navAchievements'],
-                ['news', './news.html', 'navNews'],
-            ],
-        },
-        {
             id: 'performance',
             label: 'navPerformance',
-            pages: ['dataset-entrypoints', 'b0-b1', 'serving-plan', 'bonus'],
+            pages: ['dataset-entrypoints', 'dataset-standard', 'dataset-validation', 'leaderboard-v2', 'test-plan', 'b0-b1', 'serving-plan', 'bonus'],
             links: [
                 ['dataset-entrypoints', './dataset-introductions.html', 'navDatasetGuide'],
                 ['b0-b1', './b0-b1.html', 'navComparison'],
@@ -303,28 +272,28 @@
         {
             id: 'community',
             label: 'navCommunity',
-            pages: ['members', 'contributors', 'conferences', 'courses'],
+            pages: ['achievements', 'members', 'contributors', 'courses'],
             links: [
+                ['achievements', './achievements.html', 'navAchievements'],
                 ['members', './members.html', 'navMembers'],
                 ['contributors', './contributors.html', 'navContributors'],
-                ['conferences', './conferences.html', 'navConferences'],
                 ['courses', './courses.html', 'navCourses'],
             ],
         },
         {
             id: 'resources',
             label: 'navResources',
-            pages: ['resources', 'versions', 'issues'],
+            pages: ['resources', 'versions', 'archive'],
             links: [
                 ['resources', './resources.html', 'navComputeResources'],
-                ['', 'https://coder.sage.org.ai:9443/login?redirect=%2Fworkspaces%3Ffilter%3D', 'navCluster9443', true],
-                ['', 'https://coder.sage.org.ai:9450/login?redirect=%2Fworkspaces%3Ffilter%3D', 'navCluster9450', true],
                 ['versions', './versions.html', 'navVersions'],
-                ['issues', './issues.html', 'navIssues'],
+                ['archive', './archive.html', 'navArchive'],
                 ['', 'https://github.com/vLLM-HUST', 'navGithub', true],
             ],
         },
     ];
+
+    const MOD_LINK = ['plugins', './plugins.html', 'navPlugins'];
 
     function navLink(page, href, key, external) {
         const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
@@ -351,7 +320,7 @@
         `);
         links.innerHTML = [
             groups[0],
-            navLink('plugins', './plugins.html', 'navPlugins'),
+            navLink(...MOD_LINK),
             ...groups.slice(1),
         ].join('');
 
@@ -427,17 +396,21 @@
                     <span id="${summaryId}">${summary}</span>
                 </div>
                 <nav class="site-directory-links" aria-label="Footer navigation">
-                    <div><strong data-i18n-common="footerBuild">Build</strong><a href="./index.html" data-i18n-common="navProducts">Products</a><a href="./engine.html" data-i18n-common="navEngine">Engine</a><a href="./control-plane.html" data-i18n-common="navControlPlane">Control Plane</a><a href="./continuum.html" data-i18n-common="navContinuum">Continuum</a><a href="./plugins.html" data-i18n-common="navPlugins">Plugins</a><a href="./versions.html" data-i18n-common="navVersions">Versions</a></div>
-                    <div><strong data-i18n-common="footerPerformance">Performance data</strong><a href="./dataset-introductions.html" data-i18n-common="navDatasetGuide">1. Designated datasets</a><a href="./b0-b1.html" data-i18n-common="navComparison">2. B0/B1 results</a><a href="./serving-plan.html" data-i18n-common="navServingPlan">Capacity &amp; cost</a><a href="./bonus.html" data-i18n-common="navBonus">Bonus support</a></div>
-                    <div><strong data-i18n-common="footerPublications">Papers & news</strong><a href="./achievements.html" data-i18n-common="navAchievements">Papers & achievements</a><a href="./news.html" data-i18n-common="navNews">News</a></div>
-                    <div><strong data-i18n-common="footerCommunity">Community</strong><a href="./members.html" data-i18n-common="navMembers">Members</a><a href="./contributors.html" data-i18n-common="navContributors">Contributors</a><a href="./conferences.html" data-i18n-common="navConferences">Conferences</a><a href="./courses.html" data-i18n-common="navCourses">Courses</a><a href="https://github.com/vLLM-HUST" target="_blank" rel="noopener noreferrer" data-i18n-common="navGithub">GitHub</a></div>
-                    <div><strong data-i18n-common="navResources">Resources</strong><a href="./resources.html" data-i18n-common="navComputeResources">910B2 compute clusters</a><a href="./versions.html" data-i18n-common="navVersions">Versions</a><a href="./issues.html" data-i18n-common="navIssues">Issues</a></div>
+                    ${NAV_GROUPS.map(({ id, label, links }) => {
+                        const entries = id === 'products' ? [...links, MOD_LINK] : links;
+                        const items = entries.map(([, href, key, external]) => {
+                            const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
+                            return `<a href="${href}" data-i18n-common="${key}"${attrs}>${I18N.en[key]}</a>`;
+                        });
+                        return `<div><strong data-i18n-common="${label}">${I18N.en[label]}</strong>${items.join('')}</div>`;
+                    }).join('')}
                 </nav>
             </div>`;
     }
 
     function updateNavigationState() {
-        const currentPage = document.body?.dataset?.page || 'home';
+        const archived = /\/(report-history|b0-b1-legacy|engine-r8-development)\.html$/.test(location.pathname);
+        const currentPage = archived ? 'archive' : document.body?.dataset?.page || 'home';
         const normalizePath = (path) => path.replace(/\/$/, '/index.html');
         const pathname = normalizePath(window.location.pathname);
         document.querySelectorAll('.nav-links a, .benchmark-tabs a').forEach((link) => {

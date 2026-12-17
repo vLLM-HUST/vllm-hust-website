@@ -127,7 +127,7 @@ async def run(args):
                         "document.documentElement.scrollWidth <= innerWidth + 1"
                     ), filename
                     if filename in (
-                        "conferences.html",
+                        "archive.html",
                         "courses.html",
                         "contributors.html",
                         "issues.html",
@@ -273,7 +273,19 @@ async def run(args):
                         assert await page.locator("#versions-verified").evaluate(
                             "e=>e.getBoundingClientRect().bottom < innerHeight"
                         )
-                    if filename == "issues.html":
+                    if filename in ("news.html", "issues.html", "conferences.html"):
+                        await expect(page).to_have_url(
+                            f"{args.url}/archive.html#{Path(filename).stem}"
+                        )
+                    if filename == "archive.html":
+                        await expect(
+                            page.locator("#news .news-card").first
+                        ).to_be_visible()
+                        await expect(
+                            page.locator("#statesys-open-link")
+                        ).to_be_visible()
+                        await expect(page.locator(".archive-grid a")).to_have_count(4)
+                    if filename in ("issues.html", "archive.html"):
                         await expect(
                             page.locator("#issues-snapshot-summary")
                         ).to_contain_text("3")
@@ -316,9 +328,9 @@ async def run(args):
                     await page.evaluate("window.scrollTo(0,0)")
                     if filename in ("conferences.html", "courses.html", "issues.html"):
                         expected = {
-                            "conferences.html": ("会议", "Conference"),
+                            "conferences.html": ("社区", "community"),
                             "courses.html": ("课程", "Course"),
-                            "issues.html": ("议题", "issue"),
+                            "issues.html": ("社区", "community"),
                         }[filename][0 if lang == "zh" else 1]
                         await expect(footer).to_contain_text(expected)
                     if filename == "serving-plan.html":

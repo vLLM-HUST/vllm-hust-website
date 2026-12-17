@@ -150,4 +150,4 @@ def test_release_and_navigation_contract():
     versions = (ROOT / "versions.html").read_text()
     assert "pip install vllm-hust" not in versions
     assert "versions-runbook-link" in versions
-    assert "issue-archive" in (ROOT / "issues.html").read_text()
+    assert "issue-archive" in (ROOT / "archive.html").read_text()

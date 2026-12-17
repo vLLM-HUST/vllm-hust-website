@@ -30,7 +30,7 @@
 .news-kind { display: block; color: #176f72; font-size: 11px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; }
 .news-date { display: block; margin-top: 10px; color: var(--sub-muted); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5; }
 .news-card-content { padding: clamp(24px, 4vw, 42px); }
-.news-card-content h2 { max-width: 840px; margin: 0; color: var(--sub-ink); font-size: clamp(25px, 3.4vw, 42px); line-height: 1.08; }
+.news-card-content h3 { max-width: 840px; margin: 0; color: var(--sub-ink); font-size: clamp(25px, 3.4vw, 42px); line-height: 1.08; }
 .news-summary { max-width: 860px; margin: 20px 0 0; color: var(--sub-muted); font-size: 16px; line-height: 1.75; }
 
 .news-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 30px; border-block: 1px solid var(--sub-line); }

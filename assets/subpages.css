@@ -682,7 +682,7 @@ body[data-page="leaderboard"] .trend-chart-wrap { border-color: var(--sub-line);
 
 /* Snapshot notices are opaque in both system color schemes. */
 body:not([data-page="home"]) .snapshot-status,
-body[data-page="issues"] .issue-history-note {
+body[data-page="archive"] .issue-history-note {
   padding: 12px 16px;
   border: 1px solid #738b98;
   border-radius: 6px;
@@ -697,8 +697,8 @@ body:not([data-page="home"]) .snapshot-status[data-stale="true"] {
   background: #fff2d8;
   border-color: #997035;
 }
-body[data-page="issues"] .issue-archive { margin-top: 24px; }
-body[data-page="issues"] .issue-archive summary {
+body[data-page="archive"] .issue-archive { margin-top: 24px; }
+body[data-page="archive"] .issue-archive summary {
   padding: 16px;
   border: 1px solid #738b98;
   border-radius: 6px;
@@ -707,16 +707,16 @@ body[data-page="issues"] .issue-archive summary {
   font-weight: 700;
   cursor: pointer;
 }
-body[data-page="issues"] .issue-archive summary:focus-visible { outline: 3px solid #075b72; outline-offset: 3px; }
+body[data-page="archive"] .issue-archive summary:focus-visible { outline: 3px solid #075b72; outline-offset: 3px; }
 
 /* Issue tracking page styles */
-body[data-page="issues"] .issue-list {
+body[data-page="archive"] .issue-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 24px;
   margin-top: 24px;
 }
-body[data-page="issues"] .issue-card {
+body[data-page="archive"] .issue-card {
   border: 1px solid var(--sub-line);
   border-radius: 4px;
   padding: 24px;
@@ -726,34 +726,34 @@ body[data-page="issues"] .issue-card {
   background: var(--sub-panel);
   box-shadow: none;
 }
-body[data-page="issues"] .issue-card-header {
+body[data-page="archive"] .issue-card-header {
   margin-bottom: 16px;
 }
-body[data-page="issues"] .issue-card-title-row {
+body[data-page="archive"] .issue-card-title-row {
   display: flex;
   align-items: baseline;
   gap: 8px;
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
-body[data-page="issues"] .issue-number {
+body[data-page="archive"] .issue-number {
   flex: 0 0 auto;
   color: var(--sub-muted);
   font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-body[data-page="issues"] .issue-title {
+body[data-page="archive"] .issue-title {
   margin: 0;
   color: var(--sub-ink);
   font-size: 18px;
   font-weight: 700;
   line-height: 1.3;
 }
-body[data-page="issues"] .issue-badges {
+body[data-page="archive"] .issue-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-body[data-page="issues"] .issue-badge {
+body[data-page="archive"] .issue-badge {
   display: inline-block;
   padding: 3px 8px;
   border-radius: 3px;
@@ -762,33 +762,33 @@ body[data-page="issues"] .issue-badge {
   color: #694a05;
   background: #f4e1ae;
 }
-body[data-page="issues"] .issue-badge--category {
+body[data-page="archive"] .issue-badge--category {
   color: #105456;
   background: #c9e8e7;
 }
-body[data-page="issues"] .issue-badge--priority {
+body[data-page="archive"] .issue-badge--priority {
   color: #81422e;
   background: #f5d5ca;
 }
-body[data-page="issues"] .issue-badge--in-progress {
+body[data-page="archive"] .issue-badge--in-progress {
   color: #075b70;
   background: #d9f0f4;
 }
-body[data-page="issues"] .issue-badge--blocked {
+body[data-page="archive"] .issue-badge--blocked {
   color: #912d3d;
   background: #fee3e7;
 }
-body[data-page="issues"] .issue-badge--draft {
+body[data-page="archive"] .issue-badge--draft {
   color: #704600;
   background: #fff0c2;
 }
-body[data-page="issues"] .issue-summary {
+body[data-page="archive"] .issue-summary {
   margin: 0 0 16px;
   color: var(--sub-muted);
   font-size: 14px;
   line-height: 1.5;
 }
-body[data-page="issues"] .issue-pr {
+body[data-page="archive"] .issue-pr {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -801,15 +801,15 @@ body[data-page="issues"] .issue-pr {
   font-size: 12px;
   text-decoration: none;
 }
-body[data-page="issues"] .issue-pr:hover {
+body[data-page="archive"] .issue-pr:hover {
   border-color: var(--sub-amber);
   color: var(--sub-ink);
   background: #fff;
 }
-body[data-page="issues"] .issue-pr-label {
+body[data-page="archive"] .issue-pr-label {
   font-weight: 700;
 }
-body[data-page="issues"] .issue-pr-state {
+body[data-page="archive"] .issue-pr-state {
   padding: 2px 6px;
   border-radius: 3px;
   color: #694a05;
@@ -817,103 +817,103 @@ body[data-page="issues"] .issue-pr-state {
   font-size: 11px;
   font-weight: 700;
 }
-body[data-page="issues"] .issue-pr-branch {
+body[data-page="archive"] .issue-pr-branch {
   color: var(--sub-muted);
   font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-body[data-page="issues"] .issue-progress {
+body[data-page="archive"] .issue-progress {
   margin: 0 0 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-body[data-page="issues"] .issue-progress-label {
+body[data-page="archive"] .issue-progress-label {
   color: var(--sub-ink);
   font-size: 12px;
   font-weight: 700;
 }
-body[data-page="issues"] .issue-progress-text {
+body[data-page="archive"] .issue-progress-text {
   color: var(--sub-muted);
   font-size: 13px;
   line-height: 1.5;
 }
-body[data-page="issues"] .issue-criteria {
+body[data-page="archive"] .issue-criteria {
   margin: 0 0 16px;
 }
-body[data-page="issues"] .issue-criteria-heading {
+body[data-page="archive"] .issue-criteria-heading {
   display: block;
   margin-bottom: 8px;
   color: var(--sub-ink);
   font-size: 12px;
   font-weight: 700;
 }
-body[data-page="issues"] .issue-criteria-list {
+body[data-page="archive"] .issue-criteria-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-body[data-page="issues"] .issue-criteria-item {
+body[data-page="archive"] .issue-criteria-item {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   margin-bottom: 8px;
 }
-body[data-page="issues"] .issue-criteria-mark {
+body[data-page="archive"] .issue-criteria-mark {
   flex: 0 0 auto;
   font-weight: 700;
 }
-body[data-page="issues"] .issue-criteria-item.is-met .issue-criteria-mark {
+body[data-page="archive"] .issue-criteria-item.is-met .issue-criteria-mark {
   color: #195c35;
 }
-body[data-page="issues"] .issue-criteria-item.is-unmet .issue-criteria-mark {
+body[data-page="archive"] .issue-criteria-item.is-unmet .issue-criteria-mark {
   color: #912d3d;
 }
-body[data-page="issues"] .issue-criteria-body {
+body[data-page="archive"] .issue-criteria-body {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-body[data-page="issues"] .issue-criteria-label-text {
+body[data-page="archive"] .issue-criteria-label-text {
   color: var(--sub-ink);
   font-size: 13px;
   line-height: 1.4;
 }
-body[data-page="issues"] .issue-criteria-state {
+body[data-page="archive"] .issue-criteria-state {
   color: var(--sub-muted);
   font-size: 11px;
   font-weight: 700;
 }
-body[data-page="issues"] .issue-criteria-item.is-met .issue-criteria-state {
+body[data-page="archive"] .issue-criteria-item.is-met .issue-criteria-state {
   color: #195c35;
 }
-body[data-page="issues"] .issue-criteria-item.is-unmet .issue-criteria-state {
+body[data-page="archive"] .issue-criteria-item.is-unmet .issue-criteria-state {
   color: #912d3d;
 }
-body[data-page="issues"] .issue-note {
+body[data-page="archive"] .issue-note {
   display: block;
   color: var(--sub-muted);
   font-size: 11px;
   line-height: 1.35;
 }
-body[data-page="issues"] .issue-empty {
+body[data-page="archive"] .issue-empty {
   margin: 0;
   color: var(--sub-muted);
   font-size: 13px;
 }
-body[data-page="issues"] .issue-tags {
+body[data-page="archive"] .issue-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin: 0 0 16px;
 }
-body[data-page="issues"] .issue-links {
+body[data-page="archive"] .issue-links {
   margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 @media (max-width: 860px) {
-  body[data-page="issues"] .issue-list {
+  body[data-page="archive"] .issue-list {
     grid-template-columns: 1fr;
   }
 }
@@ -925,9 +925,9 @@ body:not([data-page="home"]) .content-panel .eyebrow { color: #795300; }
 body:not([data-page="home"]) .page-hero .content-panel .eyebrow { color: #f4c463; }
 body:not([data-page="home"]) .page-hero .content-panel > p { color: #c7d4d1; }
 body:not([data-page="home"]) .page-hero .content-panel > p a { color: #b9e9e0; }
-body[data-page="issues"] .metric-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body[data-page="archive"] .metric-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 760px) {
-  body[data-page="issues"] .metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-page="archive"] .metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 body[data-page="achievements"] .serving-plan-entry a {

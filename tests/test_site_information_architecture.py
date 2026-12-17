@@ -55,7 +55,7 @@ def test_performance_navigation_keeps_three_steps_and_separate_bonus() -> None:
     groups = SITE_JS.split("const NAV_GROUPS =", 1)[1].split("function navLink", 1)[0]
     performance = groups.split("id: 'performance'", 1)[1].split("id: 'community'", 1)[0]
     assert (
-        "pages: ['dataset-entrypoints', 'b0-b1', 'serving-plan', 'bonus']"
+        "pages: ['dataset-entrypoints', 'dataset-standard', 'dataset-validation', 'leaderboard-v2', 'test-plan', 'b0-b1', 'serving-plan', 'bonus']"
         in performance
     )
     assert (
@@ -64,8 +64,8 @@ def test_performance_navigation_keeps_three_steps_and_separate_bonus() -> None:
         < performance.index("./serving-plan.html")
         < performance.index("./bonus.html")
     )
-    assert groups.count("id:") == 5
-    for name in ("publications", "community", "resources"):
+    assert groups.count("id:") == 4
+    for name in ("products", "community", "resources"):
         assert f"id: '{name}'" in groups
     assert "id: 'engine'" not in groups
     assert "navLink('engine', './engine.html', 'navEngine')" not in SITE_JS
@@ -76,9 +76,10 @@ def test_performance_navigation_keeps_three_steps_and_separate_bonus() -> None:
     for section in ("products", "stack"):
         href = "./index.html" if section == "products" else f"./index.html#{section}"
         if section != "stack":
-            assert href in SITE_JS
+            assert href not in groups
+            assert 'class="brand-link" href="./index.html"' in HOME
         assert f'id="{section}"' in HOME
-    assert "navLink('plugins', './plugins.html', 'navPlugins')" in SITE_JS
+    assert "const MOD_LINK = ['plugins', './plugins.html', 'navPlugins']" in SITE_JS
     for name in (
         "achievements",
         "news",
@@ -158,9 +159,8 @@ def test_every_public_page_has_a_cache_safe_static_ecosystem_navigation_entry() 
         "achievements.html",
         "contributors.html",
         "members.html",
-        "conferences.html",
+        "archive.html",
         "courses.html",
-        "issues.html",
         "versions.html",
         "plugins.html",
     ):
@@ -221,12 +221,10 @@ def test_all_public_pages_use_the_same_shared_shell_release() -> None:
         "ecosystem-archive.html",
         "leaderboard-runs.html",
         "achievements.html",
-        "news.html",
         "contributors.html",
         "members.html",
-        "conferences.html",
+        "archive.html",
         "courses.html",
-        "issues.html",
         "versions.html",
         "resources.html",
         "plugins.html",

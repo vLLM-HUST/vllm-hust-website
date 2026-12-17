@@ -87,7 +87,7 @@ def main():
                                     "ee=>ee.map(e=>e.getAttribute('href'))"
                                 ),
                             )
-                            assert page.locator(".site-nav .nav-group").count() == 5
+                            assert page.locator(".site-nav .nav-group").count() == 4
                             expect(
                                 page.locator('.site-nav [data-nav-group="engine"]')
                             ).to_have_count(0)
@@ -135,7 +135,6 @@ def main():
                                 [
                                     "产品",
                                     "MOD 目录",
-                                    "论文与新闻",
                                     "性能数据",
                                     "社区",
                                     "资源",
@@ -144,12 +143,21 @@ def main():
                                 else [
                                     "Products",
                                     "MOD catalog",
-                                    "Papers & news",
                                     "Performance data",
                                     "Community",
                                     "Resources",
                                 ]
                             )
+                            menu = page.locator(".site-nav .nav-links a")
+                            footer = page.locator(".site-directory-links a")
+                            urls = menu.evaluate_all("links => links.map(a => a.href)")
+                            assert len(urls) == len(set(urls))
+                            assert sorted(urls) == sorted(
+                                footer.evaluate_all("links => links.map(a => a.href)")
+                            )
+                            expect(
+                                page.locator('.nav-links a[href="./archive.html"]')
+                            ).to_have_count(1)
                             if width == 390:
                                 page.locator("#navToggle").click()
                                 direct = page.locator(".nav-links > a")
@@ -465,7 +473,11 @@ def main():
                         products = page.locator('[data-nav-group="products"]')
                         if products.get_attribute("open") is None:
                             products.locator("summary").click()
-                        products.locator('a[href="./index.html"]').click()
+                        expect(
+                            products.locator('a[href="./index.html"]')
+                        ).to_have_count(0)
+                        page.keyboard.press("Escape")
+                        page.locator(".brand-link").click()
                         expect(page).to_have_url(f"{base}/index.html")
                         assert page.evaluate("scrollY") == 0
                         page.locator(".brand-link").click()
