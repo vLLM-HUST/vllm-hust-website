@@ -16,12 +16,15 @@
   }
 
   function render() {
-    if (links) links.innerHTML = `<a href="./report-history.html">${t('历史报告（按日期）', 'Report archive by date')}</a> · <a href="./b0-b1.html">${t('最新一轮结果', 'Latest comparison')}</a>`;
+    if (links) {
+      const archive = root ? '' : `<a href="./report-history.html">${t('历史报告（按日期）', 'Report archive by date')}</a> · `;
+      links.innerHTML = `${archive}<a href="./b0-b1.html">${t('B0/B1 版本对照', 'Compare B0/B1 releases')}</a>`;
+    }
     if (!root) return;
     document.getElementById('history-title').textContent = t('历史报告', 'Report archive');
     document.getElementById('history-lead').textContent = t(
-      '按北京时间日期倒序排列。测试日期、报告日期、归档标识和来源修订日期分别标记；修订不是新增推理。旧结论和原始证据保留，当前页只展示最新一轮。',
-      'Newest first, in Asia/Shanghai. Experiment, report, archive-label and source-revision dates are labeled separately; a revision is not new inference. Original conclusions and evidence remain available; the comparison page shows the latest round.');
+      '按北京时间从新到旧排列。测试日期、报告日期、归档标识和来源修订日期分别列出。修订不是新增推理。',
+      'Newest first in Beijing time. Test dates, report dates, archive labels and source revisions are listed separately. A source update may change the record, but a revision is not new inference.');
     if (!catalog) return;
     const dates = [...new Set(catalog.entries.map(r => r.date))];
     const releases=releaseIndex.length?`<section class="five-dataset-panel release-archive-index" aria-labelledby="release-archive-title">

@@ -37,7 +37,7 @@
     <section class="page-hero versions-hero">
       <div class="site-shell">
         <div class="versions-hero-copy">
-          <p id="versions-eyebrow" class="eyebrow">Release directory</p>
+          <p id="versions-eyebrow" class="eyebrow">Dated repository snapshots</p>
           <h1 id="versions-title">Runtime and integration versions</h1>
           <p id="versions-lede" class="hero-lede">One status page for the engine, backends, and maintained extension repositories.</p>
           <p id="versions-verified" class="snapshot-status" role="status"></p>
@@ -50,12 +50,11 @@
         <div>
           <p id="versions-install-kicker" class="eyebrow">Get started</p>
           <h2 id="versions-install-title">Start from the maintained deployment guide</h2>
-          <p id="versions-install-note" class="versions-note">Do not install the current stack from the PyPI package shown below; it is a different version combination. Select a verified core/plugin/image combination in the dev-hub runbook; cloning alone does not install a runtime.</p>
+          <p id="versions-install-note" class="versions-note">Use the deployment guide to choose compatible engine, plugin and image versions.</p>
           <a id="versions-runbook-link" href="https://github.com/vLLM-HUST/vllm-hust-dev-hub/blob/main/docs/sage-mate-production-runtime.md">Open the deployment runbook</a>
         </div>
         <div>
-          <pre><code>git clone https://github.com/vLLM-HUST/vllm-hust-dev-hub.git</code></pre>
-          <p id="versions-registry" class="versions-note"></p>
+          <a id="versions-engine-link" href="./engine.html#install-runtime">Install and serve the engine →</a>
         </div>
       </section>
 
@@ -77,7 +76,6 @@
         <p class="loading-note" id="infra-loading">Loading integration versions…</p>
       </section>
 
-      <p class="versions-updated"><span id="versions-updated-label">Last verified</span>: <span id="versions-updated-at">-</span></p>
     </div>
   </main>
 
@@ -90,33 +88,33 @@
         'versions-eyebrow': 'Dated repository snapshots', 'versions-title': 'Runtime and integration versions',
         'versions-lede': 'One status page for the engine, backends, and maintained extension repositories.',
         'versions-install-kicker': 'Get started', 'versions-install-title': 'Start from the maintained deployment guide',
-        'versions-install-note': 'Do not install the current stack from the PyPI package shown below; it is a different version combination. Select a verified core/plugin/image combination in the dev-hub runbook; cloning alone does not install a runtime.',
-        'versions-runbook-link': 'Open the deployment runbook',
+        'versions-install-note': 'Use the deployment guide to choose compatible engine, plugin and image versions.',
+        'versions-runbook-link': 'Open the deployment runbook', 'versions-engine-link': 'Install and serve the engine →',
         'versions-ascend-kicker': 'Ascend baseline', 'versions-ascend-title': 'Official ARM64 runtime matrix',
         'versions-ascend-note': 'The stable v0.23.0 image set is pinned separately from the rebuilt, moving HUST main snapshots. The matrix also records mutable nightly architecture gaps without approving them for deployment.',
         'versions-ascend-link': 'Open the maintained support matrix',
         'versions-core-kicker': 'Engine', 'versions-core-title': 'Project repositories',
         'versions-infra-kicker': 'Integrations', 'versions-infra-title': 'Extension repositories',
-        'versions-updated-label': 'Last verified', 'footer-copy': 'Release status across the inference stack.'
+        'footer-copy': 'Release status across the inference stack.'
       },
       zh: {
         title: '版本目录 - vLLM-HUST',
         'versions-eyebrow': '带日期的仓库快照', 'versions-title': '运行时与集成版本',
         'versions-lede': '集中查看推理引擎、后端与维护中扩展仓库的版本状态。',
         'versions-install-kicker': '开始使用', 'versions-install-title': '从维护中的部署指南开始',
-        'versions-install-note': '请勿用下方 PyPI 包安装当前服务栈，它属于不同的版本组合。先在 dev-hub 运维文档选择经过验证的 core/plugin/镜像组合；克隆仓库本身并不会安装运行时。',
-        'versions-runbook-link': '打开部署运维文档',
+        'versions-install-note': '根据部署指南选择经过验证的引擎、插件和镜像组合。',
+        'versions-runbook-link': '打开部署运维文档', 'versions-engine-link': '安装并启动引擎 →',
         'versions-ascend-kicker': '昇腾基线', 'versions-ascend-title': '官方 ARM64 运行环境矩阵',
         'versions-ascend-note': 'v0.23.0 稳定镜像与重建后持续移动的 HUST main 快照分开登记；同时记录 nightly 架构缺口，但不批准其用于部署。',
         'versions-ascend-link': '打开维护中的支持矩阵',
         'versions-core-kicker': '引擎', 'versions-core-title': '项目仓库',
         'versions-infra-kicker': '集成', 'versions-infra-title': '扩展仓库',
-        'versions-updated-label': '最近核验', 'footer-copy': '推理栈版本状态。'
+        'footer-copy': '推理栈版本状态。'
       }
     };
   </script>
   <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261214"></script>
   <script src="./assets/snapshot-status.js?v=0.3.7"></script>
-  <script src="./assets/versions-page.js?v=0.3.7"></script>
+  <script src="./assets/versions-page.js?v=0.3.7-cleanup-20261217"></script>
 </body>
 </html>

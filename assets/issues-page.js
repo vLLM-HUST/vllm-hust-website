@@ -17,7 +17,6 @@
             openPr: 'Open',
             closedPr: 'Closed',
             mergedPr: 'Merged',
-            noActive: 'No active items in this curated snapshot. For all current issues, check GitHub below.',
             archive: 'Closed items · original review records',
             historical: 'Progress and checkboxes below preserve the original review, not a new acceptance verdict. A merged PR alone does not prove every criterion passed.',
             noCriteria: 'No acceptance criteria recorded.',
@@ -37,7 +36,6 @@
             openPr: '开放',
             closedPr: '已关闭',
             mergedPr: '已合并',
-            noActive: '这份精选快照中已无开放项。全部当前议题请查看下方 GitHub 链接。',
             archive: '已关闭议题 · 原始评审记录',
             historical: '下方进展与勾选保留原始评审记录，不是新一轮验收结论。PR 合并不等于所有验收项均已通过。',
             noCriteria: '暂无验收标准。',
@@ -95,8 +93,8 @@
         setText('issue-stat-draft', String(draft));
         const total = (data.issues || []).length;
         setText('issues-snapshot-summary', lang === 'zh'
-            ? `本档案保留 ${total} 条精选记录，其中 ${issues.length} 条在快照时开放；不是项目当前任务总览。`
-            : `This archive preserves ${total} selected records, ${issues.length} open at the snapshot date; it is not a current project task overview.`);
+            ? `共 ${total} 条记录，快照时有 ${issues.length} 条开放。`
+            : `${total} records, ${issues.length} open on the snapshot date.`);
     }
 
     function statusBadgeClass(status) {
@@ -201,8 +199,8 @@
         const issues = state.data.issues || [];
         const active = issues.filter((issue) => issue.state === 'open');
         const closed = issues.filter((issue) => issue.state === 'closed');
-        target.innerHTML = active.length ? active.map((issue) => renderIssue(issue, lang)).join('')
-            : `<p class="issue-empty">${escapeHtml(ui(lang).noActive)}</p>`;
+        target.hidden = active.length === 0;
+        target.innerHTML = active.map((issue) => renderIssue(issue, lang)).join('');
         document.getElementById('issue-archive-list').innerHTML = closed.map((issue) => renderIssue(issue, lang)).join('');
         document.getElementById('issue-archive-label').textContent = `${ui(lang).archive} (${closed.length})`;
         document.getElementById('issue-archive').hidden = !closed.length;
