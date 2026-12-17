@@ -357,7 +357,6 @@
 
     const UI = {
         en: {
-            latestLabel: 'Latest',
             repositoryLabel: 'Explore repository',
             teamLabel: 'Project team',
             artifactLabel: 'Artifact',
@@ -391,7 +390,6 @@
             releaseLineLabel: 'Achievement release line',
         },
         zh: {
-            latestLabel: '最新',
             repositoryLabel: '查看优化仓库',
             teamLabel: '项目团队',
             artifactLabel: '制品',
@@ -519,7 +517,6 @@
                         <h3>${item.title}</h3>
                         <div class="achievement-badges">
                             ${item.status ? `<span class="achievement-status" data-category="${item.category}">${item.status}</span>` : ''}
-                            ${item === items[0] ? `<span class="achievement-latest">${ui(lang).latestLabel}</span>` : ''}
                         </div>
                     </div>
                     <p>${item.body}</p>

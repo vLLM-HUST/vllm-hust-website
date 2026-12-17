@@ -264,6 +264,12 @@ async def run(args):
                         )
                     if filename == "versions.html":
                         await verify_version_snapshot(page, lang)
+                        await expect(
+                            page.locator("#versions-engine-link")
+                        ).to_have_attribute("href", "./engine.html#install-runtime")
+                        await expect(page.locator("#versions-registry")).to_have_count(
+                            0
+                        )
                         assert await page.locator("#versions-verified").evaluate(
                             "e=>e.getBoundingClientRect().bottom < innerHeight"
                         )
@@ -282,6 +288,14 @@ async def run(args):
                         await expect(
                             page.locator("#contributors-core-member-list > li").first
                         ).to_be_visible()
+                        await expect(
+                            page.locator(".research-members-menu")
+                        ).not_to_contain_text(
+                            re.compile(
+                                r"待补充|邀请待接受|To be provided|Project direction pending",
+                                re.IGNORECASE,
+                            )
+                        )
                     # Preserve page-specific translation IDs through shared footer rendering.
                     footer = page.locator(".site-directory-brand > span")
                     await expect(footer).to_have_count(1)

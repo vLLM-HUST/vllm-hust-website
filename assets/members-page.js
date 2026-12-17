@@ -13,8 +13,8 @@
 
   const isChinese = () => document.documentElement.lang.toLowerCase().startsWith('zh');
   const copy = () => isChinese()
-    ? { member: '组织成员', profile: 'GitHub 公开主页', noBio: '组织成员 · 公开 GitHub 资料', visible: '位成员', more: '显示全部成员', noResults: '没有匹配的成员。', failed: '成员数据暂时无法加载。' }
-    : { member: 'Organization member', profile: 'Public GitHub profile', noBio: 'Organization member · public GitHub profile', visible: 'members', more: 'Show all members', noResults: 'No members match this search.', failed: 'Member data is temporarily unavailable.' };
+    ? { member: '组织成员', profile: 'GitHub 公开主页', visible: '位成员', more: '显示全部成员', noResults: '没有匹配的成员。', failed: '成员数据暂时无法加载。' }
+    : { member: 'Organization member', profile: 'Public GitHub profile', visible: 'members', more: 'Show all members', noResults: 'No members match this search.', failed: 'Member data is temporarily unavailable.' };
 
   const card = (member) => {
     const article = document.createElement('article');
@@ -41,9 +41,13 @@
     login.textContent = `@${member.login}`;
     identity.append(label, name, login);
 
-    const bio = document.createElement('p');
-    bio.className = 'member-bio';
-    bio.textContent = member.bio || copy().noBio;
+    article.append(avatar, identity);
+    if (member.bio?.trim()) {
+      const bio = document.createElement('p');
+      bio.className = 'member-bio';
+      bio.textContent = member.bio;
+      article.append(bio);
+    }
 
     const meta = document.createElement('div');
     meta.className = 'member-meta';
@@ -55,7 +59,7 @@
     profile.setAttribute('aria-label', `${member.name || member.login} · ${copy().profile}`);
     meta.append(profile);
 
-    article.append(avatar, identity, bio, meta);
+    article.append(meta);
     return article;
   };
 

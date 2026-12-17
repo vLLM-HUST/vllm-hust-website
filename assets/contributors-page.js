@@ -125,11 +125,6 @@
         return String(value || '');
     }
 
-    function profileStatus(item, lang) {
-        return localized(item, 'profile_status', lang)
-            || localized(item, 'github_status', lang);
-    }
-
     function labels(lang) {
         return lang === 'zh'
             ? {
@@ -140,7 +135,6 @@
                 main: '主要贡献',
                 advisor: '指导老师',
                 externalAdvisor: '校外指导',
-                status: '状态',
                 pending: '身份待确认',
                 commits: '次提交',
                 none: '—',
@@ -153,7 +147,6 @@
                 main: 'Main contributions',
                 advisor: 'Advisor',
                 externalAdvisor: 'External advisor',
-                status: 'Status',
                 pending: 'Identity pending',
                 commits: 'commits',
                 none: '—',
@@ -184,11 +177,12 @@
         const main = item.github_url
             ? `<a href="${escapeHtml(item.github_url)}" target="_blank" rel="noreferrer">${name}</a>`
             : `<strong>${name}</strong>`;
+        const status = localized(item, 'github_status', lang);
         const login = item.github_login
             ? `<small>@${escapeHtml(item.github_login)}</small>`
             : (
-                localized(item, 'github_status', lang)
-                    ? `<small>${escapeHtml(localized(item, 'github_status', lang))}</small>`
+                status && !/待确认|pending/i.test(status)
+                    ? `<small>${escapeHtml(status)}</small>`
                     : ''
             );
         return `${main}${login}`;
@@ -219,10 +213,11 @@
     }
 
     function detailRow(label, value) {
+        if (!value || /^(?:待定|待补充|项目方向待补充|To be provided|To be determined|Project direction pending)$/i.test(String(value).trim())) return '';
         return `
             <span class="research-member-detail-row">
                 <b>${escapeHtml(label)}</b>
-                <span>${escapeHtml(value || '—')}</span>
+                <span>${escapeHtml(value)}</span>
             </span>
         `;
     }
@@ -242,9 +237,6 @@
             const rows = kind === 'core'
                     ? [
                     detailRow(text.research, research),
-                    profileStatus(item, lang)
-                        ? detailRow(text.status, profileStatus(item, lang))
-                        : '',
                     detailRow(text.areas, areas),
                     detailRow(text.main, mainContribution(item, lang)),
                     advisor ? detailRow(text.advisor, advisor) : '',
@@ -253,9 +245,6 @@
                     ? [
                         role ? detailRow(text.role, role) : '',
                         research ? detailRow(text.research, research) : '',
-                        profileStatus(item, lang)
-                            ? detailRow(text.status, profileStatus(item, lang))
-                            : '',
                         participation ? detailRow(text.participation, participation) : '',
                         areas ? detailRow(text.areas, areas) : '',
                         mainContribution(item, lang)
@@ -265,9 +254,6 @@
                     : [
                         role ? detailRow(text.role, role) : '',
                         research ? detailRow(text.research, research) : '',
-                        profileStatus(item, lang)
-                            ? detailRow(text.status, profileStatus(item, lang))
-                            : '',
                         participation ? detailRow(text.participation, participation) : '',
                         areas ? detailRow(text.areas, areas) : '',
                         advisor ? detailRow(text.advisor, advisor) : '',

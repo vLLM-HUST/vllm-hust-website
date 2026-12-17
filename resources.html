@@ -43,28 +43,28 @@
           <p id="resources-guide-kicker" class="eyebrow">Choose the right entrance</p>
           <h2 id="resources-guide-title">The port identifies the cluster</h2>
         </div>
-        <p id="resources-guide-copy">9443 and 9450 are not alternate links to the same service. Each opens a different cluster frontend backed by machines from a different operator. Use the entrance assigned to your workspace or project.</p>
+        <p id="resources-guide-copy">Use the port assigned to your workspace. Each cluster has its own Coder workspace pool.</p>
       </section>
 
       <section class="cluster-grid" aria-label="Ascend 910B cluster entrances">
         <article class="content-panel cluster-card">
           <p id="cluster-a-kicker" class="eyebrow">Private cloud cluster A</p>
           <h2 id="cluster-a-title">910B2 cluster · port 9443</h2>
-          <p id="cluster-a-copy">2 RDMA-connected eight-card nodes, with 16 Ascend 910B2 cards in total. This is an independent Coder frontend and workspace pool.</p>
+          <p id="cluster-a-copy">2 RDMA-connected eight-card nodes, with 16 Ascend 910B2 cards in total.</p>
           <a id="cluster-a-link" class="cluster-link" href="https://coder.sage.org.ai:9443/login?redirect=%2Fworkspaces%3Ffilter%3D" target="_blank" rel="noopener noreferrer">Open the 9443 cluster</a>
         </article>
 
         <article class="content-panel cluster-card">
           <p id="cluster-b-kicker" class="eyebrow">Private cloud cluster B</p>
           <h2 id="cluster-b-title">910B2 cluster · port 9450</h2>
-          <p id="cluster-b-copy">4 RDMA-connected eight-card nodes, with 32 Ascend 910B2 cards in total. This is an independent Coder frontend and workspace pool.</p>
+          <p id="cluster-b-copy">4 RDMA-connected eight-card nodes, with 32 Ascend 910B2 cards in total.</p>
           <a id="cluster-b-link" class="cluster-link" href="https://coder.sage.org.ai:9450/login?redirect=%2Fworkspaces%3Ffilter%3D" target="_blank" rel="noopener noreferrer">Open the 9450 cluster</a>
         </article>
       </section>
 
       <aside class="resource-note" aria-labelledby="resource-note-title">
-        <strong id="resource-note-title">Inventory</strong>
-        <span id="resource-note-copy">2 × 8 cards + 4 × 8 cards = 48 Ascend 910B2 cards. This is physical inventory, not a guaranteed per-user allocation; current availability is shown after sign-in.</span>
+        <strong id="resource-note-title">Availability</strong>
+        <span id="resource-note-copy">Sign in to check your allocation and available cards.</span>
       </aside>
     </div>
   </main>
@@ -80,17 +80,17 @@
         'resources-lede': 'The two RDMA-connected pools contain 48 Ascend 910B2 accelerator cards: port 9443 has 2 eight-card nodes (16 cards), and port 9450 has 4 eight-card nodes (32 cards).',
         'resources-guide-kicker': 'Choose the right entrance',
         'resources-guide-title': 'The port identifies the cluster',
-        'resources-guide-copy': '9443 and 9450 are not alternate links to the same service. Each opens a different cluster frontend backed by machines from a different operator. Use the entrance assigned to your workspace or project.',
+        'resources-guide-copy': 'Use the port assigned to your workspace. Each cluster has its own Coder workspace pool.',
         'cluster-a-kicker': 'Private cloud cluster A',
         'cluster-a-title': '910B2 cluster · port 9443',
-        'cluster-a-copy': '2 RDMA-connected eight-card nodes, with 16 Ascend 910B2 cards in total. This is an independent Coder frontend and workspace pool.',
+        'cluster-a-copy': '2 RDMA-connected eight-card nodes, with 16 Ascend 910B2 cards in total.',
         'cluster-a-link': 'Open the 9443 cluster',
         'cluster-b-kicker': 'Private cloud cluster B',
         'cluster-b-title': '910B2 cluster · port 9450',
-        'cluster-b-copy': '4 RDMA-connected eight-card nodes, with 32 Ascend 910B2 cards in total. This is an independent Coder frontend and workspace pool.',
+        'cluster-b-copy': '4 RDMA-connected eight-card nodes, with 32 Ascend 910B2 cards in total.',
         'cluster-b-link': 'Open the 9450 cluster',
-        'resource-note-title': 'Inventory',
-        'resource-note-copy': '2 × 8 cards + 4 × 8 cards = 48 Ascend 910B2 cards. This is physical inventory, not a guaranteed per-user allocation; current availability is shown after sign-in.',
+        'resource-note-title': 'Availability',
+        'resource-note-copy': 'Sign in to check your allocation and available cards.',
         'footer-copy': 'Private compute entrances for development and evaluation.'
       },
       zh: {
@@ -100,17 +100,17 @@
         'resources-lede': '两个 RDMA 互联资源池合计 48 张昇腾 910B2：9443 集群为 2 台 8 卡机器（共 16 卡），9450 集群为 4 台 8 卡机器（共 32 卡）。',
         'resources-guide-kicker': '选择正确入口',
         'resources-guide-title': '端口号对应不同集群',
-        'resources-guide-copy': '9443 和 9450 不是同一服务的备用链接，而是两个不同集群的前端，背后机器属于不同运营商。请按工作区或项目分配使用对应入口。',
+        'resources-guide-copy': '两个集群的 Coder 工作区相互独立。请按项目分配的端口登录。',
         'cluster-a-kicker': '私有云集群 A',
         'cluster-a-title': '910B2 集群 · 9443 端口',
-        'cluster-a-copy': '2 台 RDMA 互联的 8 卡机器，合计 16 张昇腾 910B2。该入口对应独立的 Coder 前端和工作区资源池。',
+        'cluster-a-copy': '2 台 RDMA 互联的 8 卡机器，合计 16 张昇腾 910B2。',
         'cluster-a-link': '打开 9443 集群',
         'cluster-b-kicker': '私有云集群 B',
         'cluster-b-title': '910B2 集群 · 9450 端口',
-        'cluster-b-copy': '4 台 RDMA 互联的 8 卡机器，合计 32 张昇腾 910B2。该入口对应独立的 Coder 前端和工作区资源池。',
+        'cluster-b-copy': '4 台 RDMA 互联的 8 卡机器，合计 32 张昇腾 910B2。',
         'cluster-b-link': '打开 9450 集群',
-        'resource-note-title': '资源清单',
-        'resource-note-copy': '2 台 × 8 卡 + 4 台 × 8 卡 = 48 张昇腾 910B2。这是物理资源总量，不代表单个用户的保证配额；实时可用量以登录后的集群页面为准。',
+        'resource-note-title': '可用资源',
+        'resource-note-copy': '以上为集群总量。个人配额和可用卡数请登录后查看。',
         'footer-copy': '用于开发与评测的私有算力入口。'
       }
     };

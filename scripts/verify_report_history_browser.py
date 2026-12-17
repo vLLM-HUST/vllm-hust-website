@@ -74,6 +74,10 @@ def main():
                         assert context.request.get(
                             args.url + "/" + entry["artifact_path"]
                         ).ok
+                expect(page.locator("#report-history-links a")).to_have_count(1)
+                expect(page.locator("#report-history-links a")).to_have_attribute(
+                    "href", "./b0-b1.html"
+                )
                 expect(page.locator("#history-lead")).to_contain_text(
                     "修订不是新增推理"
                     if lang == "zh"
