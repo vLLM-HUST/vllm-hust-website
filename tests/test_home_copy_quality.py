@@ -29,7 +29,7 @@ def _copy(dictionary: str, key: str) -> str:
 
 def test_high_impact_home_copy_stays_concise_in_both_languages() -> None:
     keys = (
-        "home-kicker",
+        "atlas-title",
         "home-lede",
         "products-title",
         "products-summary",
@@ -46,15 +46,14 @@ def test_high_impact_home_copy_stays_concise_in_both_languages() -> None:
 
 
 def test_leadership_value_is_explicit_and_product_outcomes_are_distinct() -> None:
+    assert 'id="home-kicker"' not in INDEX
+    assert INDEX.count('href="./dataset-introductions.html"') == 1
     for phrase in (
-        "Public MODs across the inference lifecycle, with scope and evidence explicit.",
-        "Explore by phase, scenario, platform, and readiness",
-        "activation and performance evidence stay separate",
+        "Filter MODs by stage, scenario, platform or readiness.",
+        "按推理阶段、应用场景、平台或成熟度筛选 MOD。",
         "From inference operations to agent applications.",
         "One workspace to serve models, observe performance, and operate the Ascend inference stack.",
         "A cited AI twin built with SAGE that calls vLLM-HUST for model execution.",
-        "覆盖推理全生命周期的公开 MOD，范围与证据边界明确。",
-        "启用证据与性能证据分开呈现",
         "从推理运维到智能体应用。",
     ):
         assert phrase in INDEX

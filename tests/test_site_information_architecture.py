@@ -101,11 +101,10 @@ def test_resources_navigation_lists_two_distinct_verified_cluster_frontends() ->
 
     assert 'data-page="resources"' in page
     assert "两个私有云昇腾 910B2 集群" in page
-    assert "9443 集群为 2 台 8 卡机器（共 16 卡）" in page
-    assert "9450 集群为 4 台 8 卡机器（共 32 卡）" in page
+    assert 'class="content-panel resources-intro"' not in page
+    assert "2 台 RDMA 互联的 8 卡机器，合计 16 张昇腾 910B2" in page
+    assert "4 台 RDMA 互联的 8 卡机器，合计 32 张昇腾 910B2" in page
     assert "48 张昇腾 910B2" in page
-    assert "2 台 RDMA 互联的 8 卡机器" in page
-    assert "4 台 RDMA 互联的 8 卡机器" in page
     assert "数十张" not in page
     for port in (9443, 9450):
         url = (

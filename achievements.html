@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,10 +10,9 @@
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
   <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217" />
-  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-clarity-20261024-public-pages-20261024&amp;ia=archive-20261217" />
+  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217" />
+  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-clarity-20261024-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
 </head>
-
 <body data-page="achievements">
   <nav class="site-nav">
     <div class="site-shell site-nav-inner">
@@ -32,22 +30,15 @@
   </nav>
   <button id="langToggle" class="lang-toggle" type="button" aria-label="Switch language"><span id="langToggleText">中 / EN</span></button>
 
-  <canvas id="cosmic-background" class="cosmic-background" aria-hidden="true"></canvas>
-
   <main class="site-shell">
     <section class="page-hero">
       <div class="content-panel">
-        <span id="achievements-eyebrow" class="eyebrow">Highlights</span>
-        <h1 id="achievements-title" style="margin-top: 16px">Achievements</h1>
-        <p id="achievements-lede" class="hero-lede">Accepted papers, owned project releases, upstream contributions, and verified community impact by vLLM-HUST members.</p>
+        <h1 id="achievements-title">Achievements</h1>
       </div>
     </section>
-
     <p class="serving-plan-entry"><a id="serving-plan-link" href="./serving-plan.html">Serving Plan · 服务产能与成本计算器 →</a></p>
-
     <div id="achievements-loading" class="loading-state">Loading achievements...</div>
     <div id="achievements-error" class="empty-state" style="display: none">Failed to load achievements data.</div>
-
     <div id="achievements-content" style="display: none">
       <section class="content-panel result-repositories-panel" aria-labelledby="result-repositories-title">
         <div class="section-head">
@@ -59,7 +50,6 @@
         </div>
         <div id="result-repository-list" class="result-repository-list"></div>
       </section>
-
       <section class="content-panel upstream-pr-panel" aria-labelledby="upstream-pr-title">
         <div class="section-head">
           <div>
@@ -70,7 +60,6 @@
         </div>
         <div id="upstream-repository-browser" class="upstream-repository-browser"></div>
       </section>
-
       <section class="content-panel">
         <div class="section-head">
           <div>
@@ -90,21 +79,16 @@
         <div id="achievement-release-line" class="achievement-release-line" aria-label="Achievement release line"></div>
         <div id="achievement-timeline" class="achievement-timeline"></div>
       </section>
-
     </div>
   </main>
-
   <footer class="site-footer"><strong>vllm-hust</strong> · <span id="achievements-footer-copy">Research, benchmarks, and upstream contributions.</span></footer>
-
   <script>
     window.vllmHustPageDict = {
       en: {
         title: 'Achievements - vllm-hust',
         'serving-plan-link': 'Serving Plan · Capacity & cost calculator →',
         'brand-tagline': 'Domestic-compute inference engine',
-        'achievements-eyebrow': 'Highlights',
         'achievements-title': 'Achievements',
-        'achievements-lede': 'Accepted papers, owned project releases, upstream contributions, and verified community impact by vLLM-HUST members.',
         'achievements-loading': 'Loading achievements...',
         'achievements-error': 'Failed to load achievements data.',
         'result-repositories-kicker': 'Validated artifacts',
@@ -121,9 +105,7 @@
         title: '成果 - vllm-hust',
         'serving-plan-link': 'Serving Plan · 服务产能与成本计算器 →',
         'brand-tagline': '面向国产算力的推理引擎',
-        'achievements-eyebrow': '成果概览',
         'achievements-title': '成果',
-        'achievements-lede': '展示本团队已接收论文、自主项目发布、已合入的上游贡献，以及获外部验证的成员影响力。',
         'achievements-loading': '正在加载成果数据...',
         'achievements-error': '成果数据加载失败。',
         'result-repositories-kicker': '验证制品',
@@ -141,5 +123,4 @@
   <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261214&amp;ia=archive-20261217"></script>
   <script src="./assets/achievements-page.js?v=upstream-20260904T022103Z-cleanup-20261217"></script>
 </body>
-
 </html>

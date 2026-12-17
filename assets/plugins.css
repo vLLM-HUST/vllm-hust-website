@@ -557,7 +557,7 @@ body[data-page="plugins"] .mod-reference :is(.technical-highlights, .plugin-stan
 body[data-page="plugins"] { background: #f6f9f8; }
 body[data-page="plugins"] .plugin-page {
   --ink: #152a2e; --sea: #006671; --line: #bfd1cf; --secondary: #455b5f;
-  max-width: 1120px; padding-block: 40px 72px; color: var(--ink);
+  max-width: var(--page-width); padding-block: var(--page-space) 72px; color: var(--ink);
 }
 body[data-page="plugins"] .plugin-hero,
 body[data-page="plugins"] .plugin-hero .content-panel {
@@ -567,7 +567,7 @@ body[data-page="plugins"] .plugin-hero .content-panel {
 body[data-page="plugins"] .plugin-hero .content-panel::before,
 body[data-page="plugins"] .plugin-hero .content-panel::after { content: none; }
 body[data-page="plugins"] #plugins-title {
-  color: var(--ink); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.2; letter-spacing: -.03em; margin: 0;
+  color: var(--ink); font-size: var(--page-title); line-height: 1.2; letter-spacing: normal; margin: 0;
 }
 body[data-page="plugins"] #plugins-lede {
   max-width: none; margin: 8px 0; font: inherit; line-height: 1.65; color: var(--secondary);

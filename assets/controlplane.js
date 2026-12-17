@@ -54,7 +54,7 @@
     return value;
   }
   function render() {
-    if(!data) return;
+    if(!data || selected == null) return;
     const e=data.releases.find(row=>row.id===selected),r=e.result;
     const {fixed,streaming,compute,nativeCompute}=selected===latest?.id?latest:{};
     const a=streaming?.direct||r.direct,b=streaming?.controller||r.request_throttling_controller;

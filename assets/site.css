@@ -2379,3 +2379,76 @@ body[data-page] .site-nav--shared .lang-toggle {
 @media (max-width: 680px) {
     body[data-page] .site-nav--shared .site-nav-inner { width: calc(100% - 24px); }
 }
+
+/* Shared content scale. The landing page keeps its display title. */
+:root {
+    --page-title: clamp(1.875rem, 3.4vw, 2.625rem);
+    --section-title: clamp(1.35rem, 2.2vw, 1.75rem);
+    --page-space: clamp(20px, 3vw, 40px);
+    --page-width: 1280px;
+}
+body[data-page] main:not(.execution-home) h1,
+body[data-page] .engine-hero h1,
+body[data-page] .repository-directory h1 {
+    font-size: var(--page-title);
+    line-height: 1.2;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+body[data-page] :is(.execution-section-head, .section-heading, .engine-section, .focus-result, .guide-hero) h2 {
+    font-size: var(--section-title);
+    line-height: 1.3;
+    text-wrap: balance;
+}
+body[data-page] main :is(.benchmark-tabs, .guide-topbar, .section-heading) {
+    row-gap: 12px;
+}
+body[data-page] main :is(.focus-card, .content-panel, .core-product, .cluster-card, .product-card) {
+    border-radius: 6px;
+    box-shadow: none;
+}
+body[data-page] :is(.engine-shell, .product-shell, .focus-main, .entry-main, .plan-main, .bonus) {
+    max-width: var(--page-width);
+}
+body[data-page="engine"] .engine-section #history-title {
+    margin-block: 10px;
+    color: var(--engine-ink);
+}
+body[data-page="engine"] header.engine-section { padding-block: var(--page-space); }
+body[data-page="engine"] header.engine-section .engine-kicker { color: var(--engine-accent); }
+body[data-page="engine"] header.engine-section a.engine-button { color: var(--engine-ink); }
+body[data-page="controlplane"] .engine-hero { padding-block: var(--page-space); }
+body[data-page="home"] .repository-directory .execution-hero {
+    min-height: 0;
+    padding-block: var(--page-space);
+    gap: 24px;
+    background: #101b19;
+}
+.repository-directory .execution-hero::before { content: none; }
+.repository-directory .execution-hero-copy { max-width: none; }
+.repository-directory .execution-lede { max-width: none; margin-top: 6px; font-size: 15px; }
+.repository-directory .execution-actions { margin-top: 20px; }
+.repository-directory .execution-metrics {
+    position: static;
+    margin: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+    gap: 12px;
+    padding-top: 16px;
+}
+.repository-directory .execution-metrics div { padding: 0; border: 0; }
+.repository-directory .execution-metrics dt { font-family: inherit; font-size: 13px; color: #b3c7c0; }
+.repository-directory .execution-metrics dd { font-size: 15px; text-transform: none; color: white; }
+.repository-directory .execution-section { padding-block: var(--page-space); }
+.repository-directory .execution-section-head { margin-bottom: 22px; }
+
+.repository-directory .execution-scope { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.repository-directory .execution-scope a { min-height: 48px; padding: 12px 16px; }
+@media (max-width: 760px) {
+    .repository-directory .execution-scope { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 901px) {
+    body[data-page] main:is(.focus-main, .entry-main, .plan-main, .bonus, .engine-shell) {
+        width: min(var(--page-width), 92vw);
+    }
+}

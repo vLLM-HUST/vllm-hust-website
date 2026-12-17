@@ -7,9 +7,9 @@
   <meta name="description" content="Two private Ascend 910B2 clusters with 48 accelerator cards for vLLM-HUST development and evaluation." />
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
   <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
-  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217" />
-  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-public-pages-20261024&amp;ia=archive-20261217" />
-  <link rel="stylesheet" href="./assets/resources.css?v=clusters-20261009" />
+  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217" />
+  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
+  <link rel="stylesheet" href="./assets/resources.css?v=clusters-20261009&amp;layout=20261217" />
 </head>
 <body data-page="resources">
   <nav class="site-nav">
@@ -25,92 +25,57 @@
     </div>
   </nav>
   <button id="langToggle" class="lang-toggle" type="button" aria-label="Switch language"><span id="langToggleText">中 / EN</span></button>
-
   <main>
     <section class="page-hero resources-hero">
       <div class="site-shell">
         <div class="content-panel">
-          <p id="resources-eyebrow" class="eyebrow">Compute resources</p>
           <h1 id="resources-title">Two private Ascend 910B2 clusters</h1>
-          <p id="resources-lede" class="hero-lede">The two RDMA-connected pools contain 48 Ascend 910B2 accelerator cards: port 9443 has 2 eight-card nodes (16 cards), and port 9450 has 4 eight-card nodes (32 cards).</p>
+          <p id="resources-lede" class="hero-lede">48 Ascend 910B2 cards in total. Sign in to Coder on your assigned port to check your quota and available cards.</p>
         </div>
       </div>
     </section>
-
     <div class="site-shell resources-layout">
-      <section class="content-panel resources-intro" aria-labelledby="resources-guide-title">
-        <div>
-          <p id="resources-guide-kicker" class="eyebrow">Choose the right entrance</p>
-          <h2 id="resources-guide-title">The port identifies the cluster</h2>
-        </div>
-        <p id="resources-guide-copy">Use the port assigned to your workspace. Each cluster has its own Coder workspace pool.</p>
-      </section>
 
       <section class="cluster-grid" aria-label="Ascend 910B cluster entrances">
         <article class="content-panel cluster-card">
-          <p id="cluster-a-kicker" class="eyebrow">Private cloud cluster A</p>
           <h2 id="cluster-a-title">910B2 cluster · port 9443</h2>
           <p id="cluster-a-copy">2 RDMA-connected eight-card nodes, with 16 Ascend 910B2 cards in total.</p>
           <a id="cluster-a-link" class="cluster-link" href="https://coder.sage.org.ai:9443/login?redirect=%2Fworkspaces%3Ffilter%3D" target="_blank" rel="noopener noreferrer">Open the 9443 cluster</a>
         </article>
-
         <article class="content-panel cluster-card">
-          <p id="cluster-b-kicker" class="eyebrow">Private cloud cluster B</p>
           <h2 id="cluster-b-title">910B2 cluster · port 9450</h2>
           <p id="cluster-b-copy">4 RDMA-connected eight-card nodes, with 32 Ascend 910B2 cards in total.</p>
           <a id="cluster-b-link" class="cluster-link" href="https://coder.sage.org.ai:9450/login?redirect=%2Fworkspaces%3Ffilter%3D" target="_blank" rel="noopener noreferrer">Open the 9450 cluster</a>
         </article>
       </section>
 
-      <aside class="resource-note" aria-labelledby="resource-note-title">
-        <strong id="resource-note-title">Availability</strong>
-        <span id="resource-note-copy">Sign in to check your allocation and available cards.</span>
-      </aside>
     </div>
   </main>
-
   <footer class="site-footer"><strong>vLLM-HUST</strong> · <span id="footer-copy">Private compute entrances for development and evaluation.</span></footer>
-
   <script>
     window.vllmHustPageDict = {
       en: {
         title: 'Compute resources - vLLM-HUST',
-        'resources-eyebrow': 'Compute resources',
         'resources-title': 'Two private Ascend 910B2 clusters',
-        'resources-lede': 'The two RDMA-connected pools contain 48 Ascend 910B2 accelerator cards: port 9443 has 2 eight-card nodes (16 cards), and port 9450 has 4 eight-card nodes (32 cards).',
-        'resources-guide-kicker': 'Choose the right entrance',
-        'resources-guide-title': 'The port identifies the cluster',
-        'resources-guide-copy': 'Use the port assigned to your workspace. Each cluster has its own Coder workspace pool.',
-        'cluster-a-kicker': 'Private cloud cluster A',
+        'resources-lede': '48 Ascend 910B2 cards in total. Sign in to Coder on your assigned port to check your quota and available cards.',
         'cluster-a-title': '910B2 cluster · port 9443',
         'cluster-a-copy': '2 RDMA-connected eight-card nodes, with 16 Ascend 910B2 cards in total.',
         'cluster-a-link': 'Open the 9443 cluster',
-        'cluster-b-kicker': 'Private cloud cluster B',
         'cluster-b-title': '910B2 cluster · port 9450',
         'cluster-b-copy': '4 RDMA-connected eight-card nodes, with 32 Ascend 910B2 cards in total.',
         'cluster-b-link': 'Open the 9450 cluster',
-        'resource-note-title': 'Availability',
-        'resource-note-copy': 'Sign in to check your allocation and available cards.',
         'footer-copy': 'Private compute entrances for development and evaluation.'
       },
       zh: {
         title: '算力资源 - vLLM-HUST',
-        'resources-eyebrow': '算力资源',
         'resources-title': '两个私有云昇腾 910B2 集群',
-        'resources-lede': '两个 RDMA 互联资源池合计 48 张昇腾 910B2：9443 集群为 2 台 8 卡机器（共 16 卡），9450 集群为 4 台 8 卡机器（共 32 卡）。',
-        'resources-guide-kicker': '选择正确入口',
-        'resources-guide-title': '端口号对应不同集群',
-        'resources-guide-copy': '两个集群的 Coder 工作区相互独立。请按项目分配的端口登录。',
-        'cluster-a-kicker': '私有云集群 A',
+        'resources-lede': '共 48 张昇腾 910B2。按分配的端口登录 Coder，查看个人配额和可用卡数。',
         'cluster-a-title': '910B2 集群 · 9443 端口',
         'cluster-a-copy': '2 台 RDMA 互联的 8 卡机器，合计 16 张昇腾 910B2。',
         'cluster-a-link': '打开 9443 集群',
-        'cluster-b-kicker': '私有云集群 B',
         'cluster-b-title': '910B2 集群 · 9450 端口',
         'cluster-b-copy': '4 台 RDMA 互联的 8 卡机器，合计 32 张昇腾 910B2。',
         'cluster-b-link': '打开 9450 集群',
-        'resource-note-title': '可用资源',
-        'resource-note-copy': '以上为集群总量。个人配额和可用卡数请登录后查看。',
         'footer-copy': '用于开发与评测的私有算力入口。'
       }
     };
