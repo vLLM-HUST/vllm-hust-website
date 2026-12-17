@@ -137,8 +137,13 @@ console.log(JSON.stringify({
     assert "查看 MOD 目录" in INDEX
     assert "Public MOD catalog" in INDEX
     assert "公开 MOD 目录" in INDEX
-    assert f"{phase_count} phases · {scenario_count} scenarios" in INDEX
-    assert f"{phase_count} 个阶段 · {scenario_count} 类场景" in INDEX
+    assert not re.search(r"\d+ phases · \d+ scenarios|\d+ 个阶段 · \d+ 类场景", INDEX)
+    assert 'id="home-fact-2-value">Phases and scenarios<' in INDEX
+    assert "'home-fact-2-value': '阶段与场景'" in INDEX
+    for repo in ("vllm-ascend-hust-LatchMoE", "vllm-hust-perf-analyzer"):
+        url = f"https://github.com/vLLM-HUST/{repo}"
+        assert f'data-repository-url="{url}"' in INDEX
+        assert f'href="{url}"' not in INDEX
     assert 'data-home-mod-count aria-hidden="true">—</span>' in INDEX
     assert 'href="./plugins.html#plugin-catalog"' in INDEX
     assert "EcosystemCatalog.summarize(registry, taxonomy)" in HOME_CATALOG_SCRIPT

@@ -45,7 +45,7 @@ def test_engine_explains_mod_first_focus_and_two_supporting_forks() -> None:
     assert 'href="./mod-results.html"' not in section
     assert "SINGLE · COMBINATION · COMPATIBILITY" not in section
     archive = (ROOT / "ecosystem-archive.html").read_text(encoding="utf-8")
-    assert "https://github.com/vLLM-HUST/vllm-hust-benchmark" in archive
+    assert "https://github.com/vLLM-HUST/llm-workloads-and-benchmarks" in archive
     assert "gennova" not in HOME.lower()
     assert "Independent inference engine" not in HOME
     assert "独立的推理引擎" not in HOME
