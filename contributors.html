@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,10 +10,9 @@
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
   <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217" />
-  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-public-pages-20261024&amp;ia=archive-20261217" />
+  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217" />
+  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
 </head>
-
 <body data-page="contributors">
   <nav class="site-nav">
     <div class="site-shell site-nav-inner">
@@ -32,20 +30,14 @@
   </nav>
   <button id="langToggle" class="lang-toggle" type="button" aria-label="Switch language"><span id="langToggleText">中 / EN</span></button>
 
-  <canvas id="cosmic-background" class="cosmic-background" aria-hidden="true"></canvas>
-
   <main class="site-shell">
     <section class="page-hero">
       <div class="content-panel">
-        <span id="contributors-eyebrow" class="eyebrow">People</span>
-        <h1 id="contributors-title" style="margin-top: 16px">Contributors</h1>
-        <p id="contributors-lede" class="hero-lede">Contributors working across the runtime, Ascend integration, benchmark, documentation, website, and workstation repositories.</p>
+        <h1 id="contributors-title">Contributors</h1>
       </div>
     </section>
-
     <div id="contributors-loading" class="loading-state">Loading contributor data...</div>
     <div id="contributors-error" class="empty-state" style="display: none">Failed to load contributor data.</div>
-
     <div id="contributors-content" style="display: none">
       <section class="content-panel leadership-panel" aria-labelledby="contributors-leadership-title">
         <div class="section-head">
@@ -55,7 +47,6 @@
             <p id="contributors-leadership-description">Leadership and subproject leads guiding the vLLM-HUST initiative.</p>
           </div>
         </div>
-
         <div class="leadership-grid">
           <article class="leadership-card">
             <img src="./assets/contributors/jin-hai.jpg" alt="金海" width="160" height="160" loading="lazy" decoding="async" />
@@ -79,7 +70,6 @@
             </div>
           </article>
         </div>
-
         <div class="subproject-leads">
           <h3 id="contributors-subproject-title">Subproject leads</h3>
           <ul class="subproject-lead-list" aria-labelledby="contributors-subproject-title">
@@ -94,7 +84,6 @@
             <li>万瑶</li>
           </ul>
         </div>
-
         <details class="research-members-menu" open>
           <summary>
             <span>
@@ -127,7 +116,6 @@
           </div>
         </details>
       </section>
-
       <section class="content-panel contributors-footprint-panel" hidden>
         <div class="section-head">
           <div>
@@ -145,7 +133,6 @@
           <div class="metric-box"><span>Active repos</span><strong id="contributors-repos">0</strong></div>
         </div>
       </section>
-
       <section class="content-panel contributors-core-table-panel" hidden>
         <div class="section-head">
           <div>
@@ -169,7 +156,6 @@
           </table>
         </div>
       </section>
-
       <section class="content-panel contributors-all-table-panel" hidden>
         <div class="section-head">
           <div>
@@ -196,17 +182,13 @@
       </section>
     </div>
   </main>
-
   <footer class="site-footer"><strong>vllm-hust</strong> · <span id="contributors-footer-copy">Contributors across the project repositories.</span></footer>
-
   <script>
     window.vllmHustPageDict = {
       en: {
         'contributors-footer-copy': 'Contributors across the project repositories.',
         title: 'Contributors - vllm-hust',
-        'contributors-eyebrow': 'People',
         'contributors-title': 'Contributors',
-        'contributors-lede': 'Contributors working across the runtime, Ascend integration, benchmark, documentation, website, and workstation repositories.',
         'contributors-leadership-kicker': 'Project team',
         'contributors-leadership-title': 'Project leadership',
         'contributors-leadership-description': 'Leadership and subproject leads guiding the vLLM-HUST initiative.',
@@ -242,9 +224,7 @@
       zh: {
         'contributors-footer-copy': '项目各仓库的贡献成员。',
         title: '贡献者 - vllm-hust',
-        'contributors-eyebrow': '成员',
         'contributors-title': '贡献者',
-        'contributors-lede': '展示参与 vLLM-HUST 运行时、Ascend 适配、benchmark、文档、website 与 workstation 仓库建设的贡献者。',
         'contributors-leadership-kicker': '项目团队',
         'contributors-leadership-title': '项目负责人',
         'contributors-leadership-description': '汇集项目总体负责人和各子课题负责人。',
@@ -282,5 +262,4 @@
   <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261214&amp;ia=archive-20261217"></script>
   <script src="./assets/contributors-page.js?v=member-interests-20260728-github-status-external-guidance-20260901-public-members-20260927-cleanup-20261217"></script>
 </body>
-
 </html>

@@ -12,7 +12,7 @@ body[data-page="test-plan"] {
 .plan-main p { margin: .7rem 0; }
 .plan-main section { margin-bottom: 2rem; }
 .plan-identities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-.plan-identities article { padding: 1.25rem; background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; }
+.plan-identities article { padding: 1rem 0; border-top: 1px solid var(--line); }
 .plan-identities h2 { font-size: 1.05rem; }
 .plan-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; background: var(--panel); }
 .plan-scroll table { width: 100%; border-collapse: collapse; min-width: 620px; }
@@ -29,6 +29,6 @@ body[data-page="test-plan"] {
 @media (max-width: 640px) {
   .plan-main { padding-top: 1.5rem; }
   .plan-identities { grid-template-columns: 1fr; }
-  .plan-identities article { padding: 1rem; }
+  .plan-identities article { padding: .75rem 0; }
   .plan-scroll th, .plan-scroll td { padding: .8rem; }
 }

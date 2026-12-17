@@ -1228,8 +1228,8 @@ def test_homepage_presents_a_verified_serving_ecosystem() -> None:
     html_text = (root / "ecosystem-archive.html").read_text(encoding="utf-8")
     site_js = (root / "assets" / "site.js").read_text(encoding="utf-8")
 
-    assert "Public MODs across the inference lifecycle" in html_text
-    assert "覆盖推理全生命周期的公开 MOD" in html_text
+    assert "MODs by inference stage" in html_text
+    assert "按推理阶段查找 MOD" in html_text
     assert "Domestic-compute inference engine" in site_js
     assert "面向国产算力的推理引擎" in site_js
     assert 'class="plugin-path"' in html_text

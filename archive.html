@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,12 +10,11 @@
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
   <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217" />
-  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-public-pages-20261024&amp;ia=archive-20261217" />
+  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217" />
+  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
   <link rel="stylesheet" href="./assets/news.css?v=archive-20261217">
   <link rel="stylesheet" href="./assets/archive.css?v=archive-20261217">
 </head>
-
 <body data-page="archive">
   <nav class="site-nav">
     <div class="site-shell site-nav-inner">
@@ -34,12 +32,9 @@
   </nav>
   <button id="langToggle" class="lang-toggle" type="button" aria-label="Switch language"><span id="langToggleText">中 / EN</span></button>
 
-  <canvas id="cosmic-background" class="cosmic-background" aria-hidden="true"></canvas>
-
   <main class="site-shell">
     <header class="page-hero">
       <div class="content-panel">
-        <span class="eyebrow">vLLM-HUST</span>
         <h1 id="archive-title">Archive</h1>
         <nav class="archive-index" aria-labelledby="archive-title">
           <a href="#reports" id="jump-reports">Reports &amp; releases</a>
@@ -49,7 +44,6 @@
         </nav>
       </div>
     </header>
-
     <section class="content-panel" id="reports" aria-labelledby="reports-title">
       <h2 id="reports-title">Reports &amp; releases</h2>
       <div class="archive-grid">
@@ -59,20 +53,17 @@
         <a href="./engine-r8-development.html"><strong id="paired">r6 → r8 development runs →</strong><span id="paired-copy">Paired throughput, latency and quality measurements.</span></a>
       </div>
     </section>
-
     <section id="news" class="content-panel news-feed-panel" data-news-feed data-source="./data/news.json">
       <h2 id="news-title">News</h2>
       <p class="news-status" data-news-status aria-live="polite">Loading news…</p>
       <div class="news-list" data-news-list></div>
     </section>
-
     <section id="conferences" class="content-panel">
       <h2 id="conferences-title">Workshops</h2>
       <h3 id="statesys-title">StateSys 2026</h3>
       <p id="statesys-desc">An ACM SIGOPS ATC 2026 workshop organized by Shuhao Zhang, Xiaofei Liao, Xuchen, and Feng Zhang.</p>
       <a id="statesys-open-link" href="https://workshop.sage.org.ai/" target="_blank" rel="noreferrer">Workshop website ↗</a>
     </section>
-
     <section id="issues" class="content-panel" aria-labelledby="issues-title">
       <h2 id="issues-title">Issue reviews</h2>
       <div id="issues-loading" class="loading-state">Loading issues...</div>
@@ -149,5 +140,4 @@
   <script src="./assets/news-page.js?v=data-freshness-20261009-archive-20261217"></script>
   <script src="./assets/archive.js?v=20261217"></script>
 </body>
-
 </html>
