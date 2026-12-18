@@ -1575,7 +1575,7 @@ def test_achievements_page_uses_reverse_chronological_timeline() -> None:
     assert "achievement-artifacts" not in html_text
     assert "achievement-milestones" not in html_text
     assert "const ACHIEVEMENTS = [" in js_text
-    assert "sortDate: '2026-07-02'" in js_text
+    assert "sortDate: '2026-11-01'" in js_text
     assert (
         ".sort((left, right) => right.sortDate.localeCompare(left.sortDate));"
         in js_text
@@ -1750,7 +1750,7 @@ def test_bidkv_is_presented_as_a_reusable_result_repository() -> None:
         in js_text
     )
     assert (
-        "publication: { en: 'Accepted · SC 2026', zh: '已接收 · SC 2026' }" in js_text
+        "publication: { en: 'Published · SC 2026', zh: '已收录 · SC 2026' }" in js_text
     )
     assert "./assets/papers/bidkv-sc2026.pdf" in js_text
     assert "github.com/vLLM-HUST/vllm-hust-bidkv" in js_text
@@ -1774,16 +1774,16 @@ def test_diffspec_is_presented_as_an_sc2026_result_repository() -> None:
     js_text = (root / "assets" / "achievements-page.js").read_text(encoding="utf-8")
 
     assert (
-        "DiffSpec: Differential Speculative Decoding for Ultra-Long-Sequence Inference"
+        "DiffSpec: Accelerating Long Sequence Generation with Differential Speculative Decoding"
         in js_text
     )
-    assert "DiffSpec：面向超长序列推理的差分投机解码加速系统" in js_text
-    assert "项目团队：主要作者杜忠承；指导老师黄禹。" in js_text
+    assert "DiffSpec：用差分投机解码加速长序列生成" in js_text
+    assert "杜忠承为第一作者，黄禹指导研究。完整作者名单见 SC26 论文集。" in js_text
     assert "name: 'DiffSpec'" in js_text
     assert "repositoryName: 'vllm-ascend-hust-diffspec'" in js_text
     assert "面向超长序列的差分投机解码系统" in js_text
     assert (
-        "publication: { en: 'Accepted · SC 2026', zh: '已接收 · SC 2026' }" in js_text
+        "publication: { en: 'Published · SC 2026', zh: '已收录 · SC 2026' }" in js_text
     )
     assert "names: { en: 'Zhongcheng Du', zh: '杜忠承' }" in js_text
     assert "names: { en: 'Yu Huang', zh: '黄禹' }" in js_text
@@ -1832,7 +1832,10 @@ def test_research_output_excludes_unpublished_artifacts() -> None:
     root = Path(__file__).resolve().parents[1]
     js_text = (root / "assets" / "achievements-page.js").read_text(encoding="utf-8")
 
-    assert js_text.count("status: { en: 'Accepted · SC 2026'") == 2
+    assert js_text.count("status: { en: 'Published · SC 2026'") == 2
+    assert "10.12142/ZTETJ.202604002" in js_text
+    assert "pap547.html" in js_text and "pap1108.html" in js_text
+    assert js_text.count("category: 'publication'") == 3
     assert "adaptive-selector-plugin" not in js_text
     assert "fcs-domestic-chip-llm-recsys" not in js_text
     assert "cccf-domestic-inference-engine-survey" not in js_text
@@ -1862,13 +1865,9 @@ def test_achievements_page_excludes_external_origin_work() -> None:
         in js_text
     )
     assert (
-        "Accepted papers, owned project releases, merged upstream contributions, "
-        "and externally verified member impact."
+        "Published papers, project releases, merged upstream work and community recognition."
     ) in html_text
-    assert (
-        "展示已接收论文、自主项目正式发布、已合入的上游贡献，"
-        "以及获外部验证的成员影响力。" in html_text
-    )
+    assert "论文、项目发布、上游合并记录与社区认可。" in html_text
     assert "Project releases" in html_text
     assert "technical: 'Project releases'" in js_text
 
@@ -4016,3 +4015,19 @@ def test_specialty_hardware_series_identity_encoded_in_source() -> None:
         "chipCount, nodeCount, precision, quantization, inputContract, evidenceState, settingSignature"
         in text
     )
+
+
+def test_experiments_and_project_credits_are_linked_and_bilingual() -> None:
+    root = Path(__file__).resolve().parents[1]
+    results = (root / "achievements.html").read_text(encoding="utf-8")
+    credits = (root / "contributors.html").read_text(encoding="utf-8")
+    assert "./contributors.html#project-credits" in results
+    assert "./achievements.html#engineering-results" in credits
+    for name in ("GDN", "RSI", "SwarmEvolve"):
+        assert f"<dt>{name}</dt>" in credits and f"<dt>{name}</dt>" in results
+    section = credits.split('id="project-credits"', 1)[1].split("</section>", 1)[0]
+    assert section.count("<dt>") == 25
+    assert section.count('<dd><span lang="zh">') == 25
+    assert section.count('<span lang="en">') == section.count('<span lang="zh">')
+    assert "早期原型" in section and "early prototype" in section
+    assert "358 batches" in results and "358 批" in results

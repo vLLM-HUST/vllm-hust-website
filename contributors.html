@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217" />
-  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
+  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217&amp;credits=20261218" />
 </head>
 <body data-page="contributors">
   <nav class="site-nav">
@@ -35,6 +35,82 @@
       <div class="content-panel">
         <h1 id="contributors-title">Contributors</h1>
       </div>
+    </section>
+    <section class="content-panel project-records" id="project-credits" aria-labelledby="credits-title">
+      <div class="section-head">
+        <h2 id="credits-title"><span lang="zh">2026 年项目贡献</span><span lang="en">2026 project contributions</span></h2>
+        <a href="./achievements.html#engineering-results"><span lang="zh">查看实验结果 →</span><span lang="en">Experiment results →</span></a>
+      </div>
+      <details>
+        <summary><span lang="zh">算子、通信与执行优化</span><span lang="en">Operators, communication and execution</span></summary>
+        <dl>
+          <dt>GDN</dt>
+          <dd><span lang="zh">李上上实现算子融合，吴天宇负责集成与验证，陈湘参与项目。</span><span lang="en">Shangshang Li implemented operator fusion. Tianyu Wu integrated and validated it. Xiang Chen contributed to the project.</span></dd>
+          <dt>Split Batch Full Graph</dt>
+          <dd><span lang="zh">吴天宇整理实机记录并参与切分集成，李上上参与切分规划与双流重放设计。</span><span lang="en">Tianyu Wu reviewed hardware traces and helped integrate batch splitting. Shangshang Li helped design the split plan and dual-stream replay.</span></dd>
+          <dt>BetterScale</dt>
+          <dd><span lang="zh">田景远负责多卡执行与性能优化。</span><span lang="en">Jingyuan Tian optimized multi-device execution.</span></dd>
+          <dt>UnifiedComm</dt>
+          <dd><span lang="zh">马川湖实现统一通信抽象，张书豪协助插件挂载与双卡验证。</span><span lang="en">Chuanhu Ma implemented the communication abstraction. Shuhao Zhang helped load the plugin and validate it on two cards.</span></dd>
+          <dt>Layered Prefill</dt>
+          <dd><span lang="zh">郁硕负责昇腾适配与集成。</span><span lang="en">Shuo Yu ported and integrated layered prefill on Ascend.</span></dd>
+          <dt>vSpec</dt>
+          <dd><span lang="zh">任天宇实现自适应推测解码，王润泽参与早期验证。</span><span lang="en">Tianyu Ren implemented adaptive speculative decoding. Runze Wang helped with early validation.</span></dd>
+          <dt>DiffSpec</dt>
+          <dd><span lang="zh">杜忠承实现推测检索，张书豪协助图执行适配。</span><span lang="en">Zhongcheng Du implemented speculative retrieval. Shuhao Zhang helped adapt graph execution.</span></dd>
+        </dl>
+      </details>
+      <details>
+        <summary><span lang="zh">缓存、路由与调度</span><span lang="en">Caching, routing and scheduling</span></summary>
+        <dl>
+          <dt>BidKV</dt>
+          <dd><span lang="zh">王明琪、陈彦博共同研究缓存抢占策略。</span><span lang="en">Mingqi Wang and Yanbo Chen developed the cache preemption policy.</span></dd>
+          <dt>PegaFlow</dt>
+          <dd><span lang="zh">陈子嘉负责早期昇腾适配，陈彦博接入推理服务，张盛翔完善连接器状态管理。</span><span lang="en">Zijia Chen worked on the initial Ascend port. Yanbo Chen integrated the serving path. Shengxiang Zhang improved connector state management.</span></dd>
+          <dt>PrefixRouter</dt>
+          <dd><span lang="zh">郑凌峰实现前缀路由，王杰实现故障隔离与恢复，郑榆锦开发后续节点负载策略。</span><span lang="en">Lingfeng Zheng implemented prefix routing, Jie Wang added fault isolation and recovery, and Yujin Zheng developed the subsequent node load policy.</span></dd>
+          <dt>SimLLM</dt>
+          <dd><span lang="zh">谷昌伟实现语义匹配与缓存复用。</span><span lang="en">Changwei Gu implemented semantic matching and cache reuse.</span></dd>
+          <dt>MuxPD</dt>
+          <dd><span lang="zh">毛瀚云实现预填充与解码协同调度。</span><span lang="en">Hanyun Mao coordinated prefill and decode scheduling.</span></dd>
+          <dt>PyramidKV</dt>
+          <dd><span lang="zh">毛瀚云负责分层缓存压缩与执行优化。</span><span lang="en">Hanyun Mao implemented layer-wise cache compression and optimized execution.</span></dd>
+          <dt>KV Tiering</dt>
+          <dd><span lang="zh">杨杰实现分层驻留与异步迁移，张书豪协助昇腾接入。</span><span lang="en">Jie Yang implemented tiered placement and asynchronous migration. Shuhao Zhang helped with Ascend integration.</span></dd>
+          <dt>TriAttention</dt>
+          <dd><span lang="zh">张家万实现词元筛选、缓存压缩与回收。</span><span lang="en">Jiawan Zhang implemented token selection, cache compression and reclamation.</span></dd>
+        </dl>
+      </details>
+      <details>
+        <summary><span lang="zh">量化与模型适配</span><span lang="en">Quantization and model integration</span></summary>
+        <dl>
+          <dt>Ascend Quant</dt>
+          <dd><span lang="zh">王鸿坤、江勰东负责混合精度量化工具与部署，桂彩玉参与实验和结果核验。</span><span lang="en">Hongkun Wang and Xiedong Jiang developed and deployed mixed-precision quantization tools. Caiyu Gui helped run experiments and verify results.</span></dd>
+          <dt>INT8 KV</dt>
+          <dd><span lang="zh">崔钰嘉实现并测试动态量化，程月甲负责架构集成，赵文举负责技术协调。</span><span lang="en">Yujia Cui implemented and tested dynamic quantization. Yuejia Cheng integrated the architecture. Wenju Zhao coordinated the technical work.</span></dd>
+          <dt>SliceGPT</dt>
+          <dd><span lang="zh">王晨负责模型转换、加载适配、算子优化与性能对照。</span><span lang="en">Chen Wang converted models, adapted the loader, optimized operators and compared performance.</span></dd>
+          <dt>Intern-S2</dt>
+          <dd><span lang="zh">张书豪实现推理入口，张森磊复核冷启动适配。</span><span lang="en">Shuhao Zhang implemented the inference entry point. Senlei Zhang reviewed cold starts.</span></dd>
+        </dl>
+      </details>
+      <details>
+        <summary><span lang="zh">引擎、控制器与智能体</span><span lang="en">Engine, controllers and agents</span></summary>
+        <dl>
+          <dt>RSI</dt>
+          <dd><span lang="zh">张森磊负责请求与调度批次关联及实机对照，冯威参与决策回放和复算。</span><span lang="en">Senlei Zhang matched requests to scheduler batches and ran hardware comparisons. Wei Feng helped replay decisions and check calculations.</span></dd>
+          <dt>SwarmEvolve</dt>
+          <dd><span lang="zh">郑榆锦实现分支状态隔离和动态缩批并完成实测，范俊杰参与早期原型开发。</span><span lang="en">Yujin Zheng implemented and tested branch isolation and dynamic batch shrinking. Junjie Fan contributed to the early prototype.</span></dd>
+          <dt>ECPA</dt>
+          <dd><span lang="zh">张书豪研发扩展管理器，彭浩然参与评估，毛瀚云协助共享配置与调度器接入，郑榆锦核验宿主启动。</span><span lang="en">Shuhao Zhang developed the extension manager. Haoran Peng helped evaluate it, Hanyun Mao assisted with shared configuration and scheduler integration, and Yujin Zheng verified host startup.</span></dd>
+          <dt>Serving Warmup</dt>
+          <dd><span lang="zh">张书豪实现图预热和编译拦截，张森磊复核启动策略。</span><span lang="en">Shuhao Zhang implemented graph warmup and compilation guards. Senlei Zhang reviewed the startup policy.</span></dd>
+          <dt>RIDE</dt>
+          <dd><span lang="zh">毛言粲实现实例控制器并通过回放验证副本接流和排空。</span><span lang="en">Yancan Mao implemented the instance controller and verified traffic admission and draining through replay.</span></dd>
+          <dt>Request Throttling / CONCUR</dt>
+          <dd><span lang="zh">毛言粲负责控制器实现与实测，李庚完成早期程序级调度复现。</span><span lang="en">Yancan Mao implemented and tested the controller. Geng Li reproduced the initial program-level scheduling experiments.</span></dd>
+        </dl>
+      </details>
     </section>
     <div id="contributors-loading" class="loading-state">Loading contributor data...</div>
     <div id="contributors-error" class="empty-state" style="display: none">Failed to load contributor data.</div>

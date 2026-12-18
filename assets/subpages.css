@@ -1014,3 +1014,27 @@ body[data-page]:not([data-page="plugins"]) main .section-head h2 {
 }
 body[data-page] .archive-index { margin-top: 18px; }
 body[data-page] main .page-hero .hero-lede { margin-block: 12px 0; }
+
+/* Research results and contribution records share the same bilingual layout. */
+html[lang^="zh"] .project-records [lang="en"],
+html:not([lang^="zh"]) .project-records [lang="zh"] { display: none; }
+.project-records { scroll-margin-top: 96px; }
+.project-records .section-head { align-items: baseline; flex-wrap: wrap; gap: 12px; }
+body[data-page] .project-records a { color: #116252; font-weight: 650; text-underline-offset: 4px; }
+.project-records details { border-top: 1px solid var(--sub-line); }
+.project-records summary { cursor: pointer; padding: 14px 0; font-weight: 650; }
+.project-records dl {
+  display: grid;
+  grid-template-columns: minmax(9rem, 20%) 1fr;
+  gap: 0 24px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.project-records :is(dt, dd) { margin: 0; padding: 14px 0; border-top: 1px solid var(--sub-line); }
+.project-records dt { font-weight: 700; }
+.project-records dd { color: #384e49; line-height: 1.75; }
+@media (max-width: 680px) {
+  .project-records dl { display: block; }
+  .project-records dt { padding-bottom: 4px; }
+  .project-records dd { padding-top: 0; border: 0; }
+}

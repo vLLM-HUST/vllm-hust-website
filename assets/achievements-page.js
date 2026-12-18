@@ -4,6 +4,25 @@
     // attributable to our members. External projects that we mirror, integrate, validate, or adapt are not achievements.
     const ACHIEVEMENTS = [
         {
+            sortDate: '2026-08-31',
+            date: { en: 'Aug 31, 2026', zh: '2026 年 8 月 31 日' },
+            category: 'publication',
+            kind: { en: 'Journal article', zh: '期刊论文' },
+            status: { en: 'Published online', zh: '网络首发' },
+            title: {
+                en: 'BidKV: KV Cache Reclamation for Memory-Constrained Inference',
+                zh: 'BidKV：显存受限推理的 KV 缓存回收机制',
+            },
+            body: {
+                en: 'Yanbo Chen, Mingqi Wang and Shuhao Zhang. ZTE Technology Journal, 2026, 32(4), pp. 3–8. DOI 10.12142/ZTETJ.202604002',
+                zh: '陈彦博、王明琪、张书豪。《中兴通讯技术》2026 年第 32 卷第 4 期，第 3–8 页。DOI 10.12142/ZTETJ.202604002',
+            },
+            links: [{
+                label: { en: 'Journal PDF', zh: '期刊原文' },
+                href: 'https://www.zte.com.cn/content/dam/zte-site/res-www-zte-com-cn/mediares/magazine/publication/com_cn/pdf/202604.pdf#page=7',
+            }],
+        },
+        {
             sortDate: '2026-08-25',
             date: { en: 'Aug 25, 2026', zh: '2026 年 8 月 25 日' },
             category: 'community',
@@ -60,18 +79,18 @@
             ],
         },
         {
-            sortDate: '2026-07-22',
-            date: { en: 'Jul 22, 2026', zh: '2026 年 7 月 22 日' },
+            sortDate: '2026-11-01',
+            date: { en: 'November 2026', zh: '2026 年 11 月' },
             category: 'publication',
             kind: { en: 'Publication', zh: '论文' },
-            status: { en: 'Accepted · SC 2026', zh: '已接收 · SC 2026' },
+            status: { en: 'Published · SC 2026', zh: '已收录 · SC 2026' },
             title: {
-                en: 'DiffSpec: Differential Speculative Decoding for Ultra-Long-Sequence Inference',
-                zh: 'DiffSpec：面向超长序列推理的差分投机解码加速系统',
+                en: 'DiffSpec: Accelerating Long Sequence Generation with Differential Speculative Decoding',
+                zh: 'DiffSpec：用差分投机解码加速长序列生成',
             },
             body: {
-                en: 'Project team: lead author Zhongcheng Du; advisor Yu Huang.',
-                zh: '项目团队：主要作者杜忠承；指导老师黄禹。',
+                en: 'Zhongcheng Du, Yu Huang, Qihang Qiu, Yi Zhang, Deting Chen, Chencheng Ye, Xiaofei Liao and Hai Jin.',
+                zh: '杜忠承为第一作者，黄禹指导研究。完整作者名单见 SC26 论文集。',
             },
             tags: [
                 { en: 'SC 2026', zh: 'SC 2026' },
@@ -80,17 +99,21 @@
             ],
             links: [
                 {
+                    label: { en: 'SC26 proceedings', zh: 'SC26 论文集' },
+                    href: 'https://sc26.supercomputing.org/proceedings/papers/paper_pages/pap547.html',
+                },
+                {
                     label: { en: 'Repository', zh: '成果仓库' },
                     href: 'https://github.com/vLLM-HUST/vllm-ascend-hust-diffspec',
                 },
             ],
         },
         {
-            sortDate: '2026-07-02',
-            date: { en: 'July 2026', zh: '2026 年 7 月' },
+            sortDate: '2026-11-01',
+            date: { en: 'November 2026', zh: '2026 年 11 月' },
             category: 'publication',
             kind: { en: 'Publication', zh: '论文' },
-            status: { en: 'Accepted · SC 2026', zh: '已接收 · SC 2026' },
+            status: { en: 'Published · SC 2026', zh: '已收录 · SC 2026' },
             title: {
                 en: 'BidKV: Utility-Guided Preemption Scheduling for KV-Pressure LLM Serving',
                 zh: 'BidKV：KV 压力下大模型服务的效用引导抢占调度',
@@ -105,6 +128,10 @@
                 { en: 'LLM serving', zh: '推理服务' },
             ],
             links: [
+                {
+                    label: { en: 'SC26 proceedings', zh: 'SC26 论文集' },
+                    href: 'https://sc26.supercomputing.org/proceedings/papers/paper_pages/pap1108.html',
+                },
                 {
                     label: { en: 'Open PDF', zh: '查看 PDF' },
                     href: './assets/papers/bidkv-sc2026.pdf',
@@ -317,7 +344,7 @@
             artifact: { en: 'Scheduling plugin', zh: '调度插件' },
             boundary: { en: 'KV lifecycle + scheduler hooks', zh: 'KV 生命周期与调度器钩子' },
             provingGround: { en: 'vLLM-HUST', zh: 'vLLM-HUST' },
-            publication: { en: 'Accepted · SC 2026', zh: '已接收 · SC 2026' },
+            publication: { en: 'Published · SC 2026', zh: '已收录 · SC 2026' },
             team: [
                 {
                     role: { en: 'Lead authors', zh: '主要作者' },
@@ -340,7 +367,7 @@
             artifact: { en: 'Decoding system', zh: '解码系统' },
             boundary: { en: 'Draft + verify + decode hooks', zh: '草稿、验证与解码钩子' },
             provingGround: { en: 'vLLM Ascend HUST', zh: 'vLLM Ascend HUST' },
-            publication: { en: 'Accepted · SC 2026', zh: '已接收 · SC 2026' },
+            publication: { en: 'Published · SC 2026', zh: '已收录 · SC 2026' },
             team: [
                 {
                     role: { en: 'Lead author', zh: '主要作者' },
