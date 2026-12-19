@@ -36,7 +36,6 @@
         return `<article class="package-item">
             <h3 class="package-name">${escapeHtml(pkg.name)}</h3>
             <div class="package-version">${escapeHtml(pkg.version)}</div>
-            <div class="package-meta">${text.policy}</div>
             <div class="package-meta">${text.sourceDate}: ${escapeHtml(pkg.source_updated_at || '—')}</div>
             <div class="package-links">${sourceLink(pkg.repo, 'GitHub')}${sourceLink(pkg.source_commit_url, text.commit)}</div>
         </article>`;
@@ -52,6 +51,7 @@
             if (failed || currentMeta) loading.textContent = failed ? text.error : empty;
         }
         if (!currentMeta) return;
+        document.getElementById('versions-policy').textContent = text.policy;
         window.vllmHustSnapshot.render(document.getElementById('versions-verified'), currentMeta.updated_at, lang);
     }
     document.addEventListener('DOMContentLoaded', async () => {

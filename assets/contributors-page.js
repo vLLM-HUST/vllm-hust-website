@@ -222,6 +222,14 @@
         `;
     }
 
+    function contributionDetails(item, lang) {
+        const value = mainContribution(item, lang);
+        if (!value) return '';
+        if (!Array.isArray(item.repos) || item.repos.length <= 1) return detailRow(labels(lang).main, value);
+        const summary = lang === 'zh' ? '贡献记录与仓库' : 'Contributions and repositories';
+        return `<details><summary>${summary} (${item.repos.length})</summary>${escapeHtml(value)}</details>`;
+    }
+
     function renderProfileList(id, members, kind) {
         const list = document.getElementById(id);
         if (!list) return;
@@ -238,7 +246,7 @@
                     ? [
                     detailRow(text.research, research),
                     detailRow(text.areas, areas),
-                    detailRow(text.main, mainContribution(item, lang)),
+                    contributionDetails(item, lang),
                     advisor ? detailRow(text.advisor, advisor) : '',
                 ]
                 : kind === 'staff'
@@ -248,7 +256,7 @@
                         participation ? detailRow(text.participation, participation) : '',
                         areas ? detailRow(text.areas, areas) : '',
                         mainContribution(item, lang)
-                            ? detailRow(text.main, mainContribution(item, lang))
+                            ? contributionDetails(item, lang)
                             : '',
                     ]
                     : [
@@ -264,7 +272,7 @@
             return `
                 <li>
                     <span class="research-member-identity">${memberNameMarkup(item, lang)}</span>
-                    <span class="research-member-details">${rows.filter(Boolean).join('')}</span>
+                    <div class="research-member-details">${rows.filter(Boolean).join('')}</div>
                 </li>
             `;
         }).join('');

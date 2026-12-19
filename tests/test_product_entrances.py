@@ -22,8 +22,12 @@ def test_homepage_exposes_three_apps_separately_from_open_source_products() -> N
     for app_id, url in apps:
         assert f'data-product-id="{app_id}" href="{url}"' in section
         assert CATALOG.count(url) == 1
-    assert HOME.index('class="execution-hero"') < HOME.index('id="applications"')
-    assert HOME.index('id="applications"') < HOME.index('id="products"')
+    assert HOME.index('class="execution-hero"') < HOME.index('id="products"')
+    assert (
+        HOME.index('id="products"')
+        < HOME.index('id="stack"')
+        < HOME.index('id="applications"')
+    )
     assert 'class="execution-metrics"' not in HOME
     assert 'class="plugin-path"' not in HOME
 

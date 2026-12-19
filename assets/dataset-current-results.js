@@ -41,21 +41,22 @@
         ? t('4.1–4.4 全部达标', 'All 4.1–4.4 final targets met')
         : t('4.1–4.4 逐项判定见下方', 'See the individual 4.1–4.4 decisions below');
       root.append(node('p', [full.name, acceptance.scheduler_profile, verdict].join(' · ')));
-      if (compatible) root.append(node('p', `${compatible} · ${t('已验证兼容入口', 'Compatibility entry points verified')}`));
+      const details = node('details', '');
+      details.open = showDecisions;
+      if (compatible) details.append(node('p', `${compatible} · ${t('已验证兼容入口', 'Compatibility entry points verified')}`));
       const planned = Object.values(profiles).reduce((sum, count) => sum + count, 0);
       const counts = ['B0', 'B1'].map((role, i) => {
         const successful = fixed.reduce((sum, row) => sum + row.arms[i].requests - row.arms[i].failed, 0);
         return `${role}: ${successful}/${planned} ${t('请求成功', 'requests successful')}`;
       });
-      root.append(node('p', counts.join(' · ')));
-      const details = node('details', '');
-      details.open = showDecisions;
+      details.append(node('p', counts.join(' · ')));
       const list = node('ul', '');
       for (const id of targets) {
         const status = acceptance.targets[id].final.met ? t('达成目标', 'Target met') : t('未达成目标', 'Target not met');
         list.append(node('li', `${id} · ${status}`));
       }
-      details.append(node('summary', t('查看四项结题判定', 'View the four final decisions')), list);
+      details.prepend(node('summary', t('兼容模型、请求数与四项判定', 'Compatible models, request counts and decisions')));
+      details.append(list);
       root.append(details);
     } else {
       root.append(node('p', t('本版的四项正式判定见 B0/B1 对比页。', 'See the B0/B1 comparison for this release’s formal decisions.')));

@@ -236,7 +236,6 @@ def verify_product_layout(page, product, width, theme, language):
         "capabilities",
         "workflow",
         "product-details",
-        "product-stack",
         "publications",
     ], roles
     signature = page.evaluate("""() => {
@@ -510,8 +509,9 @@ def verify_home_product_navigation(browser, args, rows):
                     assert boxes[0]["top"] < boxes[1]["top"] < boxes[2]["top"]
                 assert page.locator(".execution-hero").bounding_box()["height"] <= 390
                 assert (
-                    page.locator("#applications").bounding_box()["y"]
-                    < page.locator("#products").bounding_box()["y"]
+                    page.locator("#products").bounding_box()["y"]
+                    < page.locator("#stack").bounding_box()["y"]
+                    < page.locator("#applications").bounding_box()["y"]
                 )
                 page.locator("#applications").screenshot(
                     path=str(args.output / f"home-apps-{width}-{theme}-{language}.png")
@@ -903,12 +903,11 @@ def main():
                                 .replace("毛言粲", "")
                                 .replace("张书豪", ""),
                             )
+                        switcher = page.locator("#product-stack.product-switcher")
+                        expect(switcher.locator("a")).to_have_count(3)
                         expect(
-                            page.locator(".product-stack .section-heading p").last
-                        ).to_contain_text("MOD")
-                        assert page.locator(
-                            '.stack-links a[href="./engine.html"] strong'
-                        ).inner_text() == ("引擎" if language == "zh" else "Engine")
+                            switcher.locator('a[href="./engine.html"]')
+                        ).to_contain_text("引擎" if language == "zh" else "Engine")
                         assert page.evaluate(
                             "document.documentElement.scrollWidth <= innerWidth"
                         ), (slug, width, theme, language)
@@ -979,7 +978,7 @@ def main():
                             "#flow-text",
                             ".flow-outcome",
                             ".product-capabilities p",
-                            ".stack-links a",
+                            ".product-switcher a",
                             ".product-details summary",
                         ]
                         for selector in selectors:
@@ -1142,7 +1141,7 @@ def main():
                     for model in ("Qwen3.5-35B-A3B", "Qwen3.5-9B", "Intern-S2"):
                         expect(scope).to_contain_text(model)
                     expect(scope).to_contain_text("4.1–4.4")
-                    expect(page.locator("#engine-mod-badge-link")).to_have_attribute(
+                    expect(page.locator("#engine-hero-benchmark")).to_have_attribute(
                         "href", "./b0-b1.html?release=r11"
                     )
                     manual = page.locator("#install-runtime details pre").text_content()

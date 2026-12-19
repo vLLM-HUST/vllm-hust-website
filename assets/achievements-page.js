@@ -546,12 +546,15 @@
                             ${item.status ? `<span class="achievement-status" data-category="${item.category}">${item.status}</span>` : ''}
                         </div>
                     </div>
-                    <p>${item.body}</p>
+                    <details>
+                        <summary>${lang === 'zh' ? '成果详情' : 'Details'}</summary>
+                        <p>${item.body}</p>
                     ${item.tags.length ? `
                         <div class="tag-list">
                             ${item.tags.map((tag) => `<span class="tag">${pick(tag, lang)}</span>`).join('')}
                         </div>
                     ` : ''}
+                    </details>
                     ${item.links.length ? `
                         <div class="tag-list achievement-actions">
                             ${item.links.map((link) => `<a class="action-button" href="${link.href}" target="_blank" rel="noreferrer">${pick(link.label, lang)}</a>`).join('')}

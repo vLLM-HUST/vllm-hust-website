@@ -13,8 +13,8 @@
 
   const isChinese = () => document.documentElement.lang.toLowerCase().startsWith('zh');
   const copy = () => isChinese()
-    ? { member: '组织成员', profile: 'GitHub 公开主页', visible: '位成员', more: '显示全部成员', noResults: '没有匹配的成员。', failed: '成员数据暂时无法加载。' }
-    : { member: 'Organization member', profile: 'Public GitHub profile', visible: 'members', more: 'Show all members', noResults: 'No members match this search.', failed: 'Member data is temporarily unavailable.' };
+    ? { profile: 'GitHub 公开主页', visible: '位成员', more: '显示全部成员', noResults: '没有匹配的成员。', failed: '成员数据暂时无法加载。' }
+    : { profile: 'Public GitHub profile', visible: 'members', more: 'Show all members', noResults: 'No members match this search.', failed: 'Member data is temporarily unavailable.' };
 
   const card = (member) => {
     const article = document.createElement('article');
@@ -31,16 +31,9 @@
 
     const identity = document.createElement('div');
     identity.className = 'member-identity';
-    const label = document.createElement('span');
-    label.className = 'member-label';
-    label.textContent = copy().member;
     const name = document.createElement('h2');
     name.textContent = member.name || member.login;
-    const login = document.createElement('p');
-    login.className = 'member-login';
-    login.textContent = `@${member.login}`;
-    identity.append(label, name, login);
-
+    identity.append(name);
     article.append(avatar, identity);
     if (member.bio?.trim()) {
       const bio = document.createElement('p');
@@ -49,17 +42,18 @@
       article.append(bio);
     }
 
-    const meta = document.createElement('div');
-    meta.className = 'member-meta';
     const profile = document.createElement('a');
     profile.href = member.profile_url;
     profile.target = '_blank';
     profile.rel = 'noopener noreferrer';
-    profile.textContent = `${copy().profile} ↗`;
+    profile.className = 'member-login';
+    profile.textContent = `@${member.login} ↗`;
     profile.setAttribute('aria-label', `${member.name || member.login} · ${copy().profile}`);
-    meta.append(profile);
-
-    article.append(meta);
+    if (!member.name || member.login.toLowerCase() === member.name.toLowerCase()) {
+      name.replaceChildren(profile);
+    } else {
+      identity.append(profile);
+    }
     return article;
   };
 

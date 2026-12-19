@@ -116,7 +116,7 @@
     python: "Python",
     requirements: "前置条件",
     followup: "负责人跟进 Issue",
-    details: "兼容性与接入",
+    details: "技术详情与实测依据",
     testReview: "测试配置与复查",
     normalizedReview: "以下为实测的基线与候选配置。",
     legacyReviewWarning: "历史记录的配置不全。下列结果适用于记录中的 token、计时和并发口径。",
@@ -225,7 +225,7 @@
     python: "Python",
     requirements: "Requirements",
     followup: "Owner follow-up issue",
-    details: "Compatibility and setup",
+    details: "Technical details and evidence",
     testReview: "Test configuration & review",
     normalizedReview: "Baseline and candidate settings for the reported measurements.",
     legacyReviewWarning: "This historical result has incomplete configuration details. It applies to the recorded token, timing, and concurrency settings.",
@@ -452,18 +452,15 @@
     if (!root) return;
     root.replaceChildren();
     ['engine', 'control-plane', 'continuum'].forEach(id => {
-      const [name, description, href] = productCopy(id);
+      const [name] = productCopy(id);
       const card = element('div', 'mod-product-option');
       const button = element('button', '');
       button.type = 'button'; button.dataset.productFilter = id;
       button.setAttribute('aria-pressed', String(selectedProduct === id));
       button.disabled = !registry;
-      button.append(element('strong', '', name), element('span', '', description));
-      if (id === 'continuum') button.append(element('small', '', language() === 'zh' ? '架构规划' : 'Architecture planning'));
-      const link = element('a', '', language() === 'zh' ? '产品主页 ↗' : 'Product home ↗');
-      link.href = href;
-      link.setAttribute("aria-label", name + " · " + link.textContent);
-      card.append(button, link); root.append(card);
+      button.append(element('strong', '', name));
+      card.append(button);
+      root.append(card);
     });
     document.querySelector('[data-product-filter="all"]').setAttribute('aria-pressed', String(selectedProduct === 'all'));
     document.querySelector('[data-product-navigation]').setAttribute('aria-label', language() === 'zh' ? '按产品浏览 MOD' : 'Browse MODs by product');
@@ -491,6 +488,9 @@
     const release = currentRelease.full_acceptance;
     const id = currentRelease.id.toUpperCase();
     const zh = language() === "zh";
+    currentReleaseRoot.querySelector("summary").textContent = zh
+      ? id + " · " + currentComponents.size + " 个组件与验收依据"
+      : id + " · " + currentComponents.size + " components and verification";
     const byId = new Map(registry.components.map(item => [item.id, item]));
     const title = element("p", "", zh
       ? `${id} · ${release.pypi_version} · ${release.scheduler_profile} · ${currentComponents.size} 个组件（含按条件启用）`
@@ -514,6 +514,16 @@
       navigation.append(link);
     }
     const sources = element("nav", "mod-reference-links");
+    const show = element("a", "", zh ? "筛选这些组件 ↑" : "Filter to these components ↑");
+    show.href = "#catalog-results";
+    show.addEventListener("click", () => {
+      resetCatalogFilters();
+      releaseOnly.checked = true;
+      renderFilters();
+      renderDiscoveryNavigation();
+      renderCatalog();
+    });
+    sources.append(show);
     sources.setAttribute("aria-label", zh ? `${id} 发行与评测` : `${id} release and benchmark`);
     const benchmark = element("a", "", zh ? `${id} 整机对照 ↗` : `${id} system comparison ↗`);
     benchmark.href = `./b0-b1.html?release=${currentRelease.id}`;
@@ -1074,6 +1084,7 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
       phaseFilters.append(button);
     });
     const selection = [
+      selectedType === "extensions" ? "" : copy()[selectedType],
       selectedPhase === "all" ? "" : taxonomyLabel("phases", selectedPhase),
       selectedScenario === "all" ? "" : traitLabel(selectedScenario)
     ].filter(Boolean);
@@ -1759,7 +1770,20 @@ vllm-hust-ext extension check ${extensionId}`
       element("strong", "plugin-public-effect-title", copy().publicEffect),
       badge(statusLabel[language()], `effect-status status-${item.public_effect_status}`)
     );
-    panel.append(head, element("p", "", result));
+    const finding = element("p", "", result);
+    const concise = result.length <= (language() === "zh" ? 105 : 215);
+    const caution = ["not-beneficial-in-tested-cell", "inconclusive", "neutral"].includes(item.public_effect_status);
+    if (concise || caution) {
+      panel.append(head, finding);
+    } else {
+      // Keep the full finding intact. A cut-off sentence can reverse a result's meaning.
+      const report = element("details", "effect-report");
+      const summary = element("summary");
+      head.firstElementChild.textContent = language() === "zh" ? "结果与限制" : "Findings and limits";
+      summary.append(...head.childNodes);
+      report.append(summary, finding);
+      panel.append(report);
+    }
     if (item.public_effect_url) {
       const evidence = element("a", "plugin-public-effect-link", `${copy().effectSource} ↗`);
       evidence.href = item.public_effect_url;
@@ -1822,7 +1846,7 @@ vllm-hust-ext extension check ${extensionId}`
     const summary = local(item, "catalog_project_summary") || local(item, "summary");
     const description = element("p", "plugin-summary", summary);
     card.append(cover, top, element("h3", "", displayName), description);
-    if (summary.length > (language() === "zh" ? 85 : 170)) {
+    if (summary.length > (language() === "zh" ? 50 : 98)) {
       const expand = element("button", "summary-toggle");
       expand.type = "button";
       description.id = item.id + "-summary";
@@ -1858,12 +1882,12 @@ vllm-hust-ext extension check ${extensionId}`
     if (community) card.append(community);
     const projectComponents = projectComponentsPanel(projectItems, item.id);
     const phases = phaseTags(item);
-    if (phases) card.append(phases);
     const scenarios = scenarioTags(item);
-    if (scenarios) card.append(scenarios);
     const details = element("details", "plugin-technical-details");
     details.append(element("summary", "", copy().details));
     const detailBody = element("div", "plugin-technical-body");
+    if (phases) detailBody.append(phases);
+    if (scenarios) detailBody.append(scenarios);
     if (projectComponents) detailBody.append(projectComponents);
     if (repositoryMetrics) detailBody.append(repositoryMetrics);
     if (compatibility) detailBody.append(compatibility);
@@ -2455,6 +2479,7 @@ vllm-hust-ext extension check ${extensionId}`
       return;
     }
     if (currentReleaseRoot?.id === id && !currentReleaseRoot.hidden) {
+      currentReleaseRoot.open = true;
       currentReleaseRoot.scrollIntoView();
       return;
     }

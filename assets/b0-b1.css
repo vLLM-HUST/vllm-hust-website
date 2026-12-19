@@ -153,3 +153,16 @@ body[data-page="b0-b1"] .focus-hero h1 { font-size: clamp(28px, 3vw, 40px); marg
   [data-page="b0-b1"] .benchmark-tabs { grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;gap:4px; }
   [data-page="b0-b1"] .benchmark-tabs a { min-width:0;padding:8px 3px;font-size:11px;line-height:1.4; }
 }
+
+#five-dataset-comparison .comparison-options > summary,
+#five-dataset-comparison .comparison-scope > summary { cursor:pointer; font-weight:650; padding-block:6px; }
+#five-dataset-comparison .comparison-scope { margin-block:8px; line-height:1.5; }
+#five-dataset-comparison .comparison-options .release-fields { display:flex; flex-wrap:wrap; gap:8px 16px; }
+#five-dataset-comparison .comparison-options .release-field { flex:1 1 180px; }
+#five-dataset-comparison .card-pair-note { display:block; margin-block:4px 10px; font-size:.85rem; line-height:1.45; }
+@media (min-width: 830px) {
+  #five-dataset-comparison .release-selector { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 18px; align-items:center; }
+  #five-dataset-comparison .release-selector > .release-links { grid-column:1/-1; margin-top:0; }
+  #five-dataset-comparison .release-selector > .release-fields .release-field { flex:1 1 0; min-width:0; }
+  #five-dataset-comparison .comparison-options[open] { grid-column:1/-1; }
+}

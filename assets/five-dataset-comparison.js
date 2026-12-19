@@ -119,9 +119,17 @@
   function cardComparisonAttribute({cardLabel,crossCard}) {
     return cardLabel?` data-card-comparison="${crossCard?'cross-card':'matched'}"`:'';
   }
+  // Share a physical-card label only across a complete, identical set of matched pairs.
+  function sharedPair(rows) {
+    const first=rows[0];
+    if(rows.length<2||!first?.cardLabel||!rows.every(row=>
+      row?.arms?.B0&&row.arms.B1&&!row.crossCard&&row.cardLabel===first.cardLabel))return '';
+    return cardComparisonLabel(first);
+  }
   function chart(key, title, unit, divisor = 1, rows = data.datasets, labels = profileNames(), roles = {B0:'B0',B1:'B1'}) {
+    const pair=sharedPair(rows);
     const maximum = Math.max(1,...rows.filter(row=>row.arms?.B0&&row.arms?.B1).map(d=>d.arms.B1[key]/d.arms.B0[key]));
-    return `<article class="metric-chart" data-metric="${key}"><header><h3>${title}</h3><span>${unit}</span></header><div class="chart-legend"><span class="legend-b0">${esc(roles.B0)}</span><span class="legend-b1">${esc(roles.B1)}</span></div>${rows.map((row,i)=>{
+    return `<article class="metric-chart" data-metric="${key}"><header><h3>${title}</h3><span>${unit}</span></header>${pair?`<small class="card-pair-note">${esc(pair)}</small>`:''}<div class="chart-legend"><span class="legend-b0">${esc(roles.B0)}</span><span class="legend-b1">${esc(roles.B1)}</span></div>${rows.map((row,i)=>{
       if(row.baselineObservation){
         const base=row.baselineObservation;
         const candidate=key==='relative_cost_per_token'?null:row.observation?.[key];
@@ -137,7 +145,9 @@
       if(!row.arms?.B0||!row.arms?.B1)return `<div class="chart-row metric-missing" data-profile="${esc(row.id)}" data-missing="true"><div class="chart-row-heading"><strong>${esc(labels[i])}</strong><span aria-label="${t('无配对数据','No paired data')}">—</span></div><p class="missing-metric">${esc(row.missingReason||t('本版未发布配对数据','No published pair for this version'))}</p></div>`;
       const change = key==='estimated_cny_per_million_output_tokens' ? row.changes_percent.unit_cost_change_percent : row.changes_percent[key];
       const good = key==='output_tokens_per_second' ? change>=0 : change<=0;
-      return `<div class="chart-row" data-profile="${row.id}"${cardComparisonAttribute(row)}><div class="chart-row-heading"><strong>${esc(labels[i])}${row.workloadLabel?`<small class="chart-workload-label">${esc(row.workloadLabel)}</small>`:''}</strong><span class="metric-change ${good?'favorable':'regression'}">${row.metricScope?esc(row.metricScope)+' · ':''}${change>0?'+':''}${n(change)}%</span></div>${['B0','B1'].map(role=>{
+      const workload=row.workloadLabel||'';
+      const label=pair&&workload.endsWith(pair)?workload.slice(0,-pair.length).replace(/ · $/,''):workload;
+      return `<div class="chart-row" data-profile="${row.id}"${cardComparisonAttribute(row)}><div class="chart-row-heading"><strong>${esc(labels[i])}${label?`<small class="chart-workload-label">${esc(label)}</small>`:''}</strong><span class="metric-change ${good?'favorable':'regression'}">${row.metricScope?esc(row.metricScope)+' · ':''}${change>0?'+':''}${n(change)}%</span></div>${['B0','B1'].map(role=>{
         const value=row.arms[role][key]/divisor;
         return `<div class="bar-line" aria-label="${esc(`${labels[i]} ${row.workloadLabel||''} ${roles[role]} ${n(value)} ${unit}`)}"><span class="bar-role">${esc(roles[role])}</span><span class="bar-track"><span class="bar-fill ${role.toLowerCase()}" style="width:${100*row.arms[role][key]/row.arms.B0[key]/maximum}%"></span></span><span class="bar-value">${n(value)}</span></div>`;
       }).join('')}</div>`;
@@ -1039,6 +1049,7 @@
 
   let currentR8 = null;
   const currentR8Sha = 'c81cd8078a1c9ea61af84cb31c2b59c99fa94876ae1cfaa3a5a12180f9408c61'; // pragma: allowlist secret -- fixed public evidence digest
+  let advancedOpen=false;
   function releaseMenu() {
     const option=(id,label)=>`<option value="${esc(id)}" ${selectedRelease===id?'selected':''}>${esc(label)}</option>`;
     const engineOptions=(ids,entries)=>ids.map(id=>{
@@ -1060,6 +1071,10 @@
         <optgroup label="${t('SR 实验版本','Experimental SR releases')}">${specialIds.map(id=>
           option(id,'B1-'+id)).join('')}</optgroup>
       </select></div>
+      </div>
+      <details class="comparison-options" ${advancedOpen||selectedController||!originalBaselineSelected()?'open':''}>
+      <summary>${t('高级选项 · 基线与控制面','Advanced · Baseline and control plane')}</summary>
+      <div class="release-fields">
       ${!developmentComparison()?`<div class="release-field"><label for="comparison-baseline-select">${t('B0 版本','B0 version')}</label>
       <select id="comparison-baseline-select">
         <optgroup label="${t('送测 B0','Submission B0')}">${baselineOptions(submissionBaseline)}</optgroup>
@@ -1076,6 +1091,9 @@
       <div class="release-links">
       ${developmentComparison()?`<a href="./b0-b1.html?release=${esc(selectedRelease)}">${t('B0 / B1 对比','B0 / B1 comparison')} ↗</a>`:`<a class="fixed-b0-identity" href="${esc(comparisonBaselines.find(item=>item.id===selectedBaseline)?.profile.url||releaseCatalog?.baseline.profile.url||'./engine.html')}">${originalBaselineSelected()?'B0 · vLLM0.18 / Ascend0.18':t('B0 来源','B0 source')} ↗</a>`}
       ${modelIntegrationResults.has(selectedRelease)?`<a href="./b0-b1.html?release=${esc(selectedRelease)}#development-comparison">${t('书生适配开发对照','Intern adaptation development comparison')} ↗</a>`:developmentRelease()&&!developmentComparison()?`<a href="./b0-b1.html?release=${esc(selectedRelease)}&amp;comparison=development">${t('查看本版专项配对','View this release’s development pair')} ↗</a>`:`<a href="./engine-r8-development.html">${t('开发对照详情','Development evidence')} ↗</a>`}
+      </div>
+      </details>
+      <div class="release-links">
       <a class="latest-release-link" href="./b0-b1.html">${t('默认实测结果','Default benchmark results')} ↗</a>
       ${selectedRelease==='r10'&&releaseCatalog?.archived_r10?archivedR10Selected()
         ? `<a data-r10-revision-link data-r10-route-version="${esc(currentR10Version()||'')}" href="${esc(r10RevisionHref(currentR10Version()))}">${t('查看最新 r10 修订','View the latest R10 revision')} ↗</a>`
@@ -1155,6 +1173,10 @@
   }
   function bindMenu() {
     renderBaselineIndicators();
+    const options=root.querySelector('.comparison-options');
+    options.addEventListener('toggle',()=>{
+      if(options.isConnected)advancedOpen=options.open;
+    });
     root.querySelector('#comparison-controlplane-select').addEventListener('change',event=>{
       selectedController=event.target.value;
       if(controllerFallback){
@@ -1200,11 +1222,12 @@
     return [...fixed,...rows.filter(row=>!used.has(row))];
   }
   function coverageView(rows, qualityOnly=false, referenceLabel=null, heading='dataset-coverage-title') {
-    return `<section class="dataset-coverage" aria-labelledby="${heading}"><div class="section-heading"><h2 id="${heading}">${t('固定五项数据集','Five fixed profiles')}</h2></div><div class="dataset-coverage-grid">${fixedProfiles.map(([id,label])=>{
+    const pair=sharedPair(fixedProfiles.map(([id])=>rows.find(row=>row.id===id)));
+    return `<section class="dataset-coverage" aria-labelledby="${heading}"><div class="section-heading"><h2 id="${heading}">${t('固定五项数据集','Five fixed profiles')}</h2></div>${pair?`<small class="card-pair-note">${esc(pair)}</small>`:''}<div class="dataset-coverage-grid">${fixedProfiles.map(([id,label])=>{
       const row=rows.find(row=>row.id===id),available=!!row?.arms;
       const status=row?.baselineObservation?(row.observation?t('B0 已测 · B1 已测（分别列示）','B0 measured · B1 measured (separate)'):t('B0 已测 · B1 暂无结果','B0 measured · B1 unpublished')):row?.observation?t('B1单臂实测','B1 single-arm measurement'):available?(referenceLabel?t(`实测；参考 ${referenceLabel}`,`Measured; reference ${referenceLabel}`):row.crossCard?t('已发布跨卡对照','Published cross-card comparison'):t('已发布配对','Published pair')):(qualityOnly&&id==='mmlu'?t('仅质量记录','Quality record only'):t('缺少配对数据','Paired data missing'));
       const taskScope=id==='swe'?t('32 任务 / 64 请求','32 tasks / 64 requests'):id==='terminal'?t('32 任务 / 48 请求','32 tasks / 48 requests'):'';
-      return `<article data-dataset="${id}"${cardComparisonAttribute(row||{})} data-available="${available}" data-b0-available="${!!(row?.arms?.B0||row?.baselineObservation)}" data-b1-available="${!!(row?.arms?.B1||row?.observation)}"><strong>${label}</strong><span>${status}</span>${taskScope?`<small>${taskScope}</small>`:''}${row?.cardLabel?`<small>${esc(row.cardLabel)}</small>`:''}${row?.coverageNote?`<small>${esc(row.coverageNote)}</small>`:''}</article>`;
+      return `<article data-dataset="${id}"${cardComparisonAttribute(row||{})} data-available="${available}" data-b0-available="${!!(row?.arms?.B0||row?.baselineObservation)}" data-b1-available="${!!(row?.arms?.B1||row?.observation)}"><strong>${label}</strong><span>${status}</span>${taskScope?`<small>${taskScope}</small>`:''}${!pair&&row?.cardLabel?`<small>${esc(row.cardLabel)}</small>`:''}${row?.coverageNote?`<small>${esc(row.coverageNote)}</small>`:''}</article>`;
     }).join('')}</div></section>`;
   }
   async function validateVersionSupplement(entry, publication) {
@@ -2806,7 +2829,7 @@
           :t('原轮未执行；待发布续跑结果','Skipped in the original run; continuation pending publication');
       }
     }
-    root.innerHTML=`<section class="comparison-dashboard"${sr?' data-comparison="sr"':''}>${releaseMenu()}<div class="comparison-meta"><span>${esc(entry.id+' · '+scope)}</span></div><div class="goal-grid">${names().map((name,i)=>`<article class="result-card"><span>${name}</span><strong>${values[i]}</strong><small>${i===3?costNote:notes[i]}</small>${i===0&&reference?`<small>${t('里程碑50%','50% milestone')}：${reference.milestone_met?t('达成目标','Target met'):t('未达成目标','Target not met')}<br>${t('最终90%','90% final')}：${reference.final_numeric_met?t('达成目标','Target met'):t('未达成目标','Target not met')}</small>`:''}</article>`).join('')}</div>${config}${coverageView(rows,!!entry.quality)}<section ${entry.id==='r8'?'id="r8-current-continuous"':''}><div class="section-heading"><h2>${t('性能与成本','Performance and cost')}</h2><button type="button" data-detail="metrics">${t('查看数值','View metrics')} ↗</button></div><p class="chart-scale-note">${t(`配对条形按 ${roles.B0} = 1 归一；独立记录按原值显示，模型和工况见详情。`,`Paired bars normalize ${roles.B0} to 1; independent records show raw values. Models and workloads are in details.`)}</p><div class="metric-grid">${chart('output_tokens_per_second',t('输出吞吐 ↑','Output throughput ↑'),'token/s',1,rows,rows.map(row=>row.label),roles)}${chart('mean_ttft_ms',t('首token时延 ↓','Time to first token ↓'),'s',1000,rows,rows.map(row=>row.label),roles)}${chart('mean_tpot_ms',t('逐token时延 ↓','Time per output token ↓'),'ms',1,rows,rows.map(row=>row.label),roles)}${chart('relative_cost_per_token',t('单位输出token成本 ↓','Cost per output token ↓'),`${roles.B0} = 1`,1,rows,rows.map(row=>row.label),roles)}</div></section>${versionSupplement(entry,rows,values,roles.B0)}<div class="detail-actions">${[...(!sr?[['compute',t('有效算力参考','Compute reference')]]:[]),...(modelIntegrationResults.has(entry.id)?[['development',t('书生适配开发对照（非正式基线）','Intern adaptation development comparison (not the formal baseline)')]]:[]),['methods',t('公式与比较方式','Formulas and comparison')],['quality',t('质量与评分明细','Quality and grading')],['evidence',t('原始证据','Original evidence')]].map(([key,label])=>`<button type="button"${key==='development'?' id="development-comparison"':''} data-detail="${key}">${label} ↗</button>`).join('')}</div>${detailDialog()}</section>`;
+    root.innerHTML=`<section class="comparison-dashboard"${sr?' data-comparison="sr"':''}>${releaseMenu()}${full?'':`<div class="comparison-meta"><span>${esc(entry.id+' · '+scope)}</span></div>`}<div class="goal-grid">${names().map((name,i)=>`<article class="result-card"><span>${name}</span><strong>${values[i]}</strong><small>${i===3?costNote:notes[i]}</small>${i===0&&reference?`<small>${t('里程碑50%','50% milestone')}：${reference.milestone_met?t('达成目标','Target met'):t('未达成目标','Target not met')}<br>${t('最终90%','90% final')}：${reference.final_numeric_met?t('达成目标','Target met'):t('未达成目标','Target not met')}</small>`:''}</article>`).join('')}</div>${full?`<details class="comparison-scope"><summary>${t('测试范围与兼容模型','Scope and compatible models')}</summary>${esc(scope)}</details>`:''}${config}${coverageView(rows,!!entry.quality)}<section ${entry.id==='r8'?'id="r8-current-continuous"':''}><div class="section-heading"><h2>${t('性能与成本','Performance and cost')}</h2><button type="button" data-detail="metrics">${t('查看数值','View metrics')} ↗</button></div><p class="chart-scale-note">${t(`配对条形按 ${roles.B0} = 1 归一；独立记录按原值显示，模型和工况见详情。`,`Paired bars normalize ${roles.B0} to 1; independent records show raw values. Models and workloads are in details.`)}</p><div class="metric-grid">${chart('output_tokens_per_second',t('输出吞吐 ↑','Output throughput ↑'),'token/s',1,rows,rows.map(row=>row.label),roles)}${chart('mean_ttft_ms',t('首token时延 ↓','Time to first token ↓'),'s',1000,rows,rows.map(row=>row.label),roles)}${chart('mean_tpot_ms',t('逐token时延 ↓','Time per output token ↓'),'ms',1,rows,rows.map(row=>row.label),roles)}${chart('relative_cost_per_token',t('单位输出token成本 ↓','Cost per output token ↓'),`${roles.B0} = 1`,1,rows,rows.map(row=>row.label),roles)}</div></section>${versionSupplement(entry,rows,values,roles.B0)}<div class="detail-actions">${[...(!sr?[['compute',t('有效算力参考','Compute reference')]]:[]),...(modelIntegrationResults.has(entry.id)?[['development',t('书生适配开发对照（非正式基线）','Intern adaptation development comparison (not the formal baseline)')]]:[]),['methods',t('公式与比较方式','Formulas and comparison')],['quality',t('质量与评分明细','Quality and grading')],['evidence',t('原始证据','Original evidence')]].map(([key,label])=>`<button type="button"${key==='development'?' id="development-comparison"':''} data-detail="${key}">${label} ↗</button>`).join('')}</div>${detailDialog()}</section>`;
     const overview=root.querySelector('.goal-grid');
     if(coverageNote)overview.insertAdjacentHTML('beforebegin',coverageNote);
     overview.querySelectorAll('.result-card').forEach((card,i)=>{
