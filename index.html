@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>vLLM-HUST | Inference Engine for Domestic Compute</title>
-  <meta name="description" content="vLLM-HUST is an LLM inference engine and MOD ecosystem for domestic accelerators. Explore its open-source products and applications." />
+  <meta name="description" content="Run LLMs on domestic accelerators with vLLM-HUST. Choose MODs, compare release benchmarks and reproduce tests." />
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="vLLM-HUST" />
-  <meta property="og:description" content="Open-source inference products, MODs and applications for domestic accelerators." />
+  <meta property="og:description" content="Choose inference MODs, compare releases and reproduce benchmarks on domestic accelerators." />
   <meta property="og:image" content="https://vllm-hust.sage.org.ai/assets/brand/ecosystem-infrastructure.png" />
   <meta property="og:url" content="https://vllm-hust.sage.org.ai/" />
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
@@ -63,16 +63,15 @@
         <p id="home-intro" class="execution-kicker">LLM inference and MODs for domestic accelerators.</p>
         <div class="execution-actions">
           <a id="home-primary-cta" class="execution-button primary" href="./plugins.html#plugin-catalog">Explore the MOD catalog →</a>
-          <a id="home-data-cta" class="execution-button quiet" href="./dataset-introductions.html">Datasets &amp; test guide →</a>
-          <a id="home-github-cta" class="execution-button quiet" href="https://github.com/vLLM-HUST" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+          <a id="home-compare-cta" class="execution-button quiet" href="./b0-b1.html">Compare performance →</a>
         </div>
       </div>
     </section>
 
     <nav class="home-section-nav" aria-label="Homepage sections">
-      <a id="scope-applications" href="#applications">Applications</a>
+      <a id="scope-applications" href="#applications">Apps</a>
       <a id="scope-products" href="#products">Products</a>
-      <a id="scope-engine" href="#stack">Integration &amp; benchmarks</a>
+      <a id="scope-engine" href="#stack">Benchmarks</a>
       <a id="scope-ecosystem" href="#ecosystem">Ecosystem</a>
     </nav>
 
@@ -83,18 +82,18 @@
       <div class="home-card-grid">
         <article class="home-app-card home-app-mate">
           <h3 id="home-mate-title">Sage Mate</h3>
-          <p id="home-mate-copy">An academic twin for questions about Shuhao Zhang’s research, group and public materials.</p>
-          <a class="home-app-link" data-product-id="sage-mate" href="https://twin.sage.org.ai/" target="_blank" rel="noopener noreferrer"><span id="home-mate-cta">Talk to Sage Mate</span><span aria-hidden="true">↗</span></a>
+          <p id="home-mate-copy">Ask about Shuhao Zhang’s research and team.</p>
+          <a class="home-app-link" data-product-id="sage-mate" href="https://twin.sage.org.ai/" target="_blank" rel="noopener noreferrer"><span id="home-mate-cta">Ask Sage Mate</span><span aria-hidden="true">↗</span></a>
         </article>
         <article class="home-app-card home-app-workstation">
           <h3 id="home-workstation-title">vLLM-HUST Workstation</h3>
-          <p id="home-workstation-copy">Serve models, chat and monitor live inference metrics in one workspace.</p>
+          <p id="home-workstation-copy">Deploy a model and track inference metrics as you chat.</p>
           <a class="home-app-link" data-product-id="workstation" href="https://ws.sage.org.ai/" target="_blank" rel="noopener noreferrer"><span id="home-workstation-cta">Open Workstation</span><span aria-hidden="true">↗</span></a>
         </article>
         <article class="home-app-card home-app-research">
           <h3 id="home-research-title">Auto Research Report</h3>
-          <p id="home-research-copy">Read daily inference reports, explore technical topics and generate reports on demand.</p>
-          <a class="home-app-link" data-product-id="research-report" href="https://lab.sage.org.ai/auto-research-report-website/" target="_blank" rel="noopener noreferrer"><span id="home-research-cta">Read research reports</span><span aria-hidden="true">↗</span></a>
+          <p id="home-research-copy">Read daily inference briefs or generate a report on a topic.</p>
+          <a class="home-app-link" data-product-id="research-report" href="https://lab.sage.org.ai/auto-research-report-website/" target="_blank" rel="noopener noreferrer"><span id="home-research-cta">Read reports</span><span aria-hidden="true">↗</span></a>
         </article>
       </div>
     </section>
@@ -102,9 +101,27 @@
     <section class="execution-section execution-products" id="products" aria-labelledby="products-title">
       <div class="execution-section-head"><h2 id="products-title">Open-source products</h2></div>
       <div class="core-product-grid">
-        <article class="core-product core-product-engine"><h3>Engine</h3><p id="core-engine-description">Frozen, reproducible optimization bundles for model inference.</p><p id="core-engine-owner" class="core-product-owner">Lead: Shuhao Zhang</p><a class="core-product-link" href="./engine.html"><span id="core-engine-cta">Explore engine releases ↗</span></a></article>
-        <article class="core-product core-product-control"><h3>Control Plane</h3><p id="core-control-description">A shared serving entry for requests, routing and engine instances.</p><p id="core-control-owner" class="core-product-owner">Lead: Yancan Mao</p><a class="core-product-link" href="./control-plane.html"><span id="core-control-cta">Explore the control plane ↗</span></a></article>
-        <article class="core-product core-product-memory"><h3>Continuum</h3><p id="core-memory-role" class="core-product-role">Agent workspace · Planned</p><p id="core-memory-description">Context and memory, files and artifacts, sandboxes and task recovery.</p><p id="core-memory-owner" class="core-product-owner">Interim lead: Shuhao Zhang · Recruiting a lead</p><a class="core-product-link" href="./continuum.html"><span id="core-memory-cta">Explore the agent workspace ↗</span></a></article>
+        <article class="core-product core-product-engine">
+          <h3>Engine</h3>
+          <p id="core-engine-role" class="core-product-role">Model execution</p>
+          <p id="core-engine-description">Combine MODs for your workload and reproduce inference runs.</p>
+          <p id="core-engine-owner" class="core-product-owner">Lead: Shuhao Zhang</p>
+          <a class="core-product-link" href="./engine.html"><span id="core-engine-cta">View releases →</span></a>
+        </article>
+        <article class="core-product core-product-control">
+          <h3>Control Plane</h3>
+          <p id="core-control-role" class="core-product-role">Service scheduling</p>
+          <p id="core-control-description">Allocate compute, route requests and manage engine instances.</p>
+          <p id="core-control-owner" class="core-product-owner">Lead: Yancan Mao</p>
+          <a class="core-product-link" href="./control-plane.html"><span id="core-control-cta">Explore scheduling →</span></a>
+        </article>
+        <article class="core-product core-product-memory">
+          <h3>Continuum</h3>
+          <p id="core-memory-role" class="core-product-role">Agent workspace · Planned</p>
+          <p id="core-memory-description">Manage context, files and sandboxes to resume interrupted tasks.</p>
+          <p id="core-memory-owner" class="core-product-owner">Interim lead: Shuhao Zhang · Recruiting a lead</p>
+          <a class="core-product-link" href="./continuum.html"><span id="core-memory-cta">View plans →</span></a>
+        </article>
       </div>
     </section>
 
@@ -115,20 +132,20 @@
       </div>
       <div class="home-card-grid home-evidence-grid">
         <a class="home-evidence-card" href="./b0-b1.html" aria-labelledby="stack-comparison-title" aria-describedby="stack-comparison-copy">
-          <strong id="stack-comparison-title">B0/B1 release comparison</strong><span aria-hidden="true">→</span>
-          <p id="stack-comparison-copy">Compare B1 release evidence against the fixed B0 and inspect the supporting records for each metric.</p>
-        </a>
-        <a class="home-evidence-card" href="./dataset-introductions.html" aria-labelledby="stack-dataset-title" aria-describedby="stack-dataset-copy">
-          <strong id="stack-dataset-title">Datasets &amp; test guide</strong><span aria-hidden="true">→</span>
-          <p id="stack-dataset-copy">Find the designated datasets, client entry points and the procedure for rerunning a test.</p>
-        </a>
-        <a class="home-evidence-card" href="./bonus.html" aria-labelledby="stack-bonus-title" aria-describedby="stack-bonus-copy">
-          <strong id="stack-bonus-title">Bonus support</strong><span aria-hidden="true">→</span>
-          <p id="stack-bonus-copy">Explore additional models, working examples and task-specific measurements.</p>
+          <strong id="stack-comparison-title">Compare B0 and B1</strong><span aria-hidden="true">→</span>
+          <p id="stack-comparison-copy">Check each B1 release against the fixed B0 baseline and trace each metric.</p>
         </a>
         <a class="home-evidence-card" id="stack-matrix-link" href="./dataset-validation.html" aria-labelledby="stack-matrix-title" aria-describedby="stack-matrix-copy">
-          <strong id="stack-matrix-title">Dataset validation matrix</strong><span aria-hidden="true">→</span>
-          <p id="stack-matrix-copy">Browse published measurements by model and test configuration, including coverage and evidence.</p>
+          <strong id="stack-matrix-title">Results by dataset</strong><span aria-hidden="true">→</span>
+          <p id="stack-matrix-copy">Check coverage and results by model and configuration.</p>
+        </a>
+        <a class="home-evidence-card" id="home-data-cta" href="./dataset-introductions.html" aria-labelledby="stack-dataset-title" aria-describedby="stack-dataset-copy">
+          <strong id="stack-dataset-title">Datasets &amp; test guide</strong><span aria-hidden="true">→</span>
+          <p id="stack-dataset-copy">Get the datasets, test client and instructions.</p>
+        </a>
+        <a class="home-evidence-card" href="./bonus.html" aria-labelledby="stack-bonus-title" aria-describedby="stack-bonus-copy">
+          <strong id="stack-bonus-title">Extra model support</strong><span aria-hidden="true">→</span>
+          <p id="stack-bonus-copy">Find examples and benchmarks for models beyond the test guide.</p>
         </a>
       </div>
       <div class="home-quick-links">
@@ -144,10 +161,10 @@
         <p> <a id="ecosystem-details-link" href="./ecosystem-archive.html">Explore the ecosystem →</a></p>
       </div>
       <div class="execution-architecture">
-        <a href="https://lab.sage.org.ai/"><strong>IntelliStream</strong><small id="ecosystem-intellistream">Cross-layer research incubator</small></a>
-        <a href="https://ride-lab.github.io/"><strong>RIDE Lab</strong><small id="ecosystem-ride">Agent-native LLM control plane and SAGE core stewardship</small></a>
-        <a href="https://datasys.sage.org.ai/"><strong>DataSys</strong><small id="ecosystem-datasys">Streams, graphs, vectors, indexes</small></a>
-        <a class="active" href="#stack"><strong>vLLM-HUST</strong><small id="ecosystem-vllm">MOD plugin optimization and supporting engine integration</small></a>
+        <a href="https://lab.sage.org.ai/"><strong>IntelliStream</strong><small id="ecosystem-intellistream">Cross-layer systems research</small></a>
+        <a href="https://ride-lab.github.io/"><strong>RIDE Lab</strong><small id="ecosystem-ride">LLM control plane and SAGE core</small></a>
+        <a href="https://datasys.sage.org.ai/"><strong>DataSys</strong><small id="ecosystem-datasys">Streams, graphs, vectors and indexes</small></a>
+        <a class="active" href="#stack"><strong>vLLM-HUST</strong><small id="ecosystem-vllm">Inference engines and MODs</small></a>
       </div>
     </section>
 
@@ -169,101 +186,105 @@
 
     window.vllmHustPageDict = {
       en: {
-        'scope-applications': 'Applications',
+        'scope-applications': 'Apps',
         'scope-products': 'Products',
-        'scope-engine': 'Integration & benchmarks',
+        'scope-engine': 'Benchmarks',
         'scope-ecosystem': 'Ecosystem',
         'stack-results-link': 'MOD catalog & results →',
         'home-intro': 'LLM inference and MODs for domestic accelerators.',
         'applications-title': 'Applications',
         'home-mate-title': 'Sage Mate',
-        'home-mate-copy': 'An academic twin for questions about Shuhao Zhang’s research, group and public materials.',
-        'home-mate-cta': 'Talk to Sage Mate',
+        'home-mate-copy': 'Ask about Shuhao Zhang’s research and team.',
+        'home-mate-cta': 'Ask Sage Mate',
         'home-workstation-title': 'vLLM-HUST Workstation',
-        'home-workstation-copy': 'Serve models, chat and monitor live inference metrics in one workspace.',
+        'home-workstation-copy': 'Deploy a model and track inference metrics as you chat.',
         'home-workstation-cta': 'Open Workstation',
         'home-research-title': 'Auto Research Report',
-        'home-research-copy': 'Read daily inference reports, explore technical topics and generate reports on demand.',
-        'home-research-cta': 'Read research reports',
+        'home-research-copy': 'Read daily inference briefs or generate a report on a topic.',
+        'home-research-cta': 'Read reports',
         'products-title': 'Open-source products',
         'stack-title': 'Engine integration & benchmarks',
         'stack-summary': 'The vLLM and Ascend forks support MOD optimizations. Each MOD lists its activation records and measured results separately.',
-        'stack-comparison-title': 'B0/B1 release comparison',
-        'stack-comparison-copy': 'Compare B1 release evidence against the fixed B0 and inspect the supporting records for each metric.',
+        'stack-comparison-title': 'Compare B0 and B1',
+        'stack-comparison-copy': 'Check each B1 release against the fixed B0 baseline and trace each metric.',
         'stack-dataset-title': 'Datasets & test guide',
-        'stack-dataset-copy': 'Find the designated datasets, client entry points and the procedure for rerunning a test.',
-        'stack-bonus-title': 'Bonus support',
-        'stack-bonus-copy': 'Explore additional models, working examples and task-specific measurements.',
-        'stack-matrix-title': 'Dataset validation matrix',
-        'stack-matrix-copy': 'Browse published measurements by model and test configuration, including coverage and evidence.',
+        'stack-dataset-copy': 'Get the datasets, test client and instructions.',
+        'stack-bonus-title': 'Extra model support',
+        'stack-bonus-copy': 'Find examples and benchmarks for models beyond the test guide.',
+        'stack-matrix-title': 'Results by dataset',
+        'stack-matrix-copy': 'Check coverage and results by model and configuration.',
         'stack-core-link': 'vLLM fork ↗',
         'stack-ascend-link': 'Ascend fork ↗',
         'ecosystem-title': 'Research ecosystem',
-        'home-data-cta': 'Datasets & test guide →',
+        'home-compare-cta': 'Compare performance →',
         'ecosystem-details-link': 'Explore the ecosystem →',
-        "core-engine-description": "Frozen, reproducible optimization bundles for model inference.",
+        "core-engine-role": "Model execution",
+        "core-engine-description": "Combine MODs for your workload and reproduce inference runs.",
         "core-engine-owner": "Lead: Shuhao Zhang",
-        "core-engine-cta": "Explore engine releases ↗",
-        "core-control-description": "A shared serving entry for requests, routing and engine instances.",
+        "core-engine-cta": "View releases →",
+        "core-control-role": "Service scheduling",
+        "core-control-description": "Allocate compute, route requests and manage engine instances.",
         "core-control-owner": "Lead: Yancan Mao",
-        "core-control-cta": "Explore the control plane ↗",
+        "core-control-cta": "Explore scheduling →",
         "core-memory-role": "Agent workspace · Planned",
-        "core-memory-description": "Context and memory, files and artifacts, sandboxes and task recovery.",
+        "core-memory-description": "Manage context, files and sandboxes to resume interrupted tasks.",
         "core-memory-owner": "Interim lead: Shuhao Zhang · Recruiting a lead",
-        "core-memory-cta": "Explore the agent workspace ↗",
+        "core-memory-cta": "View plans →",
         title: 'vLLM-HUST | Inference Engine for Domestic Compute',
-        'home-primary-cta': 'Explore the MOD catalog →', 'home-github-cta': 'GitHub ↗',
-        'ecosystem-intellistream': 'Cross-layer research incubator', 'ecosystem-ride': 'Agent-native LLM control plane and SAGE core stewardship',
-        'ecosystem-datasys': 'Streams, graphs, vectors, indexes', 'ecosystem-vllm': 'MOD plugin optimization and supporting engine integration',
+        'home-primary-cta': 'Explore the MOD catalog →',
+        'ecosystem-intellistream': 'Cross-layer systems research', 'ecosystem-ride': 'LLM control plane and SAGE core',
+        'ecosystem-datasys': 'Streams, graphs, vectors and indexes', 'ecosystem-vllm': 'Inference engines and MODs',
         'footer-copy': 'Inference for domestic compute.'
       },
       zh: {
-        'scope-applications': '应用展示',
-        'scope-products': '开源产品',
-        'scope-engine': '引擎适配与实测',
-        'scope-ecosystem': '研究生态',
+        'scope-applications': '应用',
+        'scope-products': '产品',
+        'scope-engine': '实测',
+        'scope-ecosystem': '生态',
         'stack-results-link': 'MOD 目录与实测 →',
         'home-intro': '面向国产算力的大模型推理引擎与 MOD 生态。',
         'applications-title': '应用展示',
         'home-mate-title': 'Sage Mate 学术分身',
-        'home-mate-copy': '了解张书豪的研究方向、课题组与公开资料。',
-        'home-mate-cta': '体验分身',
+        'home-mate-copy': '了解张书豪的研究方向和课题组。',
+        'home-mate-cta': '开始提问',
         'home-workstation-title': 'vLLM-HUST Workstation',
-        'home-workstation-copy': '在同一工作台运行模型、发起对话并查看实时推理指标。',
+        'home-workstation-copy': '部署模型，在对话中实时查看推理指标。',
         'home-workstation-cta': '打开工作站',
         'home-research-title': '自动研报系统',
-        'home-research-copy': '阅读推理日报和技术专题，按主题生成研报。',
-        'home-research-cta': '查看研报',
+        'home-research-copy': '阅读推理日报，按主题生成研报。',
+        'home-research-cta': '阅读研报',
         'products-title': '开源产品',
         'stack-title': '引擎适配与实测',
         'stack-summary': 'vLLM 与昇腾分支为 MOD 优化提供引擎适配。目录为每个 MOD 分别列出启用记录与实测结果。',
-        'stack-comparison-title': 'B0/B1 正式版本对照',
-        'stack-comparison-copy': '以固定 B0 为基线查看各 B1 版本，并追溯各项指标的原始证据。',
-        'stack-dataset-title': '指定数据集与测试指南',
-        'stack-dataset-copy': '查找指定数据集、评测客户端入口和复测流程。',
-        'stack-bonus-title': 'Bonus 扩展支持',
-        'stack-bonus-copy': '查看指南之外的模型支持、运行样例和专项实测。',
-        'stack-matrix-title': '数据集实测矩阵',
-        'stack-matrix-copy': '按模型与测试配置查看已发布结果、测量覆盖和来源。',
+        'stack-comparison-title': 'B0/B1 版本对照',
+        'stack-comparison-copy': '用固定基线 B0 对比各版 B1，追溯原始数据。',
+        'stack-dataset-title': '数据集与复测指南',
+        'stack-dataset-copy': '获取指定数据集、评测客户端和复测步骤。',
+        'stack-bonus-title': '更多模型支持',
+        'stack-bonus-copy': '查看测试指南之外的模型、示例和实测。',
+        'stack-matrix-title': '数据集实测结果',
+        'stack-matrix-copy': '按模型和配置查实测结果与覆盖范围。',
         'stack-core-link': 'vLLM 分支 ↗',
         'stack-ascend-link': '昇腾分支 ↗',
         'ecosystem-title': '研究生态',
-        'home-data-cta': '数据集与测试指南 →',
+        'home-compare-cta': '对比版本性能 →',
         'ecosystem-details-link': '查看生态详情 →',
-        "core-engine-description": "冻结可复现的优化组合，执行模型推理。",
+        "core-engine-role": "模型执行",
+        "core-engine-description": "按场景组合 MOD，复现推理结果。",
         "core-engine-owner": "负责人：张书豪",
-        "core-engine-cta": "查看冻结版本 ↗",
-        "core-control-description": "统一服务入口，管理请求、路由与引擎实例。",
+        "core-engine-cta": "查看版本 →",
+        "core-control-role": "服务调度",
+        "core-control-description": "分配算力，转发请求，管理引擎实例。",
         "core-control-owner": "负责人：毛言粲",
-        "core-control-cta": "了解服务控制 ↗",
+        "core-control-cta": "了解调度 →",
         "core-memory-role": "智能体工作环境 · 规划中",
-        "core-memory-description": "统一上下文与记忆、文件与产物、沙箱和任务恢复。",
+        "core-memory-description": "管理记忆、文件和沙箱，恢复中断的任务。",
         "core-memory-owner": "暂任负责人：张书豪 · 招募负责人",
-        "core-memory-cta": "了解智能体工作环境 ↗",
+        "core-memory-cta": "查看规划 →",
         title: 'vLLM-HUST | 面向国产算力的大模型推理引擎',
-        'home-primary-cta': '查看 MOD 目录 →', 'home-github-cta': 'GitHub ↗',
-        'ecosystem-intellistream': '跨层研究孵化器', 'ecosystem-ride': '智能体原生大模型控制平面与 SAGE 核心维护',
-        'ecosystem-datasys': '流、图、向量与索引', 'ecosystem-vllm': 'MOD 插件优化及配套引擎适配',
+        'home-primary-cta': '查看 MOD 目录 →',
+        'ecosystem-intellistream': '跨层系统研究', 'ecosystem-ride': '大模型控制平面与 SAGE 核心维护',
+        'ecosystem-datasys': '流、图、向量与索引', 'ecosystem-vllm': '推理引擎与 MOD 优化',
         'footer-copy': '面向国产算力的推理服务。'
       }
     };
