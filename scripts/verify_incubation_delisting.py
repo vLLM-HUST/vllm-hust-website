@@ -74,6 +74,11 @@ def verify(url: str, output: Path, executable: str | None = None) -> None:
                         ).count()
                         == 1
                     )
+                    effect = unified.locator(".plugin-public-effect")
+                    report = effect.locator(".effect-report")
+                    if report.count() and not report.evaluate("e => e.open"):
+                        report.locator(":scope > summary").click()
+                    assert effect.locator("p").is_visible()
                     unified_text = unified.inner_text()
                     assert "#74" in unified_text
                     assert "#71" in unified_text
