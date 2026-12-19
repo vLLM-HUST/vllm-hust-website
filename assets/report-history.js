@@ -31,13 +31,18 @@
       <h2 id="release-archive-title">${t('引擎版本与专项记录','Engine versions and specialist records')}</h2>
       <ul>${releaseIndex.map(row=>`<li data-archive-release="${escape(row.id)}"><a href="./b0-b1.html?release=${escape(row.id)}${row.special?'&amp;comparison=development':''}">${escape(row.id)} · ${escape(t(row.label_zh,row.label_en))}</a>${row.date?` · <time datetime="${row.date}">${row.date}</time>`:''}</li>`).join('')}</ul>
     </section>`:'';
-    root.innerHTML = releases + `<nav class="report-date-index" aria-label="${t('归档日期', 'Archive dates')}">${dates.map(day => `<a href="#date-${day}">${day}</a>`).join(' · ')}</nav>` + dates.map(day => {
+    const scopeOf = row => t(row.scope_zh, row.scope_en);
+    const revisions = catalog.entries.filter(row => row.date_kind === 'source_revision_date');
+    const common = revisions.length > 1 && revisions.every(row => scopeOf(row) === scopeOf(revisions[0]))
+      ? scopeOf(revisions[0]) : '';
+    const note = common ? `<p class="revision-note">${escape(common)}</p>` : '';
+    root.innerHTML = releases + note + `<nav class="report-date-index" aria-label="${t('归档日期', 'Archive dates')}">${dates.map(day => `<a href="#date-${day}">${day}</a>`).join(' · ')}</nav>` + dates.map(day => {
       const rows = catalog.entries.filter(r => r.date === day);
       return `<section class="five-dataset-panel report-date-group" id="date-${day}"><h2><time datetime="${day}">${day}</time></h2>${rows.map(r => {
         const label = r.id===catalog.current_report_id ? t('r6 历史报告修订','r6 archived report revision') : t('历史归档', 'Archived');
         const websiteView=r.website_view==='b0-b1.html'?'b0-b1.html?release=r6':r.website_view;
         const kind = {experiment_date:t('测试日期', 'Experiment date'), report_date:t('报告日期', 'Report date'), source_revision_date:t('来源修订日期', 'Source revision date'), archive_label_date:t('归档标识日期', 'Archive label date')}[r.date_kind];
-        return `<article class="report-history-entry" data-report-id="${escape(r.id)}" data-status="${r.status}"><h3>${escape(t(r.title_zh, r.title_en))}</h3><p class="focus-status">${label} · ${kind} · ${day}</p><p>${escape(t(r.scope_zh, r.scope_en))}</p><p><a href="${escape(r.report_url)}">${t('原版报告', 'Original report')}</a>${websiteView ? ` · <a href="./${escape(websiteView)}">${t('网页查看', 'Website view')}</a>` : ''}${r.artifact_path ? ` · <a href="./${escape(r.artifact_path)}">${t('该版数据', 'Versioned data')}</a>` : ''}</p><details><summary>${t('来源身份', 'Source identity')}</summary><p>commit: <code>${r.source_commit}</code><br>report SHA256: <code>${r.report_sha256}</code></p></details></article>`;
+        return `<article class="report-history-entry" data-report-id="${escape(r.id)}" data-status="${r.status}"><h3>${escape(t(r.title_zh, r.title_en))}</h3><p class="focus-status">${label} · ${kind} · ${day}</p>${r.date_kind==='source_revision_date'&&common?'':`<p>${escape(scopeOf(r))}</p>`}<p><a href="${escape(r.report_url)}">${t('原版报告', 'Original report')}</a>${websiteView ? ` · <a href="./${escape(websiteView)}">${t('网页查看', 'Website view')}</a>` : ''}${r.artifact_path ? ` · <a href="./${escape(r.artifact_path)}">${t('该版数据', 'Versioned data')}</a>` : ''}</p><details><summary>${t('来源身份', 'Source identity')}</summary><p>commit: <code>${r.source_commit}</code><br>report SHA256: <code>${r.report_sha256}</code></p></details></article>`;
       }).join('')}</section>`;
     }).join('');
     root.dataset.loaded = catalog.schema;

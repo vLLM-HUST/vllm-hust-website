@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fira+Code&family=Sora:wght@600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217">
 <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217">
-<link rel="stylesheet" href="./assets/plugins.css?v=mod-directory-20261214&amp;layout=20261217&amp;view=20261219">
+<link rel="stylesheet" href="./assets/plugins.css?v=mod-directory-20261214&amp;layout=20261217&amp;view=20261219&amp;compact=20261219">
 </head>
 <body data-page="plugins">
   <nav class="site-nav">
@@ -41,7 +41,7 @@
   <a href="#catalog-results"><span class="lang-en">Results ↓</span><span class="lang-zh">查看结果 ↓</span></a>
   <a href="#r11-mods" data-release-link hidden><span class="lang-en">Release components ↓</span><span class="lang-zh">版本组件 ↓</span></a>
   <a href="#mod-test-protocol"><span class="lang-en">Test methodology ↓</span><span class="lang-zh">测试口径 ↓</span></a>
-  <a href="./bonus.html"><span class="lang-en">Bonus support →</span><span class="lang-zh">Bonus 扩展支持 →</span></a>
+  <a href="./bonus.html"><span class="lang-en">More models →</span><span class="lang-zh">扩展模型与任务 →</span></a>
 </nav>
 <div class="plugin-hero-facts">
 <span>
@@ -86,8 +86,6 @@
 <button type="button" class="reset-mods" data-reset-filters disabled>
   <span class="lang-en">Reset filters</span><span class="lang-zh">重置筛选</span>
 </button>
-<div data-plugin-filters>
-</div>
 </section>
     <div class="workshop-scope-note">
       <label class="release-only" hidden><input type="checkbox" data-release-only>
@@ -101,7 +99,8 @@
     <span id="r8-mods" aria-hidden="true"></span>
     <section class="workload-navigation" data-workload-navigation data-source="./data/plugin-workload-navigation.json?v=catalog-b1-r6-20261116" aria-labelledby="workload-navigation-title">
       <details class="mod-advanced">
-        <summary id="workload-navigation-title"><span class="lang-en">Inference stages and use cases</span><span class="lang-zh">推理阶段与使用场景</span><span class="active-filters"></span></summary>
+        <summary id="workload-navigation-title"><span class="lang-en">Categories · Inference stages and use cases</span><span class="lang-zh">分类、推理阶段与使用场景</span><span class="active-filters"></span></summary>
+      <div data-plugin-filters class="catalog-kinds"></div>
       <div class="discovery-axis">
         <strong><span class="lang-en">Lifecycle phase</span><span class="lang-zh">推理阶段</span></strong>
         <div class="workload-filter-list" data-phase-filters tabindex="0" role="group" aria-label="Lifecycle phase"></div>
@@ -119,10 +118,10 @@
 </div>
     <button class="plugin-more" data-plugin-more type="button" hidden>Show all extensions</button>
 
-    <section id="r11-mods" class="content-panel" aria-labelledby="r11-mods-title" data-current-release data-source="./data/engine-release-history-v1.json" hidden>
-      <h2 id="r11-mods-title"><span class="lang-en">Current release stack</span><span class="lang-zh">当前版本启用的组件</span></h2>
+    <details id="r11-mods" class="release-index" data-current-release data-source="./data/engine-release-history-v1.json" hidden>
+      <summary id="r11-mods-title"></summary>
       <div data-current-release-content></div>
-    </section>
+    </details>
 
 <section class="mod-reference-list" aria-label="Guides and archives">
       <details class="mod-reference"><summary><span class="lang-en">Engine integration contracts & architecture</span><span class="lang-zh">Engine 接入契约与架构详情</span></summary><section id="plugin-standard" class="content-panel plugin-standard" aria-labelledby="plugin-standard-title">
@@ -981,7 +980,7 @@ smoke、replay、simulation 与 projected profile 均不会被描述为真实性
 <div class="adjacent-grid" data-adjacent-assets>
 </div>
 </section></details>
-      <nav class="mod-reference-links" aria-label="Reference shortcuts"><a href="#plugin-standard"><span class="lang-en">Engine contracts</span><span class="lang-zh">Engine 接入契约</span></a><a href="#mod-test-protocol"><span class="lang-en">Test methodology</span><span class="lang-zh">测试方法</span></a><a href="#plugin-catalog"><span class="lang-en">Back to catalog ↑</span><span class="lang-zh">返回目录 ↑</span></a></nav>
+      <nav class="mod-reference-links" aria-label="Reference shortcuts"><a href="#plugin-standard"><span class="lang-en">Engine contracts</span><span class="lang-zh">Engine 接入契约</span></a><a href="#plugin-catalog"><span class="lang-en">Back to catalog ↑</span><span class="lang-zh">返回目录 ↑</span></a></nav>
     </section>
     <noscript>
 <section class="content-panel">
@@ -1050,11 +1049,11 @@ Open <a href="./data/ecosystem.json">the canonical registry mirror</a>.</p>
       "plugins-legend-roadmap-copy": "测试结果分为性能提升、性能下降、效果未定、功能验证和待验证。"
     });
   </script>
-  <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261214&amp;ia=archive-20261217">
+  <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261214&amp;ia=archive-20261217&amp;compact=20261219">
 </script>
 <script src="./assets/plugin-performance.js?v=mod-review-20261110"></script>
 <script src="./assets/ecosystem-catalog.js?v=catalog-audit-20261105"></script>
-<script src="./assets/plugins-page.js?v=tp2-diagnostics-20261213&amp;bonus=20261214-2&amp;view=20261219">
+<script src="./assets/plugins-page.js?v=tp2-diagnostics-20261213&amp;bonus=20261214-2&amp;view=20261219&amp;compact=20261219">
 </script>
 </body>
 </html>

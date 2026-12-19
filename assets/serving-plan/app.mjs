@@ -135,7 +135,17 @@ function render() {
 }
 function initialize() {
   $("plan-options").replaceChildren(element("legend", "旗舰推理方案 · 可多选", undefined, "Measured plans · select one or more"));
+  const groups = new Map();
   for (const p of data.plans) {
+    const key = [p.model, p.provider].filter(Boolean).join(" · ");
+    if (!groups.has(key)) {
+      const group = element("div", undefined, "model-group");
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", key);
+      group.append(element("strong", key));
+      groups.set(key, group);
+      $("plan-options").append(group);
+    }
     selected.add(p.id);
     const choice = element("div", undefined, "plan-choice");
     const check = element("input");
@@ -149,17 +159,18 @@ function initialize() {
       render();
     });
     const copy = element("div");
-    const label = element("label", [p.model, p.provider].filter(Boolean).join(" · "));
+    const label = element("label", p.name, undefined, sourceEnglish(p.name));
     label.htmlFor = check.id;
-    const source = element("a", `${p.name} ↗`, "plan-source", `${sourceEnglish(p.name)} ↗`);
+    const source = element("a", "实测 ↗", "plan-source", "Results ↗");
     source.href = p.source;
     source.dataset.benchmarkPlan = p.id;
+    source.setAttribute("aria-label", [key, p.name, "↗"].join(" · "));
     source.target = "_blank";
     source.rel = "noreferrer";
     source.title = t("查看方案测量来源", "Open measurement source");
     copy.append(label, source);
     choice.append(check, copy);
-    $("plan-options").append(choice);
+    groups.get(key).append(choice);
   }
   for (const [id, p] of Object.entries(data.priceReferences)) {
     const box = element("fieldset");

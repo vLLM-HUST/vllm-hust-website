@@ -20,6 +20,9 @@ def check_current_release_and_result_updates(page, components, release_history, 
     latest = page.locator("#r11-mods")
     release = entry["full_acceptance"]
     expect(latest).to_be_visible()
+    expect(latest).not_to_have_attribute("open", "")
+    latest.locator("summary").click()
+    expect(latest.locator("[data-current-release-content]")).to_be_visible()
     expect(page.locator("#r10-mods, [data-r10-component]")).to_have_count(0)
     expect(latest).to_contain_text(release["pypi_version"])
     expect(latest).to_contain_text(release["scheduler_profile"])
@@ -238,7 +241,7 @@ def check_product_views(page, taxonomy):
     base_url = page.url.split("?", 1)[0].split("#", 1)[0]
     page.goto(f"{base_url}#plugin-standard", wait_until="domcontentloaded")
     expect(page.locator(".mod-reference[open] #plugin-standard")).to_be_visible()
-    page.locator('.mod-reference-links a[href="#mod-test-protocol"]').click()
+    page.locator('.mod-links a[href="#mod-test-protocol"]').click()
     expect(page.locator(".mod-reference[open] #mod-test-protocol")).to_be_visible()
     # Grouping shares a project card without removing constituent MOD anchors.
     page.goto(f"{base_url}?product=continuum#mooncake", wait_until="domcontentloaded")

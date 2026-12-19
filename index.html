@@ -69,34 +69,11 @@
     </section>
 
     <nav class="home-section-nav" aria-label="Homepage sections">
-      <a id="scope-applications" href="#applications">Apps</a>
       <a id="scope-products" href="#products">Products</a>
       <a id="scope-engine" href="#stack">Benchmarks</a>
+      <a id="scope-applications" href="#applications">Apps</a>
       <a id="scope-ecosystem" href="#ecosystem">Ecosystem</a>
     </nav>
-
-    <section class="execution-section home-applications" id="applications" aria-labelledby="applications-title">
-      <div class="execution-section-head">
-        <h2 id="applications-title">Applications</h2>
-      </div>
-      <div class="home-card-grid">
-        <article class="home-app-card home-app-mate">
-          <h3 id="home-mate-title">Sage Mate</h3>
-          <p id="home-mate-copy">Ask about Shuhao Zhang’s research and team.</p>
-          <a class="home-app-link" data-product-id="sage-mate" href="https://twin.sage.org.ai/" target="_blank" rel="noopener noreferrer"><span id="home-mate-cta">Ask Sage Mate</span><span aria-hidden="true">↗</span></a>
-        </article>
-        <article class="home-app-card home-app-workstation">
-          <h3 id="home-workstation-title">vLLM-HUST Workstation</h3>
-          <p id="home-workstation-copy">Deploy a model and track inference metrics as you chat.</p>
-          <a class="home-app-link" data-product-id="workstation" href="https://ws.sage.org.ai/" target="_blank" rel="noopener noreferrer"><span id="home-workstation-cta">Open Workstation</span><span aria-hidden="true">↗</span></a>
-        </article>
-        <article class="home-app-card home-app-research">
-          <h3 id="home-research-title">Auto Research Report</h3>
-          <p id="home-research-copy">Read daily inference briefs or generate a report on a topic.</p>
-          <a class="home-app-link" data-product-id="research-report" href="https://lab.sage.org.ai/auto-research-report-website/" target="_blank" rel="noopener noreferrer"><span id="home-research-cta">Read reports</span><span aria-hidden="true">↗</span></a>
-        </article>
-      </div>
-    </section>
 
     <section class="execution-section execution-products" id="products" aria-labelledby="products-title">
       <div class="execution-section-head"><h2 id="products-title">Open-source products</h2></div>
@@ -155,10 +132,33 @@
       </div>
     </section>
 
+    <section class="execution-section home-applications" id="applications" aria-labelledby="applications-title">
+      <div class="execution-section-head">
+        <h2 id="applications-title">Applications</h2>
+      </div>
+      <div class="home-card-grid">
+        <article class="home-app-card home-app-mate">
+          <h3 id="home-mate-title">Sage Mate</h3>
+          <p id="home-mate-copy">Ask about Shuhao Zhang’s research and team.</p>
+          <a class="home-app-link" data-product-id="sage-mate" href="https://twin.sage.org.ai/" target="_blank" rel="noopener noreferrer"><span id="home-mate-cta">Ask Sage Mate</span><span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="home-app-card home-app-workstation">
+          <h3 id="home-workstation-title">vLLM-HUST Workstation</h3>
+          <p id="home-workstation-copy">Deploy a model and track inference metrics as you chat.</p>
+          <a class="home-app-link" data-product-id="workstation" href="https://ws.sage.org.ai/" target="_blank" rel="noopener noreferrer"><span id="home-workstation-cta">Open Workstation</span><span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="home-app-card home-app-research">
+          <h3 id="home-research-title">Auto Research Report</h3>
+          <p id="home-research-copy">Read daily inference briefs or generate a report on a topic.</p>
+          <a class="home-app-link" data-product-id="research-report" href="https://lab.sage.org.ai/auto-research-report-website/" target="_blank" rel="noopener noreferrer"><span id="home-research-cta">Read reports</span><span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </section>
+
     <section class="execution-section execution-ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
       <div class="execution-section-head">
         <h2 id="ecosystem-title">Research ecosystem</h2>
-        <p> <a id="ecosystem-details-link" href="./ecosystem-archive.html">Explore the ecosystem →</a></p>
+        <p> <a id="ecosystem-details-link" href="./ecosystem-archive.html">Teams and repositories →</a></p>
       </div>
       <div class="execution-architecture">
         <a href="https://lab.sage.org.ai/"><strong>IntelliStream</strong><small id="ecosystem-intellistream">Cross-layer systems research</small></a>
@@ -217,7 +217,7 @@
         'stack-ascend-link': 'Ascend fork ↗',
         'ecosystem-title': 'Research ecosystem',
         'home-compare-cta': 'Compare performance →',
-        'ecosystem-details-link': 'Explore the ecosystem →',
+        'ecosystem-details-link': 'Teams and repositories →',
         "core-engine-role": "Model execution",
         "core-engine-description": "Combine MODs for your workload and reproduce inference runs.",
         "core-engine-owner": "Lead: Shuhao Zhang",
@@ -268,7 +268,7 @@
         'stack-ascend-link': '昇腾分支 ↗',
         'ecosystem-title': '研究生态',
         'home-compare-cta': '对比版本性能 →',
-        'ecosystem-details-link': '查看生态详情 →',
+        'ecosystem-details-link': '团队与仓库 →',
         "core-engine-role": "模型执行",
         "core-engine-description": "按场景组合 MOD，复现推理结果。",
         "core-engine-owner": "负责人：张书豪",
@@ -289,7 +289,7 @@
       }
     };
   </script>
-  <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261119-r1&amp;nav=bonus-20261214&amp;ia=archive-20261217"></script>
+  <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261119-r1&amp;nav=bonus-20261214&amp;ia=archive-20261217&amp;compact=20261219"></script>
   <script src="./assets/ecosystem-catalog.js?v=catalog-audit-20261105"></script>
   <script src="./assets/home-catalog.js?v=public-audit-20261101&amp;layout=20261217"></script>
   <script src="./assets/product-catalog.js?v=0.3.7&amp;ui=home-applications-20261128"></script>

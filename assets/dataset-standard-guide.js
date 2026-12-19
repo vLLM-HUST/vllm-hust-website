@@ -327,6 +327,16 @@
     let acceptanceNotice = document.getElementById('acceptance-policy-note');
     if (!acceptanceNotice) { acceptanceNotice = node('p'); acceptanceNotice.id = 'acceptance-policy-note'; judgeNotice.after(acceptanceNotice); }
     acceptanceNotice.textContent = language() === 'zh' ? '吞吐与时延目标：至少一个固定场景在同组配对中同时满足吞吐、TTFT、TPOT及质量与服务要求。五项结果完整披露；有效算力、长上下文和成本按各自工况与判据分别核验。' : 'Throughput and latency: at least one fixed workload must jointly meet throughput, TTFT, TPOT, quality and service requirements in the same pair. Disclose all five results; assess compute, context and cost under their own workloads and criteria.';
+    let rules = document.getElementById('testing-rules');
+    if (!rules) {
+      rules = node('details');
+      rules.id = 'testing-rules';
+      rules.append(node('summary'), judgeNotice, acceptanceNotice);
+      document.getElementById('test-mode-scope').after(rules);
+    }
+    rules.querySelector('summary').textContent = language() === 'zh'
+      ? '评分方式与验收规则' : 'Scoring and acceptance criteria';
+
     const files = document.getElementById('standard-files'); files.replaceChildren();
     for (const [name, artifact] of Object.entries(data.artifacts)) {
       const link = node('a', name); link.href = `./data/dataset-standard-v1/${name}`; link.download = name;

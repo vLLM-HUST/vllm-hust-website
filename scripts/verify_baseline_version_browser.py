@@ -20,6 +20,12 @@ args = parser.parse_args()
 export_events = {}
 
 
+def reveal_options(page):
+    panel = page.locator(".comparison-options")
+    if panel.get_attribute("open") is None:
+        panel.locator("summary").click()
+
+
 def observe_exports(page):
     events = []
     export_events[page] = events
@@ -187,9 +193,11 @@ def verify_development_priority(page, releases, baselines):
     page.select_option("#comparison-release-select", "r10")
     wait_release("r10")
     assert "comparison" not in parse_qs(urlparse(page.url).query)
+    reveal_options(page)
     page.select_option("#comparison-baseline-select", alternate)
     page.select_option("#comparison-release-select", sr[0])
     wait_release(sr[0])
+    reveal_options(page)
     page.select_option("#comparison-baseline-select", original)
     verify_original(native=True)
     page.reload()
@@ -627,8 +635,10 @@ def verify_r10_revision_routes(page, catalog):
     check(fixed, version)
     live_report.wait_for()
 
+    reveal_options(page)
     page.select_option("#comparison-baseline-select", alternate)
     check(alternate, version)
+    reveal_options(page)
     page.select_option("#comparison-controlplane-select", controller)
     root.locator("[data-r10-revision-link]").click()
     check(alternate, archived_version, control=controller)
@@ -695,6 +705,8 @@ with sync_playwright() as playwright:
         )
         observe_exports(page)
         page.goto(args.base_url.rstrip("/") + "/b0-b1.html?release=r8")
+        page.wait_for_selector(".comparison-options", timeout=60000)
+        reveal_options(page)
         page.wait_for_selector("#comparison-baseline-select", timeout=60000)
 
         def read_descriptor(descriptor):
@@ -821,6 +833,7 @@ with sync_playwright() as playwright:
         def record_matrix(baseline, release):
             controller = page.locator("#controller-comparison")
             for control in controller_options:
+                reveal_options(page)
                 page.select_option(controller_selector, control)
                 query = parse_qs(urlparse(page.url).query)
                 assert query.get("controlplane", []) == ([control] if control else [])
@@ -837,6 +850,7 @@ with sync_playwright() as playwright:
                 elif control:
                     assert controller.get_attribute("data-engine-release") is None
                 checked_matrix.append([width, scheme, baseline, release, control])
+            reveal_options(page)
             page.select_option(controller_selector, "")
 
         independent_baselines = {
@@ -876,6 +890,7 @@ with sync_playwright() as playwright:
             expected_releases
         )
         for baseline in baselines:
+            reveal_options(page)
             page.select_option("#comparison-baseline-select", baseline)
             if indicators:
                 indicator = page.locator(f'[data-b0-four-indicators="{baseline}"]')

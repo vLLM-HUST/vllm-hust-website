@@ -153,11 +153,12 @@ with sync_playwright() as play:
                 ).is_visible()
                 acceptance = release["full_acceptance"]
                 assert acceptance["models"][0]["name"] in current.inner_text()
+                assert not current.locator("details").evaluate("e => e.open")
+                current.locator("summary").click()
                 for model in acceptance["models"][1:]:
                     assert model["name"] in current.inner_text()
                 assert "Compatibility entry points verified" in current.inner_text()
                 assert "All 4.1–4.4 final targets met" in current.inner_text()
-                current.locator("summary").click()
                 for index, decision in enumerate(current.locator("li").all(), 1):
                     id_ = f"4.{index}"
                     status = (
@@ -167,11 +168,14 @@ with sync_playwright() as play:
                     )
                     assert decision.inner_text() == f"{id_} · {status}"
                 assert current.locator("li").count() == 4
-                current.locator("summary").click()
                 assert "B0: 672/672" in current.inner_text()
                 assert "B1: 672/672" in current.inner_text()
                 assert not re.search(r"\br6\b", current.inner_text(), re.I)
+                current.locator("summary").click()
                 check_engine_link(page, "en")
+                expect_rule = page.locator("#testing-rules > summary")
+                assert page.locator("#judge-disclosure").is_hidden()
+                expect_rule.click()
                 assert page.locator("#standard-rows tr").count() == 5
                 assert (
                     "no additional model or external judge service is required"
@@ -181,6 +185,7 @@ with sync_playwright() as play:
                     "Scoring adds total runtime"
                     in page.locator("#judge-disclosure").inner_text()
                 )
+                expect_rule.click()
                 rows = page.locator("#standard-rows tr").all_text_contents()
                 assert "64" in rows[3] and "48" in rows[4]
                 assert not re.search(

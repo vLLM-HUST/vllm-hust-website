@@ -22,7 +22,7 @@
             navControlPlane: 'Control Plane',
             navContinuum: 'Agent Workspace',
             navPlugins: 'MOD catalog',
-            navBonus: 'Bonus support',
+            navBonus: 'Additional models and tasks',
             navPerformance: 'Performance data',
             navCommunity: 'Community',
             navResources: 'Resources',
@@ -58,7 +58,7 @@
             navControlPlane: '控制面',
             navContinuum: '智能体工作环境',
             navPlugins: 'MOD 目录',
-            navBonus: 'Bonus 扩展支持',
+            navBonus: '扩展模型与任务',
             navPerformance: '性能数据',
             navCommunity: '社区',
             navResources: '资源',
@@ -148,11 +148,11 @@
         },
         'bonus.html': {
             en: {
-                title: 'Bonus support · vLLM-HUST', 'bonus-title': 'Bonus support',
+                title: 'Additional models and tasks · vLLM-HUST', 'bonus-title': 'Additional models and tasks',
                 'bonus-lead': 'Additional models, tasks and platforms with test configurations and run reports.',
             },
             zh: {
-                title: 'Bonus 扩展支持 · vLLM-HUST', 'bonus-title': 'Bonus 扩展支持',
+                title: '扩展模型与任务 · vLLM-HUST', 'bonus-title': '扩展模型与任务',
                 'bonus-lead': '测试指南之外的模型、任务与平台实测，附运行配置和实验报告。',
             },
         },

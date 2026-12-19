@@ -208,6 +208,10 @@ def assert_controller_special(page, root, entry, layout, lang, latency, suppleme
     expect(control).to_have_value("")
     expect(menu.locator('option[value="sr5"]')).to_have_count(0)
     expect(panel).to_have_count(0)
+    options = root.locator(".comparison-options")
+    expect(options).not_to_have_attribute("open", "")
+    options.locator("summary").press("Enter")
+    expect(baseline).to_be_visible()
     original = baseline.input_value()
     control.select_option("request-throttling")
     expect(page).to_have_url(canonical)
@@ -841,17 +845,28 @@ def assert_submission_assessment(page, root, entry, url, lang):
     expect(coverage.locator("[data-available=true]")).to_have_count(5)
     expect(root.locator(".release-coverage-summary")).to_contain_text("5/5")
     chart = root.locator('[data-metric="output_tokens_per_second"]')
+
+    def assert_pair(section, row, label):
+        common = section.locator(".card-pair-note")
+        if common.count():
+            expect(common).to_be_visible()
+            expect(common).to_contain_text(label)
+            expect(row).to_have_attribute("data-card-comparison", "matched")
+            expect(row).not_to_contain_text(label)
+        else:
+            expect(row).to_contain_text(label)
+
     for row in entry["measurements"]:
         before, after = (arm["physical_cards"] for arm in row["arms"])
         values = f"B0 {before} → B1 {after}"
         mode = "matched" if set(before) == set(after) else "cross-card"
         record = chart.locator(f'[data-profile="{row["id"]}"]')
         expect(record).to_have_attribute("data-card-comparison", mode)
-        expect(record).to_contain_text(values)
+        assert_pair(chart, record, values)
         if row["id"] in {"mmlu", "hle", "frontier", "swe", "terminal"}:
             cell = coverage.locator(f'[data-dataset="{row["id"]}"]')
             expect(cell).to_have_attribute("data-card-comparison", mode)
-            expect(cell).to_contain_text(values)
+            assert_pair(coverage, cell, values)
     for row in entry["context_tenant_supplement"]["comparisons"]:
         before, after = (row[role]["physical_cards"] for role in ("B0", "B1"))
         record = chart.locator(f'[data-profile="real-context-{row["phase"]}"]')
@@ -859,7 +874,7 @@ def assert_submission_assessment(page, root, entry, url, lang):
             "data-card-comparison",
             "matched" if set(before) == set(after) else "cross-card",
         )
-        expect(record).to_contain_text(f"B0 {before} → B1 {after}")
+        assert_pair(chart, record, f"B0 {before} → B1 {after}")
     supplement = root.locator("#context-tenant-supplement")
     expect(supplement).to_have_attribute("data-source-release", entry["id"])
     if entry.get("r10_revision") and not entry["context_tenant_supplement"].get(
