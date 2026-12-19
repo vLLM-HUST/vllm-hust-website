@@ -1770,7 +1770,20 @@ vllm-hust-ext extension check ${extensionId}`
       element("strong", "plugin-public-effect-title", copy().publicEffect),
       badge(statusLabel[language()], `effect-status status-${item.public_effect_status}`)
     );
-    panel.append(head, element("p", "", result));
+    const finding = element("p", "", result);
+    const concise = result.length <= (language() === "zh" ? 105 : 215);
+    const caution = ["not-beneficial-in-tested-cell", "inconclusive", "neutral"].includes(item.public_effect_status);
+    if (concise || caution) {
+      panel.append(head, finding);
+    } else {
+      // Keep the full finding intact. A cut-off sentence can reverse a result's meaning.
+      const report = element("details", "effect-report");
+      const summary = element("summary");
+      head.firstElementChild.textContent = language() === "zh" ? "结果与限制" : "Findings and limits";
+      summary.append(...head.childNodes);
+      report.append(summary, finding);
+      panel.append(report);
+    }
     if (item.public_effect_url) {
       const evidence = element("a", "plugin-public-effect-link", `${copy().effectSource} ↗`);
       evidence.href = item.public_effect_url;

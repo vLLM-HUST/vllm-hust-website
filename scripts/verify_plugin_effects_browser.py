@@ -557,6 +557,11 @@ def main():
                             continue
                         panel = card.locator(":scope > .plugin-public-effect")
                         expect(panel).to_be_visible()
+                        disclosure = panel.locator(".effect-report summary")
+                        if disclosure.count():
+                            expect(panel.locator("p")).to_be_hidden()
+                            disclosure.click()
+                        expect(panel.locator("p")).to_be_visible()
                         expect(panel.locator("p")).to_have_text(result)
                         assert panel.locator("p").evaluate(
                             "e => e.scrollHeight <= e.clientHeight + 1"
@@ -582,6 +587,8 @@ def main():
                             expect(source_link).to_have_attribute(
                                 "href", component["public_effect_url"]
                             )
+                        if disclosure.count():
+                            disclosure.click()
                         checked.append(component["id"])
                     assert {
                         "simllm-migration",

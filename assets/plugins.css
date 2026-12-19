@@ -771,3 +771,7 @@ body[data-page="plugins"] .workshop-card > h3 { margin: 6px 0 4px; }
 .plugin-page .catalog-kinds [hidden] { display: none; }
 .plugin-page .release-index .mod-reference-links { margin-block: 10px; }
 .plugin-page #r11-mods { padding: 10px 0; }
+
+.plugin-page .effect-report > summary { cursor: pointer; color: var(--sea); }
+.plugin-page .effect-report .effect-status { margin-inline-start: 8px; white-space: normal; }
+.plugin-page .effect-report[open] > summary { margin-bottom: 8px; }
