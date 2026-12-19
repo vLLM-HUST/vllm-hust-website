@@ -529,33 +529,42 @@ def verify_home_product_navigation(browser, args, rows):
                     expect(
                         page.locator(f'#products a[href="./{slug}.html"]')
                     ).to_have_count(1)
-                expect(page.locator("#home-data-cta")).to_have_attribute(
+                hero = page.locator(".execution-actions a")
+                expect(hero).to_have_count(2)
+                expect(hero.first).to_have_attribute(
+                    "href", "./plugins.html#plugin-catalog"
+                )
+                expect(hero.last).to_have_attribute("href", "./b0-b1.html")
+                expect(hero.last).to_have_text(
+                    "对比版本性能 →" if language == "zh" else "Compare performance →"
+                )
+                expect(page.locator("#stack #home-data-cta")).to_have_attribute(
                     "href", "./dataset-introductions.html"
                 )
                 evidence = page.locator(".home-evidence-card")
                 expect(evidence).to_have_count(4)
                 expect(evidence.locator("strong")).to_have_text(
                     [
-                        "B0/B1 正式版本对照",
-                        "指定数据集与测试指南",
-                        "Bonus 扩展支持",
-                        "数据集实测矩阵",
+                        "B0/B1 版本对照",
+                        "数据集实测结果",
+                        "数据集与复测指南",
+                        "更多模型支持",
                     ]
                     if language == "zh"
                     else [
-                        "B0/B1 release comparison",
+                        "Compare B0 and B1",
+                        "Results by dataset",
                         "Datasets & test guide",
-                        "Bonus support",
-                        "Dataset validation matrix",
+                        "Extra model support",
                     ]
                 )
                 for card, href in zip(
                     evidence.all(),
                     (
                         "./b0-b1.html",
+                        "./dataset-validation.html",
                         "./dataset-introductions.html",
                         "./bonus.html",
-                        "./dataset-validation.html",
                     ),
                     strict=True,
                 ):
