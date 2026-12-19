@@ -2,6 +2,7 @@
   const catalog = document.querySelector("[data-plugin-catalog]");
   const status = document.querySelector("[data-plugin-status]");
   const filters = document.querySelector("[data-plugin-filters]");
+  const releaseOnly = document.querySelector("[data-release-only]");
   const search = document.querySelector("[data-plugin-search]");
   const modelSelect = document.querySelector("[data-plugin-model]");
   const more = document.querySelector("[data-plugin-more]");
@@ -63,10 +64,10 @@
     retired: "退役归档",
     mod: "MOD",
     entries: "个项目",
-    empty: "没有符合当前筛选条件的组件。",
+    empty: "未找到匹配项，请调整或重置筛选。",
     repository: "项目仓库",
     noRepository: "无公开仓库链接",
-    searchPlaceholder: "搜索 MOD、宿主、平台或仓库",
+    searchPlaceholder: "搜索 MOD、平台、仓库或制作者",
     evidence: "证据",
     ownership: "维护",
     maintainers: "原制作者",
@@ -172,10 +173,10 @@
     retired: "Retired",
     mod: "MOD",
     entries: "projects",
-    empty: "No classified components match the current filters.",
+    empty: "No matches. Change or reset the filters.",
     repository: "Project repository",
     noRepository: "No public repository link",
-    searchPlaceholder: "Search MODs or repositories",
+    searchPlaceholder: "Search by MOD, platform or author",
     evidence: "Evidence",
     ownership: "Ownership",
     maintainers: "Original creators",
@@ -484,6 +485,8 @@
     if (!currentReleaseRoot) return;
     currentReleaseRoot.hidden = !currentComponents.size || !["all", "engine"].includes(selectedProduct);
     document.querySelector("[data-release-link]").hidden = currentReleaseRoot.hidden;
+    releaseOnly.closest("label").hidden = currentReleaseRoot.hidden;
+    if (currentReleaseRoot.hidden) releaseOnly.checked = false;
     if (currentReleaseRoot.hidden) return;
     const release = currentRelease.full_acceptance;
     const id = currentRelease.id.toUpperCase();
@@ -521,6 +524,7 @@
   }
 
   function resetCatalogFilters() {
+    releaseOnly.checked = false;
     selectedType = 'extensions';
     selectedPhase = 'all';
     selectedScenario = 'all';
@@ -1020,6 +1024,14 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
     ].join(" ").toLowerCase();
   }
 
+  // Include the whole project when the release uses one of its components.
+  function scopedProjects() {
+    const projects = catalogProjects();
+    return releaseOnly.checked
+      ? projects.filter(project => project.items.some(item => currentComponents.has(item.id)))
+      : projects;
+  }
+
   function renderDiscoveryNavigation() {
     if (!phaseFilters || !phaseDescription || !workloadFilters || !workloadDescription || !registry) return;
     phaseFilters.replaceChildren();
@@ -1032,9 +1044,10 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
       phaseId === "all" || (taxonomyProfile(item).phases || []).includes(phaseId)
     );
 
+    const projects = scopedProjects();
     ["all", ...Object.keys(taxonomyLabels.phases)].forEach((phaseId) => {
       const isAll = phaseId === "all";
-      const count = catalogProjects().filter((project) => project.items.some((item) => (
+      const count = projects.filter((project) => project.items.some((item) => (
         matchesSelectedType(item)
         && itemSearchText(item).includes(query)
         && matchesScenario(item)
@@ -1073,7 +1086,7 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
 
     ["all", ...Object.keys(workloadNavigation.traits)].forEach((traitId) => {
       const isAll = traitId === "all";
-      const count = catalogProjects().filter((project) => project.items.some((item) => (
+      const count = projects.filter((project) => project.items.some((item) => (
         matchesSelectedType(item)
         && itemSearchText(item).includes(query)
         && matchesPhase(item)
@@ -1825,16 +1838,6 @@ vllm-hust-ext extension check ${extensionId}`
       expand.addEventListener("click", () => setExpanded(description.classList.contains("compact")));
       card.append(expand);
     }
-    const community = communityPanel(item)
-      || document.getElementById(`community-${item.id}`)?.content.firstElementChild.cloneNode(true);
-    const repositoryMetrics = community?.querySelector(".plugin-repo-metrics");
-    repositoryMetrics?.remove();
-    if (community) card.append(community);
-    const projectComponents = projectComponentsPanel(projectItems, item.id);
-    const phases = phaseTags(item);
-    if (phases) card.append(phases);
-    const scenarios = scenarioTags(item);
-    if (scenarios) card.append(scenarios);
     const performance = performanceResults.get(item.id);
     if (isPerformanceCandidate(item) && Number.isFinite(performance?.gain)) {
       card.append(performancePanel(performance));
@@ -1848,6 +1851,16 @@ vllm-hust-ext extension check ${extensionId}`
     if (compatibility) card.append(compatibility.querySelector('.plugin-compatibility-head').cloneNode(true));
     const installState = installationStatus(item);
     if (installState) card.append(installState);
+    const community = communityPanel(item)
+      || document.getElementById(`community-${item.id}`)?.content.firstElementChild.cloneNode(true);
+    const repositoryMetrics = community?.querySelector(".plugin-repo-metrics");
+    repositoryMetrics?.remove();
+    if (community) card.append(community);
+    const projectComponents = projectComponentsPanel(projectItems, item.id);
+    const phases = phaseTags(item);
+    if (phases) card.append(phases);
+    const scenarios = scenarioTags(item);
+    if (scenarios) card.append(scenarios);
     const details = element("details", "plugin-technical-details");
     details.append(element("summary", "", copy().details));
     const detailBody = element("div", "plugin-technical-body");
@@ -2081,10 +2094,10 @@ vllm-hust-ext extension check ${extensionId}`
   });
 
   function renderCatalog() {
-    reset.disabled = !search.value && selectedType === "extensions" &&
+    reset.disabled = !releaseOnly.checked && !search.value && selectedType === "extensions" &&
       selectedPhase === "all" && selectedScenario === "all" && !selectedModel;
     const query = search.value.trim().toLowerCase();
-    const visible = catalogProjects().filter((project) => {
+    const visible = scopedProjects().filter((project) => {
       const matchesComponent = project.items.some((item) => {
         const itemScenarios = workloadNavigation.plugins[item.id] || [];
         const matchesPhase = selectedPhase === "all"
@@ -2148,7 +2161,7 @@ vllm-hust-ext extension check ${extensionId}`
     ];
     ['engine', 'control-plane', 'continuum', 'archive'].forEach(product => {
       const matches = visible.filter(project => productView(project.primary) === product);
-      const showPlan = product === 'continuum' && ['all', 'continuum'].includes(selectedProduct)
+      const showPlan = !releaseOnly.checked && product === 'continuum' && ['all', 'continuum'].includes(selectedProduct)
         && !query && selectedType === 'extensions' && selectedPhase === 'all' && selectedScenario === 'all';
       if (!matches.length && !showPlan) return;
       const [name, description, href] = productCopy(product);
@@ -2187,14 +2200,19 @@ vllm-hust-ext extension check ${extensionId}`
     const extraCount = catalogProjects().length - activeCount;
     const scope = element('p', 'plugin-catalog-scope', language() === 'zh'
       ? `公开 MOD ${activeCount} · 外部系统与归档项目 ${extraCount}`
-      : `${activeCount} public MODs · ${extraCount} external systems and archived projects`);
+      : `${activeCount} public MODs · ${extraCount} external or archived`);
     document.querySelector('.plugin-catalog-scope')?.remove();
-    scope.hidden = selectedProduct === 'continuum';
+    scope.hidden = selectedProduct !== 'all' || !reset.disabled;
     status.after(scope);
     if (more) {
       more.hidden = true;
     }
   }
+
+  releaseOnly.addEventListener("change", () => {
+    renderDiscoveryNavigation();
+    renderCatalog();
+  });
 
   search.addEventListener("input", () => {
     if (registry) {
@@ -2213,8 +2231,9 @@ vllm-hust-ext extension check ${extensionId}`
   function renderPageLabels() {
     const zh = language() === "zh";
     const values = {
+      "plugins-search-label": zh ? "搜索" : "Search",
       "plugins-title": zh ? "MOD 目录" : "MOD catalog",
-      "plugins-lede": zh ? "Engine、Control Plane、Continuum 的扩展组件、兼容版本和实测结果。" : "Extensions for inference, scheduling and agent workspaces, with compatibility and test results.",
+      "plugins-lede": zh ? "按产品或模型筛选，查看兼容性与实测结果。" : "Check MOD compatibility and results by model.",
       "plugins-fact-items": zh ? "个公开 MOD" : "public MODs",
       "plugins-fact-runtime": zh ? "个兼容性已验证" : "compatibility verified",
       "plugins-fact-review": zh ? "个实验性或仅检查" : "experimental or inspection-only",

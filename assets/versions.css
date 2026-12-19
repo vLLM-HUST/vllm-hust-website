@@ -33,3 +33,7 @@ body[data-page="versions"] .versions-updated { margin: 0; color: #cbd5e1; font-s
   .versions-section { padding: 22px; }
   .package-grid { grid-template-columns: 1fr; }
 }
+
+body[data-page="versions"] .versions-hero { padding-block: 20px; }
+body[data-page="versions"] .versions-layout { gap: 16px; }
+body[data-page="versions"] .versions-layout > .content-panel { margin-block: 0; }

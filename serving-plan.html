@@ -28,7 +28,8 @@
     />
     <link rel="stylesheet" href="./assets/focus.css?v=capacity-unified-20261115&amp;layout=20261217" />
     <link rel="stylesheet" href="./assets/serving-plan/style.css?v=capacity-unified-20261115" />
-  </head>
+  <link rel="stylesheet" href="./assets/benchmark-layout.css?v=20261219">
+</head>
   <body data-page="serving-plan">
     <nav class="site-nav">
       <div class="site-shell site-nav-inner">
@@ -56,11 +57,12 @@
       <header class="focus-hero">
         <p class="focus-eyebrow">vLLM-HUST / CAPACITY &amp; COST</p>
         <h1>产能与成本</h1>
-        <p>按实测吞吐和参考 API 单价估算服务产值，结合输入成本计算差额。</p>
+        <p data-plan-zh="用实测吞吐和 API 参考价估算产值，输入成本查看差额。" data-plan-en="Estimate value from measured throughput and API prices. Enter costs to see the difference.">用实测吞吐和 API 参考价估算产值，输入成本查看差额。</p>
+        <a class="plan-jump" href="#plan-results" data-plan-zh="查看估算结果 ↓" data-plan-en="View estimates ↓">查看估算结果 ↓</a>
         <button type="button" class="plan-detail-button" id="open-plan-details">公式、价格与数据来源 ↗</button>
       </header>
       <section class="workspace content-panel">
-        <aside class="controls">
+        <aside class="controls" id="plan-conditions" tabindex="-1">
           <div class="section-no">01 / 计算条件</div>
           <fieldset id="plan-options"><legend>旗舰推理方案 · 可多选</legend><p>正在读取方案…</p></fieldset>
           <p class="hint">选择模型与部署方案，查看各自的产能与价格。</p>
@@ -106,13 +108,14 @@
             <button id="export" class="subtle">导出当前账单 ↓</button>
           </div>
         </aside>
-        <div class="results">
+        <div class="results" id="plan-results" tabindex="-1">
           <div class="result-head">
             <div>
               <div class="section-no">02 / 服务价值</div>
               <h2 id="result-title">满载 API 等价产值</h2>
             </div>
             <span class="badge" id="kind">实测外推</span>
+            <a class="plan-jump" href="#plan-conditions" data-plan-zh="调整条件 ↑" data-plan-en="Edit inputs ↑">调整条件 ↑</a>
           </div>
           <div id="error" role="alert" hidden></div>
           <div id="computed" aria-live="polite">

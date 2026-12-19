@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="RIDE 是面向分布式推理引擎的分布式控制面。" />
+  <meta name="description" content="RIDE 负责分布式推理服务的部署、监控与调度。" />
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/control-plane.html" />
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
   <title>引擎控制面 · vLLM-HUST</title>
@@ -32,7 +32,7 @@
       <p class="product-status" id="ride-status">固定起点 · 第八版引擎 + 请求限流控制器</p>
       <h1 id="product-title">引擎控制面</h1>
       <p id="ride-owner" class="product-owner">负责人：毛言粲</p>
-      <p id="ride-lead" class="product-lead">面向分布式推理引擎的分布式控制面。在已有集群上部署、观测和管理模型服务，协调引擎实例的上线、扩缩容和下线。</p>
+      <p id="ride-lead" class="product-lead">在现有集群部署和监控模型服务，管理引擎实例的上线、扩缩容和下线。</p>
       <div class="product-actions">
         <a class="product-button" href="#workflow"><span class="lang-zh">开始部署 ↓</span><span class="lang-en">Deploy RIDE ↓</span></a>
         <a class="product-text-link publications-shortcut" href="#publications"><span class="lang-zh">相关论文</span><span class="lang-en">Publications</span> ↓</a>
@@ -252,7 +252,7 @@ ride logs model-service MODEL_NAME</code></pre>
         'ride-runtime-value': 'RIDE 本地托管 · 请求限流控制器',
         'ride-hardware-label': '硬件',
         'ride-mod-badge': '1 项已验证的控制面 MOD ↗',
-        'ride-lead': '面向分布式推理引擎的分布式控制面。在已有集群上部署、观测和管理模型服务，协调引擎实例的上线、扩缩容和下线。',
+        'ride-lead': '在现有集群部署和监控模型服务，管理引擎实例的上线、扩缩容和下线。',
         'footer-copy': 'RIDE 引擎控制面'
       },
       en: {
@@ -266,7 +266,7 @@ ride logs model-service MODEL_NAME</code></pre>
         'ride-runtime-value': 'Locally managed by RIDE · Request Throttling Controller',
         'ride-hardware-label': 'Hardware',
         'ride-mod-badge': '1 verified control plane MOD ↗',
-        'ride-lead': 'A distributed control plane for inference engines. Deploy and observe model services, and coordinate instance activation, scaling and shutdown on existing clusters.',
+        'ride-lead': 'Deploy and monitor model services on your cluster. Start, scale and stop engine instances.',
         'footer-copy': 'RIDE Inference Engine Control Plane'
       }
     };
