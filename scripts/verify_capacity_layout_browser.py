@@ -33,6 +33,11 @@ def verify(url, output):
                     )
                     dialog = page.locator("#plan-details-dialog")
                     expect(dialog).not_to_be_visible()
+                    if width == 390:
+                        page.locator('a[href="#plan-results"]').click()
+                        expect(page.locator("#plan-results")).to_be_focused()
+                        page.locator('a[href="#plan-conditions"]').click()
+                        expect(page.locator("#plan-conditions")).to_be_focused()
                     page.locator("#cost").fill("1200")
                     page.locator("#days").fill("28")
                     page.locator("#unit").select_option("month")

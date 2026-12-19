@@ -1,0 +1,90 @@
+/* Keep the first result close to its version and test conditions. */
+body[data-page] main:is(.focus-main, .entry-main, .standard-main, .bonus) { padding-top: 20px; }
+body[data-page] main .benchmark-tabs { margin-block: 0 18px; }
+.focus-main .focus-hero { padding-block: 0 8px; }
+.focus-main .focus-hero h1, .entry-main #entry-title { margin: 0; }
+.focus-main .focus-hero p, .entry-main #entry-lead { margin-block: 6px; line-height: 1.55; }
+.focus-main .focus-hero:has(#comparison-title) .focus-eyebrow,
+.serving-plan .focus-hero .focus-eyebrow { display: none; }
+.focus-main .plan-entry, .entry-main .plan-entry { margin: 0 0 16px; font-size: .9rem; }
+.focus-main .plan-entry a, .entry-main .plan-entry a { text-underline-offset: 3px; }
+#five-dataset-comparison .release-selector { margin-bottom: 12px; }
+#five-dataset-comparison .release-links { gap: 6px 18px; margin-top: 8px; }
+#five-dataset-comparison .release-selector + .comparison-meta { margin-bottom: 12px; line-height: 1.5; }
+#five-dataset-comparison .goal-grid { gap: 12px; }
+#five-dataset-comparison .goal-grid > .result-card {
+  gap: 8px;
+  padding: clamp(12px, 1.4vw, 20px);
+  border-radius: 8px;
+}
+#five-dataset-comparison .goal-grid strong {
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  overflow-wrap: anywhere;
+}
+#five-dataset-comparison .goal-grid small { line-height: 1.45; }
+:is(.entry-main, .standard-main) #dataset-current-results { padding-block: 16px; }
+:is(.entry-main, .standard-main) #dataset-current-results h2 { margin: 0 0 8px; font-size: 1.25rem; }
+:is(.entry-main, .standard-main) #dataset-current-results :is(p, details) { margin-block: 5px; font-size: .91rem; line-height: 1.55; }
+.entry-main #standard-content { padding-top: 0; }
+.entry-main .test-mode-cards { margin-block: 16px; }
+.standard-main .guide-hero { padding-bottom: 12px; }
+.serving-plan .plan-jump { display: none; }
+.serving-plan .workspace :is(#plan-conditions, #plan-results) { scroll-margin-top: 90px; }
+.serving-plan .workspace.content-panel { margin-top: 8px; }
+.bonus .bonus-tools { margin-block: 14px 10px; }
+.bonus #bonus-index { gap: 8px; }
+.bonus #bonus-content > section { margin-top: 22px; padding-top: 20px; }
+.bonus #bonus-content h2 { font-size: var(--section-title); }
+@media (min-width: 901px) {
+  .focus-main .focus-hero:has(#comparison-title) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 22px;
+  }
+  .serving-plan .focus-hero {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+  .serving-plan #open-plan-details { grid-area: 1 / 2 / 3 / 3; }
+  .bonus > header {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr minmax(350px, 42%);
+    column-gap: 20px;
+  }
+  .bonus .bonus-tools { grid-area: 1 / 2 / 3 / 3; }
+  .bonus #bonus-index { grid-column: 1 / -1; }
+}
+@media (max-width: 1100px) {
+  .serving-plan .plan-jump {
+    display: inline-flex;
+    min-height: 42px;
+    margin-right: 12px;
+    align-items: center;
+    font-size: .9rem;
+    font-weight: 650;
+    text-underline-offset: 3px;
+  }
+}
+@media (max-width: 760px) {
+  body[data-page] main:is(.focus-main, .entry-main, .standard-main, .bonus) { padding-top: 12px; }
+  body[data-page] main .benchmark-tabs { margin-bottom: 14px; }
+  body[data-page] main .benchmark-tabs a { padding-inline: 4px; text-wrap: balance; }
+  .entry-main .guide-topbar { margin-bottom: 8px; }
+  .focus-main .focus-hero p, .entry-main #entry-lead { font-size: .91rem; }
+  #five-dataset-comparison .release-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #five-dataset-comparison .release-field:first-child,
+  #five-dataset-comparison .release-field:last-child:nth-child(2) { grid-column: 1 / -1; }
+  #five-dataset-comparison .release-field { min-width: 0; align-content: end; }
+  #five-dataset-comparison .release-field select { min-height: 40px; width: 100%; }
+  #five-dataset-comparison .goal-grid { gap: 8px; }
+  .bonus .bonus-tools { gap: 6px; }
+}

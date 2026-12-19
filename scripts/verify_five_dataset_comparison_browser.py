@@ -1088,6 +1088,10 @@ def verify(url, output):
                         root.locator('[data-profile="mmlu"] .chart-workload-label')
                     ).to_have_count(0)
                     r8_layout = dashboard_layout(root)
+                    assert r8_layout["summary"] == 4
+                    expect(page.locator(".plan-entry a")).to_have_attribute(
+                        "href", "./test-plan.html"
+                    )
                     assert r8_layout["profiles"] == [
                         "mmlu",
                         "hle",
