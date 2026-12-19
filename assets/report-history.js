@@ -23,8 +23,8 @@
     if (!root) return;
     document.getElementById('history-title').textContent = t('历史报告', 'Report archive');
     document.getElementById('history-lead').textContent = t(
-      '按北京时间从新到旧排列。测试日期、报告日期、归档标识和来源修订日期分别列出。修订不是新增推理。',
-      'Newest first in Beijing time. Test dates, report dates, archive labels and source revisions are listed separately. A source update may change the record, but a revision is not new inference.');
+      '按北京时间倒序排列。测试、发布和修订日期分列。修订不是新增推理。',
+      'Newest first, Beijing time. Test, publication and revision dates are separate. A correction updates the record, but a revision is not new inference.');
     if (!catalog) return;
     const dates = [...new Set(catalog.entries.map(r => r.date))];
     const releases=releaseIndex.length?`<section class="five-dataset-panel release-archive-index" aria-labelledby="release-archive-title">
