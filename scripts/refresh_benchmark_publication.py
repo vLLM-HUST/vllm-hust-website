@@ -94,21 +94,29 @@ def check_pr_head(number, expected, read=read_json):
         raise ValueError("Current publication PR checks have not passed")
 
 
+def prepare(root, github_output=None, read=read_json):
+    candidate = reviewed_source(read)
+    if candidate is None:
+        print("Latest benchmark main is still awaiting successful source CI")
+    else:
+        advance(root, candidate)
+        print("Prepared source and policy locks for merged benchmark " + candidate)
+    if github_output is not None:
+        with github_output.open("a", encoding="utf-8") as output:
+            print("source_ready=" + ("true" if candidate else "false"), file=output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check-pr", type=int)
     parser.add_argument("--expected-head")
+    parser.add_argument("--github-output", type=Path)
     args = parser.parse_args()
     if args.check_pr:
         check_pr_head(args.check_pr, args.expected_head)
         print("Current publication PR head and checks verified")
     else:
-        candidate = reviewed_source()
-        if candidate is None:
-            print("Latest benchmark main is still awaiting successful source CI")
-            return
-        advance(ROOT, candidate)
-        print("Prepared source and policy locks for merged benchmark " + candidate)
+        prepare(ROOT, args.github_output)
 
 
 if __name__ == "__main__":
