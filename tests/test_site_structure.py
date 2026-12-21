@@ -2848,7 +2848,7 @@ def test_issues_data_has_three_tracked_issues() -> None:
     root = Path(__file__).resolve().parents[1]
     data = json.loads((root / "data" / "issues.json").read_text(encoding="utf-8"))
 
-    assert data["source_repo"] == "vLLM-HUST/vllm-hust-benchmark"
+    assert data["source_repo"] == "vLLM-HUST/llm-workloads-and-benchmarks"
     issues = data["issues"]
     assert len(issues) == 3
 

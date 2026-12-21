@@ -12,6 +12,8 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
+BENCHMARK_NAME = "llm-workloads-and-benchmarks"
+BENCHMARK_REPO = f"vLLM-HUST/{BENCHMARK_NAME}"
 REPOSITORIES = {
     "vllm-hust": "core",
     "vllm-ascend-hust": "core",
@@ -19,7 +21,7 @@ REPOSITORIES = {
     "vllm-hust-dev-hub": "infrastructure",
     "ascend-runtime-manager": "infrastructure",
     "vllm-hust-workstation": "infrastructure",
-    "vllm-hust-benchmark": "infrastructure",
+    BENCHMARK_NAME: "infrastructure",
 }
 
 
@@ -37,9 +39,11 @@ def read_json(url: str) -> dict:
 
 def refresh_issues(document: dict, read, now: str) -> dict:
     result = copy.deepcopy(document)
-    repo = result["source_repo"]
-    if repo != "vLLM-HUST/vllm-hust-benchmark":
+    # Accept the previous name only when reading an existing snapshot.
+    if result["source_repo"] not in ("vLLM-HUST/vllm-hust-benchmark", BENCHMARK_REPO):
         raise ValueError("Unexpected issue source repository")
+    repo = BENCHMARK_REPO
+    result["source_repo"] = repo
     for item in result["issues"]:
         issue = read(f"https://api.github.com/repos/{repo}/issues/{item['number']}")
         pr = read(f"https://api.github.com/repos/{repo}/pulls/{item['pr']['number']}")
