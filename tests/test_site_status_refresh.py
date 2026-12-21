@@ -17,7 +17,9 @@ NOW = "2026-09-03T06:00:00Z"
 
 
 def issue_reader(url):
-    assert url.startswith("https://api.github.com/repos/vLLM-HUST/llm-workloads-and-benchmarks/")
+    assert url.startswith(
+        "https://api.github.com/repos/vLLM-HUST/llm-workloads-and-benchmarks/"
+    )
     number = int(url.rsplit("/", 1)[1])
     if "/issues/" in url:
         return dict(
