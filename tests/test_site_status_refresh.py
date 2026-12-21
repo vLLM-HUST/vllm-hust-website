@@ -17,6 +17,9 @@ NOW = "2026-09-03T06:00:00Z"
 
 
 def issue_reader(url):
+    assert url.startswith(
+        "https://api.github.com/repos/vLLM-HUST/llm-workloads-and-benchmarks/"
+    )
     number = int(url.rsplit("/", 1)[1])
     if "/issues/" in url:
         return dict(
@@ -32,7 +35,7 @@ def issue_reader(url):
         draft=False,
         merged_at=NOW,
         updated_at=NOW,
-        html_url=f"https://github.com/vLLM-HUST/vllm-hust-benchmark/pull/{number}",
+        html_url=f"https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/pull/{number}",
         title="Merged change",
         head={"ref": "feature"},
     )
@@ -51,6 +54,20 @@ def test_refresh_preserves_original_acceptance_and_does_not_mutate_input():
         assert item["acceptance_criteria"] == original["acceptance_criteria"]
     assert new["last_updated"] == NOW
     assert new["curated_at"] == old["curated_at"]
+
+
+def test_legacy_issue_source_is_read_only_and_normalized():
+    old = json.loads((ROOT / "data/issues.json").read_text())
+    old["source_repo"] = "vLLM-HUST/vllm-hust-benchmark"
+    result = MODULE.refresh_issues(old, issue_reader, NOW)
+    assert old["source_repo"] == "vLLM-HUST/vllm-hust-benchmark"
+    assert result["source_repo"] == "vLLM-HUST/llm-workloads-and-benchmarks"
+
+
+def test_unrelated_issue_source_rejected_before_lookup():
+    old = {"source_repo": "other/llm-workloads-and-benchmarks", "issues": [{}]}
+    with pytest.raises(ValueError, match="Unexpected issue source"):
+        MODULE.refresh_issues(old, lambda url: pytest.fail(url), NOW)
 
 
 def test_failure_does_not_replace_known_data():
