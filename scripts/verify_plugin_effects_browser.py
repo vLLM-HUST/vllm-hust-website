@@ -512,6 +512,15 @@ def check_product_views(page, taxonomy):
         page.locator('#bio-compose a[href="./bonus.html#bio-compose"]')
     ).to_be_visible()
     expect(page.locator("#bio-candidates dt")).to_have_count(4)
+    candidate_links = page.locator('[data-bio-stage="candidate"]')
+    expect(candidate_links).to_have_count(4)
+    for candidate in candidate_links.all():
+        href = candidate.get_attribute("href")
+        assert href and href.startswith("./plugins.html?product=engine&engine=bio#bio-")
+        target = href.split("#", 1)[1]
+        expect(page.locator(f"#bio-candidates #{target} dt")).to_have_text(
+            candidate.text_content().strip()
+        )
     assert page.locator(".engine-filters").evaluate(
         "node => node.scrollHeight <= node.clientHeight + 1"
     )

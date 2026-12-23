@@ -431,8 +431,13 @@ async def run(args):
                     record["missing_anchors"] = await page.locator(
                         "a[href]"
                     ).evaluate_all(
-                        """aa => [...new Set(aa.filter(a => !a.matches('.matrix-dataset') && a.origin===location.origin && a.pathname===location.pathname && a.hash.length>1).map(a=>decodeURIComponent(a.hash.slice(1))).filter(id=>!document.getElementById(id))) ]"""
+                        """aa => [...new Set(aa.filter(a => !a.matches('.matrix-dataset') &&
+                        a.origin===location.origin && a.pathname===location.pathname &&
+                        !(a.matches('[data-bio-stage="candidate"]') && a.search==='?product=engine&engine=bio' && a.search!==location.search) &&
+                        a.hash.length>1).map(a=>decodeURIComponent(a.hash.slice(1))).filter(id=>!document.getElementById(id))) ]"""
                     )
+                    # Bio candidate targets render only under the Bio filter.
+                    # verify_plugin_effects_browser checks every target under that query.
                     # Dataset links are hash-router routes, not missing DOM IDs;
                     # their detailed interactions have a dedicated matrix test.
                     record["dataset_routes"] = await page.locator(
