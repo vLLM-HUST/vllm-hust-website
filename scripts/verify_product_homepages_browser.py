@@ -1114,6 +1114,10 @@ def main():
                     expect(
                         bio.locator('[data-stack-mod="scientist-vllm"]')
                     ).to_be_visible()
+                    summaries = page.locator(".engine-stack .stack-summary")
+                    expect(summaries).to_have_count(3)
+                    for summary in summaries.all():
+                        assert summary.evaluate(CONTRAST) >= 4.5, (theme, language)
                     expect(bio.locator(".product-status")).to_have_text(
                         "规划中" if language == "zh" else "Planned", use_inner_text=True
                     )
