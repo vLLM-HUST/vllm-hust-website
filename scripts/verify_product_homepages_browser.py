@@ -548,14 +548,14 @@ def verify_home_product_navigation(browser, args, rows):
                         "B0/B1 版本对照",
                         "数据集实测结果",
                         "数据集与复测指南",
-                        "更多模型支持",
+                        "扩展任务 MOD",
                     ]
                     if language == "zh"
                     else [
                         "Compare B0 and B1",
                         "Results by dataset",
                         "Datasets & test guide",
-                        "Extra model support",
+                        "Additional task MODs",
                     ]
                 )
                 for card, href in zip(

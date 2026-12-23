@@ -56,14 +56,14 @@ _该区块由 `data/version_meta.json` 驱动，运行 `python scripts/sync_vers
 读取 `data/version_meta.json`。`Sync Version Metadata` 每六小时或手动运行，按已审核的元数据生成上方简介和部署指引。 内容有变化时，工作流只为
 README 发起更新。详见[维护流程](docs/VERSION_METADATA.md)。
 
-## Bonus 扩展支持
+## 扩展任务 MOD
 
-[Bonus](https://vllm-hust.sage.org.ai/bonus.html) 收录指定测试指南之外的模型和任务。首页、性能数据菜单和测试指南均提供入口，正式 B0/B1
-测试流程保持独立。
+[扩展任务 MOD](https://vllm-hust.sage.org.ai/bonus.html) 只收录国重大项目指南之外的任务专用 MOD，例如多模态生成和程序搜索。
+模型兼容性、平台基线和通用性能优化留在各自的目录中。正式 B0/B1 测试流程保持独立。
 
-在 benchmark 的 `website-publication/data/bonus/catalog.json` 中追加条目，使用 MOD 目录的稳定 ID。 在
-`ecosystem.json` 对应条目设置 `bonus_url` 为 `./bonus.html#<id>`，即可从 MOD 卡片进入样例页。 复验用例与研发计时分开记录。没有配对时省略
-`timing`，不填估计值。样图与公开记录随 benchmark 来源发布。 页面校验来源清单中的字节数与 SHA256，再按条目生成导航和详情。核验入口见
+在 benchmark 确认任务范围后，为公开的 `runtime_mod` 设置 `ecosystem.json` 的 `bonus_url` 为 `./bonus.html#<id>`。使用同一
+MOD ID 在 `website-publication/data/bonus/catalog.json` 中提供 `entries` 样例，或在 `tasks` 下提供带同名 MOD 来源的
+`example`。仅引用 MOD 的测试不会自动入选。 复验用例与研发计时分开记录。没有配对时省略 `timing`，不填估计值。页面校验发布清单中三个文件的字节数与 SHA256。 核验入口见
 `scripts/verify_public_pages_browser.py` 和 `scripts/verify_plugin_effects_browser.py`。
 
 ## 首页应用展示

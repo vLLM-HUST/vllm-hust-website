@@ -22,7 +22,7 @@
             navControlPlane: 'Control Plane',
             navContinuum: 'Agent Workspace',
             navPlugins: 'MOD catalog',
-            navBonus: 'Additional models and tasks',
+            navBonus: 'Additional task MODs',
             navPerformance: 'Performance data',
             navCommunity: 'Community',
             navResources: 'Resources',
@@ -58,7 +58,7 @@
             navControlPlane: '控制面',
             navContinuum: '智能体工作环境',
             navPlugins: 'MOD 目录',
-            navBonus: '扩展模型与任务',
+            navBonus: '扩展任务 MOD',
             navPerformance: '性能数据',
             navCommunity: '社区',
             navResources: '资源',
@@ -148,12 +148,12 @@
         },
         'bonus.html': {
             en: {
-                title: 'Additional models and tasks · vLLM-HUST', 'bonus-title': 'Additional models and tasks',
-                'bonus-lead': 'Additional models, tasks and platforms with test configurations and run reports.',
+                title: 'Additional task MODs · vLLM-HUST', 'bonus-title': 'Additional task MODs',
+                'bonus-lead': 'These MODs support tasks beyond the national research project’s inference requirements.',
             },
             zh: {
-                title: '扩展模型与任务 · vLLM-HUST', 'bonus-title': '扩展模型与任务',
-                'bonus-lead': '测试指南之外的模型、任务与平台实测，附运行配置和实验报告。',
+                title: '扩展任务 MOD · vLLM-HUST', 'bonus-title': '扩展任务 MOD',
+                'bonus-lead': '仅收录国重大项目指南之外的任务专用 MOD。',
             },
         },
         'serving-plan.html': {

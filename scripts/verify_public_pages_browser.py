@@ -171,83 +171,56 @@ async def run(args):
                             if theme == "light"
                             else "rgb(242, 247, 246)"
                         )
-                        await expect(page.locator("#tasks h2")).to_be_visible()
+                        await expect(
+                            page.locator("#internlumina-u2 h2")
+                        ).to_be_visible()
                         assert await headings.evaluate_all(
                             "(nodes, ink) => nodes.every(n => getComputedStyle(n).color === ink)",
                             expected_ink,
                         )
-                        for group in (
-                            "compatibility",
-                            "tasks",
-                            "specialized",
-                            "historical",
-                            "platforms",
-                        ):
-                            shortcut = page.locator(f'#bonus-index a[href="#{group}"]')
-                            await expect(shortcut).to_be_visible()
-                            await expect(page.locator(f"#{group} h2")).to_be_visible()
-                        await expect(page.locator("#compatibility h2")).to_have_text(
-                            "R11 兼容模型" if lang == "zh" else "R11 compatible models"
+                        await expect(page.locator("#bonus-title")).to_have_text(
+                            "扩展任务 MOD" if lang == "zh" else "Additional task MODs"
                         )
-                        await expect(
-                            page.locator(
-                                '#intern-s2 a[href="./plugins.html#intern-s2"]'
-                            )
-                        ).to_be_visible()
-                        await expect(page.locator("#longbench a")).to_have_attribute(
-                            "href",
-                            re.compile(r"/blob/[0-9a-f]{40}/reports/.+/README[.]md$"),
-                        )
-                        await expect(
-                            page.locator(
-                                '#platforms a[href="./data/leaderboard_frontier.json"]'
-                            ).first
-                        ).to_be_visible()
-                        await page.locator('#bonus-index a[href="#tasks"]').click()
-                        await expect(page.locator("#tasks h2")).to_be_in_viewport()
-                        await page.locator("#tasks .group-heading a").click()
-                        await expect(page.locator("#bonus-title")).to_be_in_viewport()
-                        await expect(
-                            page.locator('#bonus-index a[href^="#"]')
-                        ).to_have_count(5)
-                        await expect(
-                            page.locator("#bonus-content > article")
-                        ).to_have_count(0)
-                        article = page.locator("#tasks .support-card#internlumina-u2")
-                        await expect(article).to_be_visible()
-                        dialog = article.locator("dialog")
-                        await expect(dialog).to_be_hidden()
-                        if width == 1440:
-                            assert await page.locator(
-                                "#tasks .support-card"
-                            ).evaluate_all(
-                                "cards => cards.every(c => c.offsetWidth === cards[0].offsetWidth && c.offsetHeight === cards[0].offsetHeight)"
-                            )
-                        query = page.locator("#bonus-search")
-                        await query.fill("Ray Serve")
-                        await expect(page.locator("#ray-serve")).to_be_visible()
-                        await expect(page.locator("#compatibility")).to_be_hidden()
-                        await query.fill("zz-missing-task")
-                        await expect(
-                            page.locator(".support-card:visible")
-                        ).to_have_count(0)
-                        await page.locator("#bonus-clear").click()
-                        await expect(query).to_have_value("")
-                        await expect(page.locator("#compatibility")).to_be_visible()
+                        cards = page.locator("#bonus-content > article")
+                        assert await cards.evaluate_all(
+                            "nodes => nodes.map(n => n.id).sort()"
+                        ) == ["internlumina-u2", "swarmevolve"]
+                        for mod_id in ("internlumina-u2", "swarmevolve"):
+                            card = page.locator(f"#{mod_id}")
+                            await expect(
+                                card.locator(f'a[href="./plugins.html#{mod_id}"]')
+                            ).to_be_visible()
+                            await expect(card.locator(".preview img")).to_have_count(2)
+                            for image in await card.locator(".preview img").all():
+                                await image.evaluate("el => el.decode()")
                         await expect(
                             page.locator('#bonus-mods[href="./plugins.html"]')
                         ).to_be_visible()
+                        await expect(
+                            page.locator("#bonus-search, #bonus-index, .support-group")
+                        ).to_have_count(0)
+                        await page.goto(f"{args.url}/bonus.html#swarmevolve-examples")
+                        swarm = page.locator("#swarmevolve dialog")
+                        await expect(swarm).to_be_visible()
+                        await expect(
+                            swarm.locator('a[href*="/reports/"]')
+                        ).to_have_attribute(
+                            "href",
+                            re.compile(r"/blob/[0-9a-f]{40}/reports/.+/README[.]md$"),
+                        )
+                        await page.keyboard.press("Escape")
+                        await expect(swarm).to_be_hidden()
+                        article = page.locator("#internlumina-u2")
+                        dialog = article.locator("dialog")
+                        await expect(dialog).to_be_hidden()
                         opener = article.locator('[aria-haspopup="dialog"]')
                         await opener.press("Enter")
                         await expect(dialog).to_be_visible()
-                        await expect(article.locator("img")).to_have_count(2)
+                        await expect(dialog.locator("img")).to_have_count(2)
                         await expect(article.locator("blockquote")).to_have_count(2)
-                        for image in await article.locator("img").all():
+                        for image in await dialog.locator("img").all():
                             await image.evaluate("el => el.decode()")
                             assert await image.evaluate("el => el.naturalWidth > 0")
-                        await expect(
-                            article.locator('a[href="./plugins.html#internlumina-u2"]')
-                        ).to_be_visible()
                         details = article.locator(".timing summary")
                         await details.focus()
                         await details.press("Enter")
