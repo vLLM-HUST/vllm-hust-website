@@ -56,9 +56,9 @@
       const host = item.compatibility?.host || "";
       const main = enabled.has(id) || /^vLLM-HUST (Engine\b|R\d+\b)/i.test(host);
       const u2 = related.has(id);
-      const family = main && u2 ? "shared" : main ? "main" : u2 ? "lumina"
-        : /\bSGLang\b/i.test(host) ? "other"
-        : /\bvllm\b/i.test(host) ? "vllm" : "unknown";
+      // A manager or manifest alone does not identify the serving runtime.
+      const hust = main || /\bvllm(?:[- ]ascend)?[- ]hust\b(?! extension manager)|\bHUST V1 scheduler\b/i.test(host);
+      const family = main && u2 ? "shared" : hust ? "hust" : "other";
       profiles.set(id, { family, main, u2, host, active: enabled.get(id) });
     }
     return { release, enabled, lumina, manager: usesManager ? manager : null, profiles };

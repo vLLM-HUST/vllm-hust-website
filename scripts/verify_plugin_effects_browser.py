@@ -22,6 +22,58 @@ def check_engine_stacks(page, ids):
     expect(lumina.locator(".stack-note")).to_be_visible()
 
 
+def check_engine_scopes(page, ids, lang):
+    buttons = page.locator("[data-engine-filter]")
+    labels = (
+        ["跨引擎通用", "vLLM-HUST 适配", "其他宿主"]
+        if lang == "zh"
+        else ["Cross-engine", "vLLM-HUST integrations", "Other hosts"]
+    )
+    assert (
+        buttons.evaluate_all("nodes => nodes.map(n => n.firstChild.textContent)")
+        == labels
+    )
+    cards = page.locator('[data-product-scope="engine"] .plugin-card')
+    read_ids = "nodes => nodes.map(n => n.id)"
+    expected = set(cards.evaluate_all(read_ids))
+    groups = {}
+    for scope in ("shared", "other", "hust"):
+        button = page.locator(f'[data-engine-filter="{scope}"]')
+        button.click()
+        expect(button).to_be_focused()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        groups[scope] = set(cards.evaluate_all(read_ids))
+        assert len(groups[scope]) == int(button.locator("span").inner_text())
+        expect(cards.locator(f'.engine-scope[data-scope="{scope}"]')).to_have_count(
+            len(groups[scope])
+        )
+        if scope == "shared":
+            expect(
+                page.locator("#vllm-hust-extension-manager .engine-scope a")
+            ).to_have_count(2)
+        if scope == "other":
+            expect(page.locator("[data-pinned-release]")).to_have_count(0)
+            expect(page.locator("#internlumina-u2 .engine-scope a")).to_have_attribute(
+                "href", "./engine.html#lumina"
+            )
+        if scope == "hust":
+            expect(page.locator("#swarmevolve")).to_be_visible()
+            expect(page.locator("#swarmevolve .release-component")).to_have_count(0)
+    assert set.union(*groups.values()) == expected
+    assert sum(map(len, groups.values())) == len(expected)
+    assert groups["shared"] == {"vllm-hust-extension-manager"}
+    assert set(ids) - groups["shared"] <= groups["hust"]
+    assert {
+        "internlumina-u2",
+        "sglang-prepared-dispatch",
+        "mooncake-vllm-connectors",
+    } <= groups["other"]
+    page.locator('[data-engine-filter="hust"]').click()
+    expect(page.locator('[data-engine-filter][aria-pressed="true"]')).to_have_count(0)
+    assert "engine=" not in page.url
+    assert set(cards.evaluate_all(read_ids)) == expected
+
+
 def check_current_release_and_result_updates(page, components, release_history, lang):
     entry = next(
         row
@@ -43,25 +95,7 @@ def check_current_release_and_result_updates(page, components, release_history, 
     ids = [item["id"] for item in enabled]
     assert len(ids) == 12
     check_engine_stacks(page, ids)
-    page.locator('[data-engine-filter="shared"]').click()
-    expect(page.locator(".plugin-card")).to_have_count(1)
-    expect(page.locator("#vllm-hust-extension-manager .engine-scope a")).to_have_count(
-        2
-    )
-    page.locator('[data-engine-filter="lumina"]').click()
-    expect(page.locator(".plugin-card")).to_have_count(2)
-    expect(page.locator(".plugin-card").first).to_have_attribute(
-        "id", "internlumina-u2"
-    )
-    expect(page.locator("[data-pinned-release]")).to_have_count(0)
-    expect(page.locator("#internlumina-u2 .engine-scope a")).to_have_attribute(
-        "href", "./engine.html#lumina"
-    )
-    page.locator('[data-engine-filter="main"]').click()
-    expect(page.locator("#internlumina-u2")).to_have_count(0)
-    expect(page.locator("#swarmevolve")).to_be_visible()
-    expect(page.locator("#swarmevolve .release-component")).to_have_count(0)
-    page.locator('[data-engine-filter="all"]').click()
+    check_engine_scopes(page, ids, lang)
     expect(latest.locator("[data-release-component]")).to_have_count(len(ids))
     engine = page.locator('[data-product-scope="engine"]')
     pinned = engine.locator(".plugin-category").first
@@ -287,6 +321,15 @@ def check_product_views(page, taxonomy):
         page.locator("#pegaflow-vllm-connectors details[open] #pegaflow")
     ).to_be_visible()
 
+    # Engine links can combine different host scopes without creating new filters.
+    page.goto(
+        f"{base_url}?product=engine&engine=lumina#plugin-catalog",
+        wait_until="domcontentloaded",
+    )
+    expect(cards).to_have_count(2)
+    expect(cards.first).to_have_attribute("id", "internlumina-u2")
+    expect(cards.last).to_have_attribute("id", "vllm-hust-extension-manager")
+    expect(page.locator("[data-pinned-release]")).to_have_count(0)
     page.goto(f"{base_url}?product=unknown", wait_until="domcontentloaded")
     expect(all_products).to_have_attribute("aria-pressed", "true")
     expect(cards).to_have_count(len(original))

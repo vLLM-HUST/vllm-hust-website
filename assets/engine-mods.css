@@ -51,8 +51,7 @@ body main .engine-stack .stack-chip {
 .engine-filters [data-engine-hint] { font-size: .82rem; line-height: 1.5; color: var(--stack-muted); margin: 6px 0 0; }
 .plugin-page .plugin-badge.engine-scope { color: #155469; background: #e1eef9; }
 .plugin-page .engine-scope[data-scope="shared"] { color: #125237; background: #daf3e5; }
-.plugin-page .engine-scope[data-scope="lumina"] { color: #79410a; background: #fbeacd; }
-.plugin-page .engine-scope[data-scope="unknown"] { color: #4d585e; background: #ebeff1; }
+.plugin-page .engine-scope[data-scope="other"] { color: #79410a; background: #fbeacd; }
 @media (max-width: 960px) {
   .stack-row { grid-template-columns: minmax(0,1fr); gap: 4px; }
 }
