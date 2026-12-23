@@ -502,7 +502,12 @@ def check_product_views(page, taxonomy):
     expect(
         page.locator(".plugin-category-bio-planned #vllm-hust-extension-manager")
     ).to_be_visible()
-    expect(page.locator("#bio-compose a.plugin-repository")).to_have_count(0)
+    expect(page.locator("#bio-compose span.plugin-repository.withheld")).to_be_visible()
+    expect(
+        page.locator(
+            '#bio-compose a[href*="github.com/vLLM-HUST/scientist-lightweight-vllm" i]'
+        )
+    ).to_have_count(0)
     expect(
         page.locator('#bio-compose a[href="./bonus.html#bio-compose"]')
     ).to_be_visible()
