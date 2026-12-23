@@ -6,7 +6,7 @@
 
 ## 产品主页
 
-- [Engine](https://vllm-hust.sage.org.ai/engine.html)：冻结的优化组合与推理执行能力。负责人：张书豪。
+- [Engine](https://vllm-hust.sage.org.ai/engine.html)：按场景展示主引擎与专用引擎。每款引擎单独说明组件、发布状态和验证范围。负责人：张书豪。
 - [SAGE Control Plane](https://vllm-hust.sage.org.ai/control-plane.html)：统一服务入口、模型路由与调度。负责人：毛言粲。
 - [Continuum](https://vllm-hust.sage.org.ai/continuum.html)：面向 Agent 的智能体工作环境（Agent
   Workspace），规划覆盖上下文与记忆、文件与产物、沙箱及任务恢复；目前为架构规划，张书豪暂任负责人，招募合适的负责人。

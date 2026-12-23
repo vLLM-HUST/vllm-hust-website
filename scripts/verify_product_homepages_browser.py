@@ -280,7 +280,9 @@ def verify_product_layout(page, product, width, theme, language):
             else "RIDE Inference Engine Control Plane · vLLM-HUST"
         )
     if product in ("engine", "control-plane"):
-        expect(main.locator(".product-jumps > a")).to_have_count(3)
+        expect(main.locator(".product-jumps > a")).to_have_count(
+            5 if product == "engine" else 3
+        )
         expect(main.locator(".engine-profile > .engine-layer")).to_have_count(3)
         expect(main.locator(".product-start-grid > section")).to_have_count(2)
         expect(main.locator(".engine-detail-grid > details")).to_have_count(4)
@@ -398,6 +400,8 @@ def verify_product_deep_links(browser, args):
             expect(page).to_have_url(url + "#publications")
             if slug == "engine":
                 for anchor in (
+                    "#lumina",
+                    "#main-engine",
                     "#results",
                     "#composition",
                     "#release",
@@ -522,6 +526,9 @@ def verify_home_product_navigation(browser, args, rows):
                 expect(
                     page.locator('[data-nav-group="products"] a[href="./engine.html"]')
                 ).to_have_count(1)
+                expect(page.locator("#core-engine-description")).to_contain_text(
+                    "InternLumina-U2"
+                )
                 expect(page.locator("#core-memory-role")).to_contain_text(
                     "规划中" if language == "zh" else "Planned"
                 )
@@ -1090,6 +1097,29 @@ def main():
                     if language == "zh":
                         page.locator("#langToggle").click()
                     verify_product_layout(page, "engine", width, theme, language)
+                    main_engine = page.locator("#main-engine")
+                    dedicated = page.locator("#lumina")
+                    expect(main_engine.locator("h2")).to_have_text("vLLM-HUST Engine")
+                    expect(main_engine.locator('a[href="#workflow"]')).to_be_visible()
+                    expect(dedicated.locator("h2")).to_have_text("InternLumina-U2")
+                    expect(dedicated.locator(".product-status")).to_have_text(
+                        "整合中" if language == "zh" else "Integration in progress",
+                        use_inner_text=True,
+                    )
+                    expect(
+                        dedicated.locator(
+                            'a[href="./bonus.html#internlumina-u2-examples"]'
+                        )
+                    ).to_be_visible()
+                    expect(
+                        dedicated.locator('a[href="./plugins.html#internlumina-u2"]')
+                    ).to_be_visible()
+                    expect(
+                        dedicated.locator('a[href*="download"], a[href*="b0-b1"], pre')
+                    ).to_have_count(0)
+                    expect(
+                        page.locator("#workflow #engine-hero-download")
+                    ).to_be_visible()
                     verify_engine_release(page, language)
                     verify_engine_mod_creators(page, language)
                     count = verify_publications(page, "engine", language)
@@ -1098,9 +1128,9 @@ def main():
                         "安装与服务" if language == "zh" else "Install and serve"
                     )
                     expect(page).to_have_title(
-                        "vLLM-HUST Engine | 安装与服务"
+                        "推理引擎 · vLLM-HUST"
                         if language == "zh"
-                        else "vLLM-HUST Engine | Install and serve"
+                        else "Inference engines · vLLM-HUST"
                     )
                     expect(page.locator("#engine-hero-download")).to_have_text(
                         "下载安装工具 ↗" if language == "zh" else "Download installer ↗"
