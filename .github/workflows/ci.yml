@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 1641c0966ed610e89c719d78833d2e41db49c2d4 # pragma: allowlist secret
+          ref: 2c960f7c5a2d85ad131af7b497a1b10ae3b39817 # pragma: allowlist secret
           path: .benchmark-source
           persist-credentials: false
           sparse-checkout: |
@@ -40,9 +40,9 @@ jobs:
       - name: Project and verify the committed benchmark publication
         run: |
           python .benchmark-source/scripts/sync_website_publication.py publish \
-            --revision 1641c0966ed610e89c719d78833d2e41db49c2d4 --website .
+            --revision 2c960f7c5a2d85ad131af7b497a1b10ae3b39817 --website .
           python .benchmark-source/scripts/sync_website_publication.py check \
-            --revision 1641c0966ed610e89c719d78833d2e41db49c2d4 --website .
+            --revision 2c960f7c5a2d85ad131af7b497a1b10ae3b39817 --website .
       - name: Assemble pinned benchmark navigation
         env:
           GH_TOKEN: ${{ github.token }}
@@ -99,7 +99,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 1641c0966ed610e89c719d78833d2e41db49c2d4 # pragma: allowlist secret
+          ref: 2c960f7c5a2d85ad131af7b497a1b10ae3b39817 # pragma: allowlist secret
           path: .benchmark-source
           persist-credentials: false
           sparse-checkout: |
@@ -109,9 +109,9 @@ jobs:
       - name: Project and verify the committed benchmark publication
         run: |
           python .benchmark-source/scripts/sync_website_publication.py publish \
-            --revision 1641c0966ed610e89c719d78833d2e41db49c2d4 --website .
+            --revision 2c960f7c5a2d85ad131af7b497a1b10ae3b39817 --website .
           python .benchmark-source/scripts/sync_website_publication.py check \
-            --revision 1641c0966ed610e89c719d78833d2e41db49c2d4 --website .
+            --revision 2c960f7c5a2d85ad131af7b497a1b10ae3b39817 --website .
       - name: Install browser test dependencies
         run: |
           python -m pip install playwright
