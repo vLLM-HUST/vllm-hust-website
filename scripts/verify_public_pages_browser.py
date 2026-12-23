@@ -194,6 +194,7 @@ async def run(args):
                             "internlumina-u2",
                             "swarmevolve",
                             "scientist-vllm",
+                            "bio-compose",
                         } <= set(expected)
                         assert (
                             await cards.evaluate_all(
@@ -206,7 +207,7 @@ async def run(args):
                             await expect(
                                 card.locator(f'a[href="./plugins.html#{mod_id}"]')
                             ).to_be_visible()
-                            if mod_id == "scientist-vllm":
+                            if mod_id in {"scientist-vllm", "bio-compose"}:
                                 await expect(card.locator(".preview dt")).to_have_count(
                                     3
                                 )
@@ -214,6 +215,8 @@ async def run(args):
                                 await expect(card.locator("dialog")).to_be_visible()
                                 await expect(card.locator("dialog")).to_contain_text(
                                     "ProtBERT"
+                                    if mod_id == "scientist-vllm"
+                                    else "vllm.general_plugins"
                                 )
                                 await expect(
                                     card.locator(
@@ -428,8 +431,13 @@ async def run(args):
                     record["missing_anchors"] = await page.locator(
                         "a[href]"
                     ).evaluate_all(
-                        """aa => [...new Set(aa.filter(a => !a.matches('.matrix-dataset') && a.origin===location.origin && a.pathname===location.pathname && a.hash.length>1).map(a=>decodeURIComponent(a.hash.slice(1))).filter(id=>!document.getElementById(id))) ]"""
+                        """aa => [...new Set(aa.filter(a => !a.matches('.matrix-dataset') &&
+                        a.origin===location.origin && a.pathname===location.pathname &&
+                        !(a.matches('[data-bio-stage="candidate"]') && a.search==='?product=engine&engine=bio' && a.search!==location.search) &&
+                        a.hash.length>1).map(a=>decodeURIComponent(a.hash.slice(1))).filter(id=>!document.getElementById(id))) ]"""
                     )
+                    # Bio candidate targets render only under the Bio filter.
+                    # verify_plugin_effects_browser checks every target under that query.
                     # Dataset links are hash-router routes, not missing DOM IDs;
                     # their detailed interactions have a dedicated matrix test.
                     record["dataset_routes"] = await page.locator(

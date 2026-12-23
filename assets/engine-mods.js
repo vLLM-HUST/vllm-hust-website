@@ -85,7 +85,19 @@
           .forEach((item, rank) => enabled.set(item.id, { ...item, rank }));
       }
     }
-    const scientist = mods.get("scientist-vllm");
+    // Candidates remain outside public MODs and stable release counts.
+    const plan = registry.distribution_plans?.bio;
+    const bioIds = [plan?.implemented, plan?.planned].filter(Array.isArray).flat();
+    const valid = Array.isArray(plan?.implemented) && Array.isArray(plan?.planned) &&
+      Array.isArray(plan?.candidates) && bioIds.every(id => mods.has(id)) &&
+      plan.candidates.every(c => typeof c?.id === "string" && c.name && c.reason_zh && c.reason_en &&
+        /^[a-z0-9-]+$/.test(c.id) && !mods.has(c.id)) &&
+      new Set([...bioIds, ...plan.candidates.map(c => c.id)]).size === bioIds.length + plan.candidates.length;
+    const bio = valid ? {
+      implemented: plan.implemented.map(id => mods.get(id)),
+      planned: plan.planned.map(id => mods.get(id)),
+      candidates: plan.candidates
+    } : null;
     const lumina = mods.get("internlumina-u2");
     const manager = mods.get("vllm-hust-extension-manager");
     // The U2 runtime bridge records its manager dependency separately from R11.
@@ -96,7 +108,7 @@
     const distributions = {
       main: new Set(enabled.keys()),
       lumina: new Set([adapter?.id, ...workers.map(item => item.id), lumina?.id, usesManager && manager.id].filter(Boolean)),
-      bio: new Set(scientist ? [scientist.id] : [])
+      bio: new Set(bio ? bioIds : [])
     };
     const profiles = new Map();
     for (const [id, item] of mods) {
@@ -105,9 +117,9 @@
       const u2 = distributions.lumina.has(id);
       const family = !main && ["shared", "hust", "other"].includes(item.catalog_scope)
         ? item.catalog_scope : scopeOf(id, main);
-      profiles.set(id, { family, main: distributions.main.has(id), u2, bio: distributions.bio.has(id), host, active: enabled.get(id) });
+      profiles.set(id, { family, main: distributions.main.has(id), u2, bio: bio && (plan.implemented.includes(id) ? "implemented" : plan.planned.includes(id) ? "planned" : null), host, active: enabled.get(id) });
     }
-    return { distributions, release, enabled, scientist, lumina, adapter, workers, manager: usesManager ? manager : null, profiles };
+    return { distributions, release, enabled, bio, lumina, adapter, workers, manager: usesManager ? manager : null, profiles };
   }
 
   function condition(value) {
@@ -139,7 +151,7 @@
     const stable = engine === "main";
     root.dataset.integration = stable ? "integrated" : "planned";
     const summary = stable ? t("已集成", "Integrated") : t("规划中", "Planned");
-    if (count) fragment.append(el("div", summary + " · " + count + t(" 项 MOD", count === 1 ? " MOD" : " MODs"), "stack-summary"));
+    if (count && engine !== "bio") fragment.append(el("div", summary + " · " + count + t(" 项 MOD", count === 1 ? " MOD" : " MODs"), "stack-summary"));
     if (stable) {
       const release = model.release?.id.toUpperCase();
       const entries = [...model.enabled.values()];
@@ -153,9 +165,31 @@
       if (optional.length) add(t("按条件启用", "Conditional") + " · " + optional.length,
         optional.map(item => link(item, item.name + " · " + condition(item.condition))));
     } else if (engine === "bio") {
-      if (model.scientist) add(t("模型适配", "Adapter"), [link(model.scientist)]);
-      fragment.append(el("p", t("Bio Compose 负责组件装配，Component Graph Runtime 负责图执行。两者随 Scientist 维护，不单独计为 MOD。", "Bio Compose handles assembly and Component Graph Runtime handles execution. Both are internal to Scientist and excluded from the MOD count."), "stack-note"));
-      fragment.append(el("p", t("已有实验实现，整版尚未发布。", "Experimental implementation available. Distribution pending."), "stack-note"));
+      if (!model.bio) {
+        root.replaceChildren(el("p", t("Bio 版清单暂不可核验。", "Bio plan unavailable.")));
+        return;
+      }
+      const { implemented, planned, candidates } = model.bio;
+      fragment.append(el("div", t("已实现 " + implemented.length + " · 规划接入 " + planned.length + " · 候选 " + candidates.length,
+        implemented.length + " implemented · " + planned.length + " planned · " + candidates.length + " candidates"), "stack-summary"));
+      for (const [stage, items, label] of [
+        ["implemented", implemented, t("已实现 · 实验阶段", "Implemented · Experimental")],
+        ["planned", planned, t("规划接入 · 复用通用 MOD", "Planned · Shared MOD")]
+      ]) {
+        if (items.length) add(label, items.map(item => {
+          const chip = link(item);
+          chip.dataset.bioStage = stage;
+          return chip;
+        }));
+      }
+      if (candidates.length) add(t("候选 MOD · 不计入组合", "Candidates · Excluded from bundle"), candidates.map(candidate => {
+        const chip = el("a", candidate.name, "stack-chip");
+        chip.dataset.bioStage = "candidate";
+        chip.href = "./plugins.html?product=engine&engine=bio#bio-" + candidate.id;
+        chip.title = t(candidate.reason_zh, candidate.reason_en);
+        return chip;
+      }));
+      fragment.append(el("p", t("重构目标为 Scientist-vLLM 直接接入 vLLM-HUST。Bio Compose 仅记录现有实验实现，新版不再集成。整版尚未验收。", "The refactor will connect Scientist-vLLM directly to vLLM-HUST. Bio Compose is an existing experiment excluded from the new release plan. Validation is pending."), "stack-note"));
     } else {
       if (model.adapter) add(t("文本基础", "Text base"), [
         link(model.adapter, t("文本适配器 · vLLM-HUST R11", "Text adapter · vLLM-HUST R11"))

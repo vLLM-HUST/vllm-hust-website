@@ -1107,13 +1107,22 @@ def main():
                     )
                     bio = page.locator("#bio-vllm")
                     expect(bio.locator("h2")).to_have_text("vllm-hust-engine-bio")
-                    expect(bio.locator('a[href*="engine=bio"]')).to_be_visible()
+                    expect(
+                        bio.locator(
+                            'a[href="./plugins.html?product=engine&engine=bio#plugin-catalog"]'
+                        )
+                    ).to_be_visible()
                     expect(
                         bio.locator('a[href*="download"], a[href*="b0-b1"], pre')
                     ).to_have_count(0)
                     expect(
                         bio.locator('[data-stack-mod="scientist-vllm"]')
                     ).to_be_visible()
+                    expect(bio.locator('[data-bio-stage="implemented"]')).to_have_count(
+                        2
+                    )
+                    expect(bio.locator('[data-bio-stage="planned"]')).to_have_count(1)
+                    expect(bio.locator('[data-bio-stage="candidate"]')).to_have_count(4)
                     summaries = page.locator(".engine-stack .stack-summary")
                     expect(summaries).to_have_count(3)
                     for summary in summaries.all():
