@@ -1,0 +1,129 @@
+/* Both pages use the same published component IDs. Host support alone never activates a MOD. */
+(() => {
+  "use strict";
+  const t = (zh, en) => document.documentElement.lang.startsWith("zh") ? zh : en;
+  const el = (tag, text, css) => {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (css) node.className = css;
+    return node;
+  };
+  const manifest = fetch("./data/benchmark-source-manifest.json", { cache: "no-store" })
+    .then(response => response.ok ? response.json() : null).catch(() => null);
+
+  async function verified(response, url) {
+    const source = await manifest;
+    const path = new URL(url, location.href).pathname.split("/data/").pop();
+    const rows = source?.files?.filter(row => row.website_path === "data/" + path);
+    if (!response.ok || source?.repository !== "vLLM-HUST/vllm-hust-benchmark" ||
+        source.status !== "published-source" || !/^[a-f0-9]{40}$/.test(source.commit) ||
+        rows?.length !== 1) throw new Error("Invalid MOD publication");
+    const bytes = await response.arrayBuffer();
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    const hex = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (rows[0].bytes !== bytes.byteLength || rows[0].sha256 !== hex) throw new Error("MOD publication mismatch");
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  const read = async path => verified(await fetch(path, { cache: "no-store" }), path);
+
+  function build(history, registry, taxonomy) {
+    const mods = new Map(registry.components.filter(item => item.public_surface !== false &&
+      ["runtime_mod", "connector_mod", "tool_mod"].includes(taxonomy[item.id]?.kind)).map(item => [item.id, item]));
+    let release;
+    const enabled = new Map();
+    if (history?.schema === "vllm-hust-engine-release-history/v1" &&
+        /^r[1-9][0-9]*$/.test(history.default_release) && Array.isArray(history.entries) &&
+        Array.isArray(history.order) && history.order.includes(history.default_release)) {
+      const candidates = history.entries.filter(entry => entry.id === history.default_release &&
+        entry.publication_status === "stable" && entry.release?.endsWith("-" + entry.id));
+      const acceptance = candidates[0]?.full_acceptance;
+      const stack = acceptance?.enabled_components;
+      if (candidates.length === 1 && acceptance?.models?.some(model => model.scope === "full-acceptance") &&
+          Array.isArray(stack) && stack.length && new Set(stack.map(item => item.id)).size === stack.length) {
+        release = candidates[0];
+        stack.filter(item => mods.has(item.id))
+          .sort((a, b) => Number(!!a.condition) - Number(!!b.condition))
+          .forEach((item, rank) => enabled.set(item.id, { ...item, rank }));
+      }
+    }
+    const lumina = mods.get("internlumina-u2");
+    const manager = mods.get("vllm-hust-extension-manager");
+    // The U2 runtime bridge records its manager dependency separately from R11.
+    const usesManager = manager && lumina?.compatibility?.versions?.some(v => /\bExtension Manager\b/.test(v));
+    const related = new Set([lumina?.id, usesManager && manager.id].filter(Boolean));
+    const profiles = new Map();
+    for (const [id, item] of mods) {
+      const host = item.compatibility?.host || "";
+      const main = enabled.has(id) || /^vLLM-HUST (Engine\b|R\d+\b)/i.test(host);
+      const u2 = related.has(id);
+      const family = main && u2 ? "shared" : main ? "main" : u2 ? "lumina"
+        : /\bSGLang\b/i.test(host) ? "other"
+        : /\bvllm\b/i.test(host) ? "vllm" : "unknown";
+      profiles.set(id, { family, main, u2, host, active: enabled.get(id) });
+    }
+    return { release, enabled, lumina, manager: usesManager ? manager : null, profiles };
+  }
+
+  function condition(value) {
+    if (value === "intern-s2-only") return t("仅 Intern-S2", "Intern-S2 only");
+    if (value === "qualified-owned-state") return t("仅符合条件的自有状态", "Qualified owned state only");
+    return value ? t("按条件启用", "Conditionally enabled") : "";
+  }
+
+  function render(root, model, engine) {
+    const onCatalog = document.body.dataset.page === "plugins";
+    const fragment = document.createDocumentFragment();
+    const add = (label, parts) => {
+      const row = el("div", "", "stack-row");
+      const content = el("div", "", "stack-parts");
+      content.append(...parts);
+      row.append(el("strong", label), content);
+      fragment.append(row);
+    };
+    const link = (item, title) => {
+      const node = el("a", title || item.name, "stack-chip");
+      node.href = (onCatalog ? "" : "./plugins.html") + "#" + item.id;
+      node.dataset.stackMod = item.id;
+      if (model.profiles.get(item.id)?.family === "shared") {
+        node.append(el("small", t("通用", "Shared")));
+      }
+      return node;
+    };
+    if (engine === "main") {
+      const release = model.release?.id.toUpperCase();
+      const entries = [...model.enabled.values()];
+      if (!entries.length || (!onCatalog && release !== root.dataset.release)) {
+        root.replaceChildren(el("p", t("当前版本组合暂不可核验。", "The release composition could not be verified.")));
+        return;
+      }
+      const fixed = entries.filter(item => !item.condition);
+      const optional = entries.filter(item => item.condition);
+      if (fixed.length) add(t("随版启用", "Enabled") + " · " + fixed.length, fixed.map(item => link(item)));
+      if (optional.length) add(t("按条件启用", "Conditional") + " · " + optional.length,
+        optional.map(item => link(item, item.name + " · " + condition(item.condition))));
+    } else {
+      if (model.manager) add(t("扩展管理", "Manager"), [link(model.manager)]);
+      if (model.lumina) add(t("独立运行", "Standalone"), [link(model.lumina)]);
+      add(t("文本适配", "Text adapter"), [t("U2 文本适配器分别与 Block KV、U2 Ops 单独验证。", "Block KV and U2 Ops are tested separately with the U2 text adapter.")]);
+      fragment.append(el("p", t("整合中，尚无统一发布组合。", "Integration in progress. No combined release yet."), "stack-note"));
+    }
+    root.replaceChildren(fragment);
+  }
+  window.EngineMods = { build, read, verified, render, condition };
+
+  if (document.body.dataset.page !== "engine") return;
+  const mounts = document.querySelectorAll("[data-engine-stack]");
+  let model;
+  function show() {
+    if (model) mounts.forEach(root => render(root, model, root.dataset.engineStack));
+  }
+  window.addEventListener("vllm-hust:langchange", show);
+  Promise.all([read("./data/engine-release-history-v1.json").catch(() => null),
+    read("./data/ecosystem.json"), read("./data/mod-taxonomy.json")])
+    .then(([history, registry, taxonomy]) => {
+      model = build(history, registry, taxonomy.components);
+      show();
+    }).catch(() => {
+      mounts.forEach(root => root.textContent = t("组件清单暂不可用。", "Component lists are unavailable."));
+    });
+})();

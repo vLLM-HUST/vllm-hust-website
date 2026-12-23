@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./assets/product-publications.css?v=20261118" />
   <link rel="stylesheet" href="./assets/product-layout.css?v=product-layout-20261118-r1&amp;layout=20261217" />
   <link rel="stylesheet" href="./assets/engine-family.css?v=20261223" />
+  <link rel="stylesheet" href="./assets/engine-mods.css?v=20261223" />
 </head>
 <body data-page="engine" class="product-home product-engine">
   <nav class="site-nav">
@@ -60,9 +61,11 @@
             <div><dt><span class="lang-zh">引擎组成</span><span class="lang-en">Components</span></dt><dd><span class="lang-zh">vLLM、昇腾后端、模型配置和已验证的 MOD。</span><span class="lang-en">vLLM, the Ascend backend, model profiles and a validated set of MODs.</span></dd></div>
             <div><dt><span class="lang-zh">可用范围</span><span class="lang-en">Availability</span></dt><dd><span class="lang-zh">可安装 R11，按固定配置复现 Qwen3.5-35B-A3B 的双卡测试。</span><span class="lang-en">Install R11 and reproduce the two-device Qwen3.5-35B-A3B tests with a pinned configuration.</span></dd></div>
           </dl>
+          <div class="engine-stack" data-engine-stack="main" data-release="R11"></div>
           <div class="product-actions">
             <a class="product-button" href="#workflow"><span class="lang-zh">安装主引擎 ↓</span><span class="lang-en">Install the main engine ↓</span></a>
             <a class="product-text-link" href="./b0-b1.html?release=r11" id="engine-hero-benchmark">B0 / R11 results ↗</a>
+            <a class="product-text-link" href="./plugins.html?product=engine&amp;engine=main#plugin-catalog"><span class="lang-zh">主引擎 MOD</span><span class="lang-en">Main engine MODs</span> →</a>
           </div>
         </article>
         <article class="engine-choice" id="lumina" aria-labelledby="lumina-title">
@@ -73,12 +76,13 @@
           <h2 id="lumina-title">InternLumina-U2</h2>
           <p><span class="lang-zh">面向文生图、图像编辑、看图问答和文本生成，目标是统一文本与图像推理。</span><span class="lang-en">Bringing text serving and image processing together for image generation, editing, visual questions and text generation.</span></p>
           <dl>
-            <div><dt><span class="lang-zh">整合范围</span><span class="lang-en">Components</span></dt><dd><span class="lang-zh">R11 文本适配器、块内 KV 复用、算子优化与独立多模态 MOD。</span><span class="lang-en">An R11 text adapter with experimental block-local KV reuse and operator optimizations, plus a separate multimodal MOD.</span></dd></div>
+            <div><dt><span class="lang-zh">整合范围</span><span class="lang-en">Components</span></dt><dd><span class="lang-zh">R11 文本服务与多模态独立进程分开验证。</span><span class="lang-en">R11 text serving and standalone multimodal inference are tested separately.</span></dd></div>
             <div><dt><span class="lang-zh">可用范围</span><span class="lang-en">Availability</span></dt><dd><span class="lang-zh">专用引擎尚未发布。现有样例和实测来自独立 MOD。</span><span class="lang-en">Examples cover the standalone MOD. The integrated engine has no public release yet.</span></dd></div>
           </dl>
+          <div class="engine-stack" data-engine-stack="lumina"></div>
           <div class="product-actions">
             <a class="product-button" href="./bonus.html#internlumina-u2-examples"><span class="lang-zh">查看 MOD 样例 →</span><span class="lang-en">View MOD examples →</span></a>
-            <a class="product-text-link" href="./plugins.html#internlumina-u2"><span class="lang-zh">MOD 详情 →</span><span class="lang-en">MOD details →</span></a>
+            <a class="product-text-link" href="./plugins.html?product=engine&amp;engine=lumina#plugin-catalog"><span class="lang-zh">Lumina MOD</span><span class="lang-en">Lumina MODs</span> →</a>
           </div>
         </article>
       </div>
@@ -487,6 +491,7 @@ python run_all.py --config evaluation.json</code></pre>
 };
   </script>
   <script src="./assets/site.js?v=engine-navigation-20261117&amp;ui=product-workspace-20261119-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219"></script>
+  <script src="./assets/engine-mods.js?v=20261223"></script>
   <script src="./assets/product-layout.js?v=product-anchors-20261119-r2"></script>
 </body>
 </html>

@@ -56,6 +56,12 @@ _该区块由 `data/version_meta.json` 驱动，运行 `python scripts/sync_vers
 读取 `data/version_meta.json`。`Sync Version Metadata` 每六小时或手动运行，按已审核的元数据生成上方简介和部署指引。 内容有变化时，工作流只为
 README 发起更新。详见[维护流程](docs/VERSION_METADATA.md)。
 
+## 引擎与 MOD
+
+[MOD 目录](https://vllm-hust.sage.org.ai/plugins.html#engine-map)和引擎页通过 `assets/engine-mods.js` 共用组件
+ID 和启用条件。主引擎组合取自默认稳定版的 `full_acceptance.enabled_components`。宿主兼容性只用于筛选，不代表随版启用。
+跨引擎通用表示两条路径都有使用记录，具体版本可能不同。Lumina 独立 MOD、管理工具和文本适配的验证范围分别列出。 新增引擎时应按独立发布清单核对组件及条件，不沿用主引擎的组合。
+
 ## 扩展任务 MOD
 
 [扩展任务 MOD](https://vllm-hust.sage.org.ai/bonus.html) 只收录国重大项目指南之外的任务专用 MOD，例如多模态生成和程序搜索。

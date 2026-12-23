@@ -19,6 +19,11 @@
 
   let registry;
   let currentRelease;
+  let engineModel;
+  const engineMap = document.getElementById("engine-map");
+  const engineFilters = document.querySelector("[data-engine-filters]");
+  const engineScopes = ["all", "shared", "main", "lumina", "vllm", "other", "unknown"];
+  const requestedEngine = new URLSearchParams(location.search).get("engine");
   let currentComponents = new Map();
   let performanceResults = new Map();
   let performanceData;
@@ -35,6 +40,8 @@
   const productIds = ['all', 'engine', 'control-plane', 'continuum'];
   const requestedProduct = new URLSearchParams(location.search).get('product');
   let selectedProduct = productIds.includes(requestedProduct) ? requestedProduct : 'all';
+  let selectedEngine = ["all", "engine"].includes(selectedProduct) && engineScopes.includes(requestedEngine)
+    ? requestedEngine : "all";
   // Product views follow existing component identity; they do not certify host compatibility.
   const productView = item => taxonomyProfile(item).kind === 'control_plane'
     ? 'control-plane' : taxonomyProfile(item).kind === 'retired' ? 'archive' : 'engine';
@@ -469,13 +476,120 @@
     document.querySelectorAll('.workshop-scope-note').forEach(node => { node.hidden = !['all', 'engine'].includes(selectedProduct); });
     if (modelSelect) modelSelect.closest('label').hidden = ['continuum', 'control-plane'].includes(selectedProduct);
     renderCurrentRelease();
+    renderEngineMap();
   }
 
-  function releaseCondition(condition) {
+  const releaseCondition = EngineMods.condition;
+
+  function engineLabels() {
     const zh = language() === "zh";
-    if (condition === "intern-s2-only") return zh ? "仅 Intern-S2" : "Intern-S2 only";
-    if (condition === "qualified-owned-state") return zh ? "仅符合条件的自有状态" : "Qualified owned state only";
-    return condition ? (zh ? "按条件启用" : "Conditionally enabled") : "";
+    return zh ? {
+      all: "全部范围", shared: "跨引擎通用", main: "主引擎", lumina: "Lumina", vllm: "vLLM 系适配",
+      other: "其他宿主", unknown: "待确认"
+    } : {
+      all: "All scopes", shared: "Shared", main: "Main engine", lumina: "Lumina", vllm: "vLLM family",
+      other: "Other hosts", unknown: "Unconfirmed"
+    };
+  }
+
+  function matchesEngine(item, scope) {
+    if (scope === "all") return true;
+    const profile = engineModel.profiles.get(item.id);
+    if (scope === "main") return profile?.main;
+    if (scope === "lumina") return profile?.u2;
+    return profile?.family === scope;
+  }
+
+  function setEngine(scope) {
+    selectedEngine = scope;
+    const url = new URL(location.href);
+    if (scope === "all") url.searchParams.delete("engine");
+    else url.searchParams.set("engine", scope);
+    if (catalog.contains(document.getElementById(location.hash.slice(1)))) url.hash = "";
+    history.replaceState(null, "", url);
+  }
+
+  engineFilters.addEventListener("click", event => {
+    const button = event.target.closest("[data-engine-filter]");
+    if (!button || !engineModel) return;
+    setEngine(button.dataset.engineFilter);
+    releaseOnly.checked = false;
+    selectedType = "extensions";
+    selectedPhase = selectedScenario = "all";
+    renderFilters();
+    renderDiscoveryNavigation();
+    renderCatalog();
+    engineFilters.querySelector('[aria-pressed="true"]').focus({preventScroll: true});
+  });
+
+  function renderEngineMap() {
+    const hide = !engineModel || !["all", "engine"].includes(selectedProduct);
+    engineMap.hidden = engineFilters.parentElement.hidden = hide;
+    if (hide) return;
+    const zh = language() === "zh";
+    if (engineMap.lang !== language()) {
+      engineMap.lang = language();
+      engineMap.querySelector("[data-release-label]").textContent = currentRelease?.id.toUpperCase() || "";
+      engineMap.querySelectorAll("[data-engine-stack]").forEach(root => {
+        EngineMods.render(root, engineModel, root.dataset.engineStack);
+      });
+    }
+    const labels = engineLabels();
+    const projects = catalogProjects().filter(project => matchesProduct(project.primary));
+    engineFilters.setAttribute("aria-label", zh ? "按引擎适用范围筛选" : "Filter by engine scope");
+    engineFilters.replaceChildren(...engineScopes.map(scope => {
+      const count = projects.filter(project => project.items.some(item => matchesEngine(item, scope))).length;
+      const button = element("button", "", labels[scope]);
+      button.type = "button";
+      button.dataset.engineFilter = scope;
+      button.setAttribute("aria-pressed", String(scope === selectedEngine));
+      button.disabled = count === 0 && scope !== selectedEngine;
+      button.append(element("span", "", String(count)));
+      return button;
+    }));
+    const hints = {
+      all: ["通用组件在两条路径中都有使用记录。引擎筛选包含通用组件，启用情况以发布清单为准。", "Shared components appear in both paths and both engine filters. Release lists show what runs."],
+      shared: ["主引擎和 Lumina 均使用，具体版本可不同。", "Used in both the main engine and Lumina. Versions may differ."],
+      main: ["包含主引擎发布组合及标明主引擎宿主的其他适配。勾选下方选项可只看发布组合。", "Includes the main release and other documented main-engine integrations. Use the checkbox to isolate the release."],
+      lumina: ["列出独立 MOD 和共用管理工具。文本适配与优化还在整合，未计入发布组合。", "Standalone MOD and shared tooling. Text integrations are still in development."],
+      vllm: ["已登记 vLLM 系列宿主，具体适用版本见各 MOD 的兼容性说明。", "See each MOD’s compatibility notes for supported vLLM versions."],
+      other: ["按已登记的其他宿主展示，具体版本见兼容性说明。", "Other documented hosts. See compatibility details for versions."],
+      unknown: ["公开记录不足以确认适用引擎。", "The published records do not establish an engine mapping."]
+    };
+    document.querySelector("[data-engine-hint]").textContent = hints[selectedEngine][zh ? 0 : 1];
+  }
+
+  function engineBadge(item) {
+    const profile = engineModel.profiles.get(item.id);
+    if (!profile) return null;
+    const zh = language() === "zh";
+    const { family, active, host } = profile;
+    const tag = badge("", "engine-scope");
+    const link = (id, label) => {
+      const target = element("a", "", label + " ↗");
+      target.href = "./engine.html#" + id;
+      return target;
+    };
+    if (family === "shared") tag.append(zh ? "通用 · " : "Shared · ");
+    if (profile.main) {
+      tag.append(link("main-engine", engineLabels().main));
+      if (!active) {
+        const version = host.match(/\bR\d+\b/i)?.[0];
+        if (version) tag.append(" " + version);
+        tag.append(zh ? " 适配" : " integration");
+        if (currentRelease) tag.append(zh ? " · 未列入当前版" : " · Outside current release");
+      }
+    }
+    if (family === "shared") tag.append(" / ");
+    if (profile.u2) {
+      tag.append(link("lumina", "Lumina"));
+      if (item.id === "internlumina-u2") tag.append(zh ? " 专用 · 独立 MOD" : " only · Standalone MOD");
+    }
+    if (family === "other") tag.append(zh ? "SGLang 适配" : "SGLang integration");
+    if (!tag.hasChildNodes()) tag.textContent = engineLabels()[family];
+    tag.dataset.scope = family;
+    if (host) tag.title = host;
+    return tag;
   }
 
   function renderCurrentRelease() {
@@ -518,6 +632,7 @@
     show.href = "#catalog-results";
     show.addEventListener("click", () => {
       resetCatalogFilters();
+      setEngine("main");
       releaseOnly.checked = true;
       renderFilters();
       renderDiscoveryNavigation();
@@ -534,6 +649,7 @@
   }
 
   function resetCatalogFilters() {
+    setEngine("all");
     releaseOnly.checked = false;
     selectedType = 'extensions';
     selectedPhase = 'all';
@@ -1036,7 +1152,7 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
 
   // Include the whole project when the release uses one of its components.
   function scopedProjects() {
-    const projects = catalogProjects();
+    const projects = catalogProjects().filter(project => project.items.some(item => matchesEngine(item, selectedEngine)));
     return releaseOnly.checked
       ? projects.filter(project => project.items.some(item => currentComponents.has(item.id)))
       : projects;
@@ -1841,6 +1957,8 @@ vllm-hust-ext extension check ${extensionId}`
       }
     }
     if (isUpstreamFork) badges.prepend(badge(copy().forkBadge, "upstream-fork"));
+    const engineTag = engineBadge(item);
+    if (engineTag) badges.prepend(engineTag);
     top.append(badges);
 
     const summary = local(item, "catalog_project_summary") || local(item, "summary");
@@ -2118,7 +2236,7 @@ vllm-hust-ext extension check ${extensionId}`
   });
 
   function renderCatalog() {
-    reset.disabled = !releaseOnly.checked && !search.value && selectedType === "extensions" &&
+    reset.disabled = selectedEngine === "all" && !releaseOnly.checked && !search.value && selectedType === "extensions" &&
       selectedPhase === "all" && selectedScenario === "all" && !selectedModel;
     const query = search.value.trim().toLowerCase();
     const visible = scopedProjects().filter((project) => {
@@ -2185,7 +2303,7 @@ vllm-hust-ext extension check ${extensionId}`
     ];
     ['engine', 'control-plane', 'continuum', 'archive'].forEach(product => {
       const matches = visible.filter(project => productView(project.primary) === product);
-      const showPlan = !releaseOnly.checked && product === 'continuum' && ['all', 'continuum'].includes(selectedProduct)
+      const showPlan = selectedEngine === 'all' && !releaseOnly.checked && product === 'continuum' && ['all', 'continuum'].includes(selectedProduct)
         && !query && selectedType === 'extensions' && selectedPhase === 'all' && selectedScenario === 'all';
       if (!matches.length && !showPlan) return;
       const [name, description, href] = productCopy(product);
@@ -2201,12 +2319,20 @@ vllm-hust-ext extension check ${extensionId}`
         header.append(link);
       }
       section.append(header); target = section;
+      if (selectedEngine === "lumina" || selectedEngine === "shared") {
+        const zh = language() === "zh";
+        const shared = project => project.items.some(item => matchesEngine(item, "shared"));
+        appendGroup(zh ? "Lumina 专用" : "Lumina only", matches.filter(project => !shared(project)), "lumina");
+        appendGroup(engineLabels().shared, matches.filter(shared), "shared");
+        catalog.append(section);
+        return;
+      }
       const pinned = matches.filter(project => project.releaseItems.length);
       if (pinned.length) {
         const rank = project => Math.min(...project.releaseItems.map(item => item.rank));
         pinned.sort((left, right) => rank(left) - rank(right));
         const id = currentRelease.id.toUpperCase();
-        appendGroup(language() === "zh" ? `${id} · 当前版本启用的组件` : `${id} · Current release components`,
+        appendGroup(language() === "zh" ? `${id} · 主引擎发布组合` : `${id} · Main engine release components`,
           pinned, "current-release");
       }
       const remaining = matches.filter(project => !project.releaseItems.length);
@@ -2234,6 +2360,8 @@ vllm-hust-ext extension check ${extensionId}`
   }
 
   releaseOnly.addEventListener("change", () => {
+    if (releaseOnly.checked) setEngine("main");
+    else setEngine("all");
     renderDiscoveryNavigation();
     renderCatalog();
   });
@@ -2257,7 +2385,7 @@ vllm-hust-ext extension check ${extensionId}`
     const values = {
       "plugins-search-label": zh ? "搜索" : "Search",
       "plugins-title": zh ? "MOD 目录" : "MOD catalog",
-      "plugins-lede": zh ? "按产品或模型筛选，查看兼容性与实测结果。" : "Check MOD compatibility and results by model.",
+      "plugins-lede": zh ? "对照引擎组合，按适用范围筛选 MOD。" : "Compare engine configurations and filter MODs by scope.",
       "plugins-fact-items": zh ? "个公开 MOD" : "public MODs",
       "plugins-fact-runtime": zh ? "个兼容性已验证" : "compatibility verified",
       "plugins-fact-review": zh ? "个实验性或仅检查" : "experimental or inspection-only",
@@ -2283,9 +2411,9 @@ vllm-hust-ext extension check ${extensionId}`
     const request = async (target, cache) => {
       const response = await fetch(target, { cache });
       if (!response.ok) throw new Error(`MOD taxonomy request failed: ${response.status}`);
-      return response.json();
+      return EngineMods.verified(response, target);
     };
-    let taxonomy = await request(url, "no-cache");
+    let taxonomy = await request(url, "no-cache").catch(() => null);
     if (supportsModTaxonomy(taxonomy)) return taxonomy;
 
     const refreshUrl = new URL(url, window.location.href);
@@ -2294,55 +2422,10 @@ vllm-hust-ext extension check ${extensionId}`
     return taxonomy;
   }
 
-  async function loadReleaseHistory(path) {
-    const options = {cache: "no-store"};
-    const [source, response] = await Promise.all([
-      fetch("./data/benchmark-source-manifest.json", options),
-      fetch(path, options)
-    ]);
-    if (!source.ok || !response.ok) throw new Error("Release publication unavailable");
-    const manifest = await source.json();
-    if (manifest.repository !== "vLLM-HUST/vllm-hust-benchmark" ||
-        manifest.status !== "published-source" || !/^[a-f0-9]{40}$/.test(manifest.commit)) {
-      throw new Error("Invalid release publication identity");
-    }
-    const rows = manifest.files.filter(item => item.website_path === path.replace(/^\.\//, ""));
-    const raw = await response.arrayBuffer();
-    const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", raw)),
-      byte => byte.toString(16).padStart(2, "0")).join("");
-    if (rows.length !== 1 || rows[0].sha256 !== digest || rows[0].bytes !== raw.byteLength) {
-      throw new Error("Release catalog checksum mismatch");
-    }
-    const value = JSON.parse(new TextDecoder().decode(raw));
-    if (value.schema !== "vllm-hust-engine-release-history/v1" ||
-        !Array.isArray(value.entries) || !value.order?.includes(value.default_release)) {
-      throw new Error("Invalid release catalog");
-    }
-    return value;
-  }
-
-  function selectCurrentRelease(history) {
-    if (!history || !/^r[1-9][0-9]*$/.test(history.default_release)) return;
-    const candidates = history.entries.filter(entry => entry.id === history.default_release
-      && entry.publication_status === "stable" && entry.release?.endsWith("-" + entry.id));
-    if (candidates.length !== 1) return;
-    const [entry] = candidates;
-    const release = entry.full_acceptance;
-    const stack = release?.enabled_components;
-    if (!stack?.length || new Set(stack.map(item => item.id)).size !== stack.length ||
-        !release.models?.some(model => model.scope === "full-acceptance")) return;
-    const publicEngineIds = new Set(registry.components.filter(item => isWorkshopMod(item)
-      && productView(item) === "engine").map(item => item.id));
-    const components = stack.filter(item => publicEngineIds.has(item.id));
-    components.sort((left, right) => Number(Boolean(left.condition)) - Number(Boolean(right.condition)));
-    currentRelease = entry;
-    currentComponents = new Map(components.map((item, rank) => [item.id, {...item, rank}]));
-  }
-
   Promise.all([
     fetch(catalog.dataset.source, { cache: "no-cache" }).then((response) => {
       if (!response.ok) throw new Error(`ecosystem registry request failed: ${response.status}`);
-      return response.json();
+      return EngineMods.verified(response, catalog.dataset.source);
     }),
     fetch(catalog.dataset.metadata, { cache: "no-cache" }).then((response) => {
       if (!response.ok) throw new Error(`Workshop metadata request failed: ${response.status}`);
@@ -2353,7 +2436,7 @@ vllm-hust-ext extension check ${extensionId}`
       return response.json();
     }),
     fetchModTaxonomy(catalog.dataset.taxonomy),
-    (currentReleaseRoot ? loadReleaseHistory(currentReleaseRoot.dataset.source).catch(() => null) : Promise.resolve(null)),
+    (currentReleaseRoot ? EngineMods.read(currentReleaseRoot.dataset.source).catch(() => null) : Promise.resolve(null)),
     Promise.all([
       fetch("./data/mod-test-evidence.json?v=mod-catalog-20261106", { cache: "no-cache" }).then(response => { if (!response.ok) throw new Error("MOD evidence unavailable"); return response.json(); }),
       fetch("./data/mod-result-bindings.json?v=mod-catalog-20261106", { cache: "no-cache" }).then(response => { if (!response.ok) throw new Error("MOD result bindings unavailable"); return response.json(); })
@@ -2384,7 +2467,9 @@ vllm-hust-ext extension check ${extensionId}`
       }
       registry = payload;
       modTaxonomy = taxonomy.components;
-      selectCurrentRelease(releaseHistory);
+      engineModel = EngineMods.build(releaseHistory, registry, modTaxonomy);
+      currentRelease = engineModel.release;
+      currentComponents = engineModel.enabled;
       modEvidence = resultPublication.evidence;
       modResultBindings = resultPublication.bindings;
       indexModResults();
@@ -2476,6 +2561,10 @@ vllm-hust-ext extension check ${extensionId}`
     try {
       id = decodeURIComponent(location.hash.slice(1));
     } catch {
+      return;
+    }
+    if (id === "plugin-catalog" || id === "engine-map") {
+      document.getElementById(id).scrollIntoView();
       return;
     }
     if (currentReleaseRoot?.id === id && !currentReleaseRoot.hidden) {
