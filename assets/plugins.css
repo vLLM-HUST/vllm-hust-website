@@ -690,17 +690,6 @@ body[data-page="plugins"] .plugin-page .plugin-category-title { font-size: 1rem;
 
 /* Keep the filter bar compact without hiding release conditions or evidence. */
 body[data-page="plugins"] main.plugin-page { padding-top: 22px; }
-.plugin-page .release-only {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 32px;
-  color: var(--ink);
-  font-size: .88rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-.plugin-page .release-only input { width: 17px; height: 17px; margin: 0; accent-color: var(--sea); color-scheme: light; }
 .plugin-page .workshop-scope-note { padding-bottom: 6px; }
 .plugin-page .plugin-status, .plugin-page .plugin-catalog-scope { margin-block: 12px; }
 .plugin-page .mod-product-results { gap: 10px; }

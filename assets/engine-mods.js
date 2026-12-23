@@ -77,9 +77,10 @@
       const acceptance = candidates[0]?.full_acceptance;
       const stack = acceptance?.enabled_components;
       if (candidates.length === 1 && acceptance?.models?.some(model => model.scope === "full-acceptance") &&
-          Array.isArray(stack) && stack.length && new Set(stack.map(item => item.id)).size === stack.length) {
+          Array.isArray(stack) && stack.length && stack.every(item => mods.has(item.id)) &&
+          new Set(stack.map(item => item.id)).size === stack.length) {
         release = candidates[0];
-        stack.filter(item => mods.has(item.id))
+        stack.slice()
           .sort((a, b) => Number(!!a.condition) - Number(!!b.condition))
           .forEach((item, rank) => enabled.set(item.id, { ...item, rank }));
       }
@@ -91,17 +92,22 @@
     const usesManager = manager && lumina?.compatibility?.versions?.some(v => /\bExtension Manager\b/.test(v));
     const adapter = mods.get(luminaAdapter);
     const workers = luminaWorkers.map(id => mods.get(id)).filter(Boolean);
-    const related = new Set([adapter?.id, ...workers.map(item => item.id), lumina?.id, usesManager && manager.id].filter(Boolean));
+    // Planned membership is independent of both host scope and the stable manifest.
+    const distributions = {
+      main: new Set(enabled.keys()),
+      lumina: new Set([adapter?.id, ...workers.map(item => item.id), lumina?.id, usesManager && manager.id].filter(Boolean)),
+      bio: new Set(scientist ? [scientist.id] : [])
+    };
     const profiles = new Map();
     for (const [id, item] of mods) {
       const host = item.compatibility?.host || "";
       const main = enabled.has(id) || mainIntegrations.has(id);
-      const u2 = related.has(id);
+      const u2 = distributions.lumina.has(id);
       const family = !main && ["shared", "hust", "other"].includes(item.catalog_scope)
         ? item.catalog_scope : scopeOf(id, main);
-      profiles.set(id, { family, main, u2, bio: item === scientist, host, active: enabled.get(id) });
+      profiles.set(id, { family, main: distributions.main.has(id), u2, bio: distributions.bio.has(id), host, active: enabled.get(id) });
     }
-    return { release, enabled, scientist, lumina, adapter, workers, manager: usesManager ? manager : null, profiles };
+    return { distributions, release, enabled, scientist, lumina, adapter, workers, manager: usesManager ? manager : null, profiles };
   }
 
   function condition(value) {
@@ -129,7 +135,12 @@
       }
       return node;
     };
-    if (engine === "main") {
+    const count = model.distributions[engine].size;
+    const stable = engine === "main";
+    root.dataset.integration = stable ? "integrated" : "planned";
+    const summary = stable ? t("已集成", "Integrated") : t("规划中", "Planned");
+    if (count) fragment.append(el("div", summary + " · " + count + t(" 项 MOD", count === 1 ? " MOD" : " MODs"), "stack-summary"));
+    if (stable) {
       const release = model.release?.id.toUpperCase();
       const entries = [...model.enabled.values()];
       if (!entries.length || (!onCatalog && release !== root.dataset.release)) {
@@ -138,26 +149,23 @@
       }
       const fixed = entries.filter(item => !item.condition);
       const optional = entries.filter(item => item.condition);
-      if (fixed.length) add(t("随版启用", "Enabled") + " · " + fixed.length, fixed.map(item => link(item)));
+      if (fixed.length) add(t("默认启用", "Default") + " · " + fixed.length, fixed.map(item => link(item)));
       if (optional.length) add(t("按条件启用", "Conditional") + " · " + optional.length,
         optional.map(item => link(item, item.name + " · " + condition(item.condition))));
     } else if (engine === "bio") {
-      if (model.scientist) add(t("组装关系", "Composition"), [
-        el("span", model.scientist.compatibility.host + " +"),
-        link(model.scientist, model.scientist.name + " (MOD)"),
-        el("span", "→ Bio-vLLM")
-      ]);
-      fragment.append(el("p", t("仅列已登记的适配项，暂无可核验的固定版本 MOD 清单。", "Registered adapters only. A fixed release manifest is not yet available."), "stack-note"));
+      if (model.scientist) add(t("模型适配", "Adapter"), [link(model.scientist)]);
+      fragment.append(el("p", t("Bio Compose 负责组件装配，Component Graph Runtime 负责图执行。两者随 Scientist 维护，不单独计为 MOD。", "Bio Compose handles assembly and Component Graph Runtime handles execution. Both are internal to Scientist and excluded from the MOD count."), "stack-note"));
+      fragment.append(el("p", t("已有实验实现，整版尚未发布。", "Experimental implementation available. Distribution pending."), "stack-note"));
     } else {
       if (model.adapter) add(t("文本基础", "Text base"), [
         link(model.adapter, t("文本适配器 · vLLM-HUST R11", "Text adapter · vLLM-HUST R11"))
       ]);
-      if (model.workers.length) add(t("可选组件", "Optional"), model.workers.map(item =>
+      if (model.workers.length) add(t("可选 · 互斥", "Optional · pick one"), model.workers.map(item =>
         link(item, item.name.split(" · ")[0])));
       if (model.manager) add(t("扩展管理", "Manager"), [link(model.manager)]);
       if (model.lumina) add(t("独立多模态", "Standalone"), [link(model.lumina)]);
 
-      fragment.append(el("p", t("两项优化分别验证，均依赖文本适配器。多模态 MOD 在独立的 torch-npu 进程运行。", "Both options require the text adapter and were tested separately. Multimodal tasks run in a separate torch-npu process."), "stack-note"));
+      fragment.append(el("p", t("文本默认使用原生 Worker。Block KV 与 U2 Ops 均依赖文本适配器，同一进程最多选一项。多模态使用独立 torch-npu 进程，整版尚未发布。", "Use the native text worker or select one optimization with the adapter. Multimodal tasks use a separate torch-npu process. Distribution pending."), "stack-note"));
     }
     root.replaceChildren(fragment);
   }

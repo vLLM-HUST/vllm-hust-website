@@ -528,7 +528,7 @@ def verify_home_product_navigation(browser, args, rows):
                     page.locator('[data-nav-group="products"] a[href="./engine.html"]')
                 ).to_have_count(1)
                 expect(page.locator("#core-engine-description")).to_contain_text(
-                    "InternLumina-U2"
+                    "Lumina"
                 )
                 expect(page.locator("#core-memory-role")).to_contain_text(
                     "规划中" if language == "zh" else "Planned"
@@ -1100,11 +1100,25 @@ def main():
                     verify_product_layout(page, "engine", width, theme, language)
                     main_engine = page.locator("#main-engine")
                     dedicated = page.locator("#lumina")
-                    expect(main_engine.locator("h2")).to_have_text("vLLM-HUST Engine")
+                    expect(main_engine.locator("h2")).to_have_text("vllm-hust-engine")
                     expect(main_engine.locator('a[href="#workflow"]')).to_be_visible()
-                    expect(dedicated.locator("h2")).to_have_text("InternLumina-U2")
+                    expect(dedicated.locator("h2")).to_have_text(
+                        "vllm-hust-engine-lumina"
+                    )
+                    bio = page.locator("#bio-vllm")
+                    expect(bio.locator("h2")).to_have_text("vllm-hust-engine-bio")
+                    expect(bio.locator('a[href*="engine=bio"]')).to_be_visible()
+                    expect(
+                        bio.locator('a[href*="download"], a[href*="b0-b1"], pre')
+                    ).to_have_count(0)
+                    expect(
+                        bio.locator('[data-stack-mod="scientist-vllm"]')
+                    ).to_be_visible()
+                    expect(bio.locator(".product-status")).to_have_text(
+                        "规划中" if language == "zh" else "Planned", use_inner_text=True
+                    )
                     expect(dedicated.locator(".product-status")).to_have_text(
-                        "整合中" if language == "zh" else "Integration in progress",
+                        "规划中" if language == "zh" else "Planned",
                         use_inner_text=True,
                     )
                     expect(
