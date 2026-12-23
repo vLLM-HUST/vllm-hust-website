@@ -559,7 +559,7 @@
       hust: ["按 vLLM-HUST 和昇腾后端的接入接口归类。兼容版本与验证状态见各卡片。", "Grouped by integration with vLLM-HUST and its Ascend backend. Check each card for versions and validation."],
       other: ["包括其他运行环境、独立进程和仍缺宿主接入的组件。", "Includes other runtimes, standalone processes and components awaiting host integration."],
       main: ["仅显示通用版稳定清单中的 MOD，含按条件启用项。", "Only the accepted general release, including conditional entries."],
-      bio: ["按 Bio 版接入进度分组。候选项另列，不计入 MOD 数量。", "Grouped by Bio integration stage. Candidate items are counted separately."],
+      bio: ["Bio Compose 仅记录现有实验实现，不纳入新版。候选项另列，不计入 MOD 数量。", "Bio Compose is an existing experiment outside the new release plan. Candidates are counted separately."],
       lumina: ["Lumina 版整版规划中。文本 Worker 最多选一项优化，多模态独立运行。", "Lumina is planned. Pick at most one text worker optimization. Multimodal inference runs separately."]
     };
     const hint = document.querySelector("[data-engine-hint]");

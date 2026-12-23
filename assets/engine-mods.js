@@ -189,7 +189,7 @@
         chip.title = t(candidate.reason_zh, candidate.reason_en);
         return chip;
       }));
-      fragment.append(el("p", t("已实现指组件已有代码。Bio 整版尚未验收，候选项仍需验证能否独立交付。", "Implemented refers to component code. Bio release validation and independent candidate checks are pending."), "stack-note"));
+      fragment.append(el("p", t("重构目标为 Scientist-vLLM 直接接入 vLLM-HUST。Bio Compose 仅记录现有实验实现，新版不再集成。整版尚未验收。", "The refactor will connect Scientist-vLLM directly to vLLM-HUST. Bio Compose is an existing experiment excluded from the new release plan. Validation is pending."), "stack-note"));
     } else {
       if (model.adapter) add(t("文本基础", "Text base"), [
         link(model.adapter, t("文本适配器 · vLLM-HUST R11", "Text adapter · vLLM-HUST R11"))
