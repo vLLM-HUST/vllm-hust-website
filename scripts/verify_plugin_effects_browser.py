@@ -19,7 +19,8 @@ def check_engine_stacks(page, ids):
     expect(lumina.locator("[data-stack-mod]")).to_have_count(2)
     for target in ("vllm-hust-extension-manager", "internlumina-u2"):
         expect(lumina.locator(f'[data-stack-mod="{target}"]')).to_be_visible()
-    expect(lumina.locator(".stack-note")).to_be_visible()
+    expect(lumina).to_contain_text("vLLM-HUST R11")
+    expect(lumina.locator(".stack-note")).to_contain_text("torch-npu")
 
 
 def check_engine_scopes(page, ids, lang):
@@ -53,20 +54,57 @@ def check_engine_scopes(page, ids, lang):
             ).to_have_count(2)
         if scope == "other":
             expect(page.locator("[data-pinned-release]")).to_have_count(0)
+            expect(page.locator("#internlumina-u2 .engine-scope")).to_contain_text(
+                "torch-npu"
+            )
             expect(page.locator("#internlumina-u2 .engine-scope a")).to_have_attribute(
                 "href", "./engine.html#lumina"
             )
         if scope == "hust":
+            expect(
+                page.locator('[data-engine-hint] a[href="./engine.html#lumina"]')
+            ).to_contain_text("vLLM-HUST R11")
             expect(page.locator("#swarmevolve")).to_be_visible()
             expect(page.locator("#swarmevolve .release-component")).to_have_count(0)
     assert set.union(*groups.values()) == expected
     assert sum(map(len, groups.values())) == len(expected)
-    assert groups["shared"] == {"vllm-hust-extension-manager"}
+    assert groups["shared"] == {
+        "vllm-hust-extension-manager",
+        "bidkv",
+        "traceloom",
+        "llm-serving-cost-pricing-model",
+        "scheduler-policy-lab",
+    }
+    assert {
+        "mooncake-vllm-connectors",
+        "superload",
+        "diffspec",
+        "ascend-quant-toolkit",
+        "kv-tiering-migration",
+        "knorm-migration",
+        "slicegpt-migration",
+        "split-batch-full-graph-migration",
+        "pipeline-microbatch-migration",
+        "ascend-attention-boundary",
+        "gdn-state-codec",
+        "core-attention-boundary",
+        "graph-coverage",
+        "prefill-admission",
+        "latchmoe",
+        "ascend-adaptive-quantized-kv",
+        "dla",
+        "memory-tracker",
+    } <= groups["hust"]
     assert set(ids) - groups["shared"] <= groups["hust"]
     assert {
         "internlumina-u2",
         "sglang-prepared-dispatch",
-        "mooncake-vllm-connectors",
+        "stateaxis-automatic-prefix-cache",
+        "stateaxis-async-kv-transfer",
+        "stateaxis-pipelined-weight-loading",
+        "cuda-mtp",
+        "opfuse",
+        "ascend-mapped-kv-offload",
     } <= groups["other"]
     page.locator('[data-engine-filter="hust"]').click()
     expect(page.locator('[data-engine-filter][aria-pressed="true"]')).to_have_count(0)
