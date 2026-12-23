@@ -559,7 +559,7 @@
       hust: ["按 vLLM-HUST 和昇腾后端的接入接口归类。兼容版本与验证状态见各卡片。", "Grouped by integration with vLLM-HUST and its Ascend backend. Check each card for versions and validation."],
       other: ["包括其他运行环境、独立进程和仍缺宿主接入的组件。", "Includes other runtimes, standalone processes and components awaiting host integration."],
       main: ["仅显示通用版稳定清单中的 MOD，含按条件启用项。", "Only the accepted general release, including conditional entries."],
-      bio: ["Bio Compose 仅记录现有实验实现，不纳入新版。候选项另列，不计入 MOD 数量。", "Bio Compose is an existing experiment outside the new release plan. Candidates are counted separately."],
+      bio: ["组件装配和图执行归入 Scientist-vLLM。优化候选单列，不计入 MOD 数量。", "Composition and graph execution belong to Scientist-vLLM. Optimization candidates are counted separately."],
       lumina: ["Lumina 版整版规划中。文本 Worker 最多选一项优化，多模态独立运行。", "Lumina is planned. Pick at most one text worker optimization. Multimodal inference runs separately."]
     };
     const hint = document.querySelector("[data-engine-hint]");
@@ -1188,6 +1188,7 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
     ].filter(Boolean);
     return [
       item.id, item.name, item.name_en, item.name_zh, item.summary_zh, item.summary_en,
+      ...(item.internal_component_ids || []).flatMap(key => [key, key.replaceAll("-", " ")]),
       ...distributions.filter(scope => engineModel.distributions[scope].has(item.id))
         .map(scope => scope === "main" ? "vllm-hust-engine 通用版" : "vllm-hust-engine-" + scope),
       item.id === engineModel.adapter?.id ? "Lumina 文本适配器 Lumina text adapter" : "",
@@ -2448,7 +2449,16 @@ vllm-hust-ext extension check ${extensionId}`
     status.textContent = selectedProduct === 'continuum'
       ? (language() === 'zh' ? 'Continuum · 工作环境扩展规划' : 'Continuum · planned workspace extensions')
       : visible.length ? `${visible.length} ${copy().entries}` : copy().empty;
-    if (candidateCount) {
+    if (selectedEngine === "bio" && candidateCount) {
+      const implemented = visible.filter(project => engineModel.profiles.get(project.primary.id)?.bio === "implemented").length;
+      const planned = visible.length - implemented;
+      status.textContent = language() === "zh"
+        ? `已实现 ${implemented} · 规划接入 ${planned} · `
+        : `${implemented} implemented · ${planned} planned · `;
+      const jump = element("a", "", language() === "zh" ? `优化候选 ${candidateCount} ↓` : `Candidates ${candidateCount} ↓`);
+      jump.href = "#bio-candidates";
+      status.append(jump);
+    } else if (candidateCount) {
       status.textContent = language() === "zh"
         ? visible.length + " 项 MOD · 另有 " + candidateCount + " 项候选"
         : visible.length + " MODs · " + candidateCount + " separate candidates";
@@ -2663,6 +2673,13 @@ vllm-hust-ext extension check ${extensionId}`
       id = decodeURIComponent(location.hash.slice(1));
     } catch {
       return;
+    }
+    // Keep shared website links to former cards and candidates pointing at their owner.
+    const owner = registry.components.find(item => isWorkshopMod(item) &&
+      item.internal_component_ids?.some(key => id === key || id === "bio-" + key));
+    if (owner) {
+      id = owner.id;
+      history.replaceState(history.state, "", "#" + id);
     }
     document.querySelector("#bio-candidates [aria-current]")?.removeAttribute("aria-current");
     if (engineModel.bio?.candidates.some(c => id === "bio-" + c.id)) {
