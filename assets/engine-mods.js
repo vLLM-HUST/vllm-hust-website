@@ -104,7 +104,7 @@
     const usesManager = manager && lumina?.compatibility?.versions?.some(v => /\bExtension Manager\b/.test(v));
     const adapter = mods.get(luminaAdapter);
     const workers = luminaWorkers.map(id => mods.get(id)).filter(Boolean);
-    // Planned membership is independent of both host scope and the stable manifest.
+    // Distribution membership is independent of both host scope and the stable manifest.
     const distributions = {
       main: new Set(enabled.keys()),
       lumina: new Set([adapter?.id, ...workers.map(item => item.id), lumina?.id, usesManager && manager.id].filter(Boolean)),
@@ -149,8 +149,9 @@
     };
     const count = model.distributions[engine].size;
     const stable = engine === "main";
-    root.dataset.integration = stable ? "integrated" : "planned";
-    const summary = stable ? t("已集成", "Integrated") : t("规划中", "Planned");
+    const preview = engine === "lumina";
+    root.dataset.integration = stable ? "integrated" : preview ? "preview" : "planned";
+    const summary = stable ? t("已集成", "Integrated") : t("开发预览版", "Developer preview");
     if (count && engine !== "bio") fragment.append(el("div", summary + " · " + count + t(" 项 MOD", count === 1 ? " MOD" : " MODs"), "stack-summary"));
     if (stable) {
       const release = model.release?.id.toUpperCase();
@@ -199,7 +200,7 @@
       if (model.manager) add(t("扩展管理", "Manager"), [link(model.manager)]);
       if (model.lumina) add(t("独立多模态", "Standalone"), [link(model.lumina)]);
 
-      fragment.append(el("p", t("文本默认使用原生 Worker。Block KV 与 U2 Ops 均依赖文本适配器，同一进程最多选一项。多模态使用独立 torch-npu 进程，整版尚未发布。", "Use the native text worker or select one optimization with the adapter. Multimodal tasks use a separate torch-npu process. Distribution pending."), "stack-note"));
+      fragment.append(el("p", t("文本默认使用原生 Worker。Block KV 与 U2 Ops 依赖文本适配器，最多选一项。多模态由独立 torch-npu 进程逐个处理请求。切换服务前请先释放设备。", "Use the native text worker or choose one optimization with the adapter. A separate torch-npu process handles multimodal requests one at a time. Free the card before switching services."), "stack-note"));
     }
     root.replaceChildren(fragment);
   }

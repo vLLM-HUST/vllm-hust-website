@@ -549,7 +549,7 @@
     };
     filters(distributionFilters, zh ? "按发行版" : "Distribution", distributions, {
       main: zh ? "通用版 · 已集成" : "General · Integrated",
-      lumina: zh ? "Lumina · 规划中" : "Lumina · Planned",
+      lumina: zh ? "Lumina · 开发预览版" : "Lumina · Developer preview",
       bio: zh ? "Bio · 已实现与规划" : "Bio · Implemented & planned"
     }, "distributionFilter");
     filters(engineFilters, zh ? "按宿主" : "Host", engineScopes, engineLabels(), "engineFilter");
@@ -560,7 +560,7 @@
       other: ["包括其他运行环境、独立进程和仍缺宿主接入的组件。", "Includes other runtimes, standalone processes and components awaiting host integration."],
       main: ["仅显示通用版稳定清单中的 MOD，含按条件启用项。", "Only the accepted general release, including conditional entries."],
       bio: ["Bio Compose 仅记录现有实验实现，不纳入新版。候选项另列，不计入 MOD 数量。", "Bio Compose is an existing experiment outside the new release plan. Candidates are counted separately."],
-      lumina: ["Lumina 版整版规划中。文本 Worker 最多选一项优化，多模态独立运行。", "Lumina is planned. Pick at most one text worker optimization. Multimodal inference runs separately."]
+      lumina: ["Lumina 开发预览版支持单卡运行。文本 Worker 最多选一项优化，多模态独立运行。", "Lumina is in single-card developer preview. Pick at most one text worker optimization. Multimodal inference runs separately."]
     };
     const hint = document.querySelector("[data-engine-hint]");
     hint.textContent = hints[selectedEngine][zh ? 0 : 1];
@@ -588,7 +588,7 @@
       if (profile.u2 || profile.main || profile.bio) {
         const targets = [];
         if (profile.main) targets.push(link("main-engine", zh ? "通用版已集成" : "General integrated"));
-        if (profile.u2) targets.push(link("lumina", zh ? "Lumina 规划中" : "Lumina planned"));
+        if (profile.u2) targets.push(link("lumina", zh ? "Lumina 开发预览版" : "Lumina developer preview"));
         if (profile.bio) targets.push(link("bio-vllm", profile.bio === "implemented"
           ? (zh ? "Bio 已实现" : "Bio implemented") : (zh ? "Bio 规划接入" : "Bio planned")));
         targets.forEach((node, index) => tag.append(index ? " / " : "", node));
@@ -611,7 +611,7 @@
       const role = item.id === engineModel.adapter?.id
         ? (zh ? "文本适配器" : "Text adapter")
         : (zh ? "可选 Worker" : "Optional worker");
-      tag.append(label + " · ", link("lumina", (zh ? "Lumina 规划中 · " : "Lumina planned · ") + role));
+      tag.append(label + " · ", link("lumina", (zh ? "Lumina 开发预览版 · " : "Lumina developer preview · ") + role));
     } else if (family === "hust") {
       tag.append(label);
       if (active) tag.append(" · ", link("main-engine", zh ? "通用版已集成" : "General integrated"));
@@ -622,7 +622,7 @@
       }
     } else {
       tag.append(label + " · ");
-      if (profile.u2) tag.append(link("lumina", zh ? "Lumina 规划中 · U2 独立进程" : "Lumina planned · U2 standalone"), " · torch-npu");
+      if (profile.u2) tag.append(link("lumina", zh ? "Lumina 开发预览版 · U2 独立进程" : "Lumina developer preview · U2 standalone"), " · torch-npu");
       else if (item.id === "stateaxis-prefix-cache-policy") tag.append("vLLM 0.23–0.25 · APC");
       else if (item.id.startsWith("stateaxis-")) tag.append("StateAxis");
       else if (item.id === "sglang-prepared-dispatch") tag.append("SGLang");

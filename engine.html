@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Compare the general, Lumina and Bio distributions of vLLM-HUST and their integrated and planned MODs." />
+  <meta name="description" content="Compare the general, Lumina and Bio distributions of vLLM-HUST and their stable, preview and planned MODs." />
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/engine.html" />
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
   <title>Inference engines · vLLM-HUST</title>
@@ -50,7 +50,7 @@
         <h1 id="engine-title"><span class="lang-zh">引擎发行版</span><span class="lang-en">Engine distributions</span></h1>
         <p class="product-owner" id="engine-owner">Lead: Shuhao Zhang</p>
       </header>
-      <p class="family-intro"><span class="lang-zh">三个发行版共用 vLLM-HUST 内核。已集成项以稳定版验收清单为准，规划项可查看现有实现。</span><span class="lang-en">Three distributions share the vLLM-HUST core. Integrated MODs come from the accepted release manifest. Planned MODs link to existing implementations.</span></p>
+      <p class="family-intro"><span class="lang-zh">通用版以稳定版验收清单为准。Lumina 提供单卡开发预览，Bio 展示现有实现和接入计划。</span><span class="lang-en">The general distribution follows the stable manifest. Lumina offers a single-card developer preview. Bio lists existing implementations and planned integrations.</span></p>
       <div class="engine-choices">
         <article class="engine-choice" id="main-engine" aria-labelledby="main-engine-title">
           <div class="engine-identity">
@@ -69,10 +69,10 @@
         <article class="engine-choice" id="lumina" aria-labelledby="lumina-title">
           <div class="engine-identity">
             <span><span class="lang-zh">Lumina 版 · 扩散模型</span><span class="lang-en">Lumina · Diffusion</span></span>
-            <span class="product-status"><span class="lang-zh">规划中</span><span class="lang-en">Planned</span></span>
+            <span class="product-status"><span class="lang-zh">开发预览版</span><span class="lang-en">Developer preview</span></span>
           </div>
           <h2 id="lumina-title">vllm-hust-engine-lumina</h2>
-          <p><span class="lang-zh">文本服务接入 R11，多模态进程负责文生图、图像编辑和看图问答。</span><span class="lang-en">R11 handles text. A separate multimodal process handles image generation, editing and visual questions.</span></p>
+          <p><span class="lang-zh">单卡运行 R11 文本服务或 U2 多模态服务。U2 支持文生图、图像编辑和看图问答。</span><span class="lang-en">Run R11 text or U2 multimodal on one card. U2 generates and edits images and answers visual questions.</span></p>
           <div class="engine-stack" data-engine-stack="lumina"></div>
           <div class="product-actions">
             <a class="product-button" href="./bonus.html#internlumina-u2-examples"><span class="lang-zh">查看多模态样例 →</span><span class="lang-en">View MOD examples →</span></a>
@@ -498,7 +498,7 @@ python run_all.py --config evaluation.json</code></pre>
 };
   </script>
   <script src="./assets/site.js?v=engine-navigation-20261117&amp;ui=product-workspace-20261119-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219"></script>
-  <script src="./assets/engine-mods.js?v=20261223-11"></script>
+  <script src="./assets/engine-mods.js?v=20261223-12"></script>
   <script src="./assets/product-layout.js?v=product-anchors-20261119-r2"></script>
 </body>
 </html>
