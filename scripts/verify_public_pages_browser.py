@@ -215,6 +215,11 @@ async def run(args):
                                 await expect(card.locator("dialog")).to_contain_text(
                                     "ProtBERT"
                                 )
+                                await expect(
+                                    card.locator(
+                                        'dialog a[href="./engine.html#bio-vllm"]'
+                                    )
+                                ).to_be_visible()
                                 await page.keyboard.press("Escape")
                                 continue
                             if mod_id in {"internlumina-u2", "swarmevolve"}:

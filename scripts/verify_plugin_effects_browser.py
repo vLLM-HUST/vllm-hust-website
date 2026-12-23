@@ -16,6 +16,13 @@ def check_engine_stacks(page, ids):
     main = page.locator('[data-engine-stack="main"] [data-stack-mod]')
     expect(main).to_have_count(len(ids))
     assert main.evaluate_all("nodes => nodes.map(n => n.dataset.stackMod)") == ids
+    bio = page.locator('[data-engine-stack="bio"] [data-stack-mod]')
+    expect(bio).to_have_count(1)
+    expect(bio).to_have_attribute("data-stack-mod", "scientist-vllm")
+    expect(bio).to_have_attribute(
+        "href", re.compile(r"(?:\./plugins\.html)?#scientist-vllm$")
+    )
+    assert "scientist-vllm" not in ids
     lumina = page.locator('[data-engine-stack="lumina"]')
     targets = [*LUMINA_TEXT, "vllm-hust-extension-manager", "internlumina-u2"]
     expect(lumina.locator("[data-stack-mod]")).to_have_count(len(targets))
@@ -81,6 +88,13 @@ def check_engine_scopes(page, ids, lang, components):
                     "href", "./engine.html#lumina"
                 )
                 expect(page.locator(f"#{target} .release-component")).to_have_count(0)
+            expect(page.locator("#scientist-vllm .engine-scope a")).to_have_attribute(
+                "href", "./engine.html#bio-vllm"
+            )
+            expect(page.locator("#scientist-vllm .release-component")).to_have_count(0)
+            facts = page.locator("#scientist-vllm .plugin-compatibility-facts dd")
+            expect(facts.nth(0)).to_have_text("vLLM-HUST")
+            expect(facts.nth(1)).to_have_text("Bio-vLLM")
             expect(page.locator("#swarmevolve")).to_be_visible()
             expect(page.locator("#swarmevolve .release-component")).to_have_count(0)
     assert set.union(*groups.values()) == expected
@@ -137,6 +151,7 @@ def check_engine_scopes(page, ids, lang, components):
         "nz-gates-nd",
         "kv-materialization-decision",
         "expert-nz-linear-nd",
+        "scientist-vllm",
     } <= groups["hust"]
     assert set(ids) - groups["shared"] <= groups["hust"]
     assert {
@@ -154,7 +169,6 @@ def check_engine_scopes(page, ids, lang, components):
         "lmcache-ascend-connector",
         "pd-dual-path",
         "editspec",
-        "scientist-vllm",
     } <= groups["other"]
     page.locator('[data-engine-filter="hust"]').click()
     expect(page.locator('[data-engine-filter][aria-pressed="true"]')).to_have_count(0)

@@ -171,6 +171,7 @@
       source.append(link("./engine.html#lumina", t("专用引擎整合进度 →", "Specialized engine status →")));
     }
     if (entry.id === "scientist-vllm") {
+      source.append(link("./engine.html#bio-vllm", t("Bio-vLLM 引擎组成 →", "Bio-vLLM components →")));
       source.append(link("https://vllm-hust.github.io/scientist-lightweight-vllm-pages/",
         t("Bio-vLLM 项目展示 ↗", "Bio-vLLM showcase ↗")));
     }

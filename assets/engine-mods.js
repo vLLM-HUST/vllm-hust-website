@@ -84,6 +84,7 @@
           .forEach((item, rank) => enabled.set(item.id, { ...item, rank }));
       }
     }
+    const scientist = mods.get("scientist-vllm");
     const lumina = mods.get("internlumina-u2");
     const manager = mods.get("vllm-hust-extension-manager");
     // The U2 runtime bridge records its manager dependency separately from R11.
@@ -98,9 +99,9 @@
       const u2 = related.has(id);
       const family = !main && ["shared", "hust", "other"].includes(item.catalog_scope)
         ? item.catalog_scope : scopeOf(id, main);
-      profiles.set(id, { family, main, u2, host, active: enabled.get(id) });
+      profiles.set(id, { family, main, u2, bio: item === scientist, host, active: enabled.get(id) });
     }
-    return { release, enabled, lumina, adapter, workers, manager: usesManager ? manager : null, profiles };
+    return { release, enabled, scientist, lumina, adapter, workers, manager: usesManager ? manager : null, profiles };
   }
 
   function condition(value) {
@@ -140,6 +141,13 @@
       if (fixed.length) add(t("随版启用", "Enabled") + " · " + fixed.length, fixed.map(item => link(item)));
       if (optional.length) add(t("按条件启用", "Conditional") + " · " + optional.length,
         optional.map(item => link(item, item.name + " · " + condition(item.condition))));
+    } else if (engine === "bio") {
+      if (model.scientist) add(t("组装关系", "Composition"), [
+        el("span", model.scientist.compatibility.host + " +"),
+        link(model.scientist, model.scientist.name + " (MOD)"),
+        el("span", "→ Bio-vLLM")
+      ]);
+      fragment.append(el("p", t("仅列已登记的适配项，暂无可核验的固定版本 MOD 清单。", "Registered adapters only. A fixed release manifest is not yet available."), "stack-note"));
     } else {
       if (model.adapter) add(t("文本基础", "Text base"), [
         link(model.adapter, t("文本适配器 · vLLM-HUST R11", "Text adapter · vLLM-HUST R11"))
