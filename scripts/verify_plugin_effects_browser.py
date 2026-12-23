@@ -17,7 +17,7 @@ def check_engine_stacks(page, ids):
     expect(main).to_have_count(len(ids))
     assert main.evaluate_all("nodes => nodes.map(n => n.dataset.stackMod)") == ids
     bio = page.locator('[data-engine-stack="bio"]')
-    implemented = ["scientist-vllm", "bio-compose"]
+    implemented = ["scientist-vllm"]
     planned = ["vllm-hust-extension-manager"]
     expect(bio.locator("[data-stack-mod]")).to_have_count(len(implemented + planned))
     for stage, targets in (("implemented", implemented), ("planned", planned)):
@@ -30,7 +30,8 @@ def check_engine_stacks(page, ids):
     assert set(implemented).isdisjoint(ids)
     assert set(planned) <= set(ids)
     candidates = bio.locator('[data-bio-stage="candidate"]')
-    expect(candidates).to_have_count(4)
+    expect(candidates).to_have_count(3)
+    expect(bio.locator(".stack-note")).to_contain_text("Scientist-vLLM")
     expect(bio.locator('[data-bio-stage="candidate"][data-stack-mod]')).to_have_count(0)
     for chip in candidates.all():
         expect(chip).to_have_attribute("href", re.compile(r"engine=bio#bio-[a-z-]+$"))
@@ -168,7 +169,6 @@ def check_engine_scopes(page, ids, lang, components):
         "kv-materialization-decision",
         "expert-nz-linear-nd",
         "scientist-vllm",
-        "bio-compose",
     } <= groups["hust"]
     assert set(ids) - groups["shared"] <= groups["hust"]
     assert {
@@ -494,30 +494,39 @@ def check_product_views(page, taxonomy):
         f"{base_url}?product=engine&engine=bio#plugin-catalog",
         wait_until="domcontentloaded",
     )
-    expect(cards).to_have_count(3)
+    expect(cards).to_have_count(2)
     assert set(cards.evaluate_all("nodes => nodes.map(n => n.id)")) == {
         "scientist-vllm",
-        "bio-compose",
         "vllm-hust-extension-manager",
     }
     expect(page.locator(".plugin-category-bio-implemented .plugin-card")).to_have_count(
-        2
+        1
     )
     expect(
         page.locator(".plugin-category-bio-planned #vllm-hust-extension-manager")
     ).to_be_visible()
-    expect(page.locator("#bio-compose span.plugin-repository.withheld")).to_be_visible()
+    expect(
+        page.locator("#scientist-vllm span.plugin-repository.withheld")
+    ).to_be_visible()
     expect(
         page.locator(
-            '#bio-compose a[href*="github.com/vLLM-HUST/scientist-lightweight-vllm" i]'
+            '#scientist-vllm a[href*="github.com/vLLM-HUST/scientist-lightweight-vllm" i]'
         )
     ).to_have_count(0)
     expect(
-        page.locator('#bio-compose a[href="./bonus.html#bio-compose"]')
+        page.locator('#scientist-vllm a[href="./bonus.html#scientist-vllm"]')
     ).to_be_visible()
-    expect(page.locator("#bio-candidates dt")).to_have_count(4)
+    expect(page.locator("#bio-candidates dt")).to_have_count(3)
+    expect(page.locator('#catalog-results a[href="#bio-candidates"]')).to_contain_text(
+        "3"
+    )
+    assert (
+        page.locator("#scientist-vllm").bounding_box()["y"]
+        < page.locator("#bio-candidates").bounding_box()["y"]
+    )
+    expect(page.locator("#bio-compose, #bio-component-graph-runtime")).to_have_count(0)
     candidate_links = page.locator('[data-bio-stage="candidate"]')
-    expect(candidate_links).to_have_count(4)
+    expect(candidate_links).to_have_count(3)
     for candidate in candidate_links.all():
         href = candidate.get_attribute("href")
         assert href and href.startswith("./plugins.html?product=engine&engine=bio#bio-")
@@ -528,14 +537,28 @@ def check_product_views(page, taxonomy):
     assert page.locator(".engine-filters").evaluate(
         "node => node.scrollHeight <= node.clientHeight + 1"
     )
+    for query in ("Bio Compose", "bio-compose", "Component Graph Runtime"):
+        page.locator("[data-plugin-search]").fill(query)
+        expect(cards).to_have_count(1)
+        expect(page.locator("#scientist-vllm")).to_be_visible()
+        expect(page.locator("#bio-candidates dt")).to_have_count(0)
     page.locator("[data-plugin-search]").fill("MeanPool")
     expect(cards).to_have_count(0)
     expect(page.locator("#bio-candidates dt")).to_have_text("MeanPool Optimization")
-    page.locator('[data-bio-stage="candidate"]').first.click()
+    page.locator(
+        '[data-bio-stage="candidate"][href$="#bio-hyena-native-pooling"]'
+    ).click()
     expect(page.locator('#bio-candidates [aria-current="location"] dt')).to_have_text(
-        "Component Graph Runtime"
+        "Hyena Native Pooling"
     )
-    expect(cards).to_have_count(3)
+    expect(cards).to_have_count(2)
+    for anchor in ("bio-compose", "bio-component-graph-runtime"):
+        page.goto(
+            f"{base_url}?product=engine&engine=bio#{anchor}",
+            wait_until="domcontentloaded",
+        )
+        expect(page).to_have_url(re.compile(r"#scientist-vllm$"))
+        expect(page.locator("#scientist-vllm")).to_be_visible()
     expect(page.locator('[data-distribution-filter="bio"]')).to_have_attribute(
         "aria-pressed", "true"
     )

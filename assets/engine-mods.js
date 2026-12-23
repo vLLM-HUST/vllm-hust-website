@@ -96,7 +96,8 @@
     const bio = valid ? {
       implemented: plan.implemented.map(id => mods.get(id)),
       planned: plan.planned.map(id => mods.get(id)),
-      candidates: plan.candidates
+      candidates: plan.candidates,
+      note: t(plan.note_zh, plan.note_en)
     } : null;
     const lumina = mods.get("internlumina-u2");
     const manager = mods.get("vllm-hust-extension-manager");
@@ -190,7 +191,7 @@
         chip.title = t(candidate.reason_zh, candidate.reason_en);
         return chip;
       }));
-      fragment.append(el("p", t("重构目标为 Scientist-vLLM 直接接入 vLLM-HUST。Bio Compose 仅记录现有实验实现，新版不再集成。整版尚未验收。", "The refactor will connect Scientist-vLLM directly to vLLM-HUST. Bio Compose is an existing experiment excluded from the new release plan. Validation is pending."), "stack-note"));
+      if (model.bio.note) fragment.append(el("p", model.bio.note, "stack-note"));
     } else {
       if (model.adapter) add(t("文本基础", "Text base"), [
         link(model.adapter, t("文本适配器 · vLLM-HUST R11", "Text adapter · vLLM-HUST R11"))

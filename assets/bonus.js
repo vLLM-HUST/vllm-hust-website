@@ -170,9 +170,6 @@
     if (entry.id === "internlumina-u2") {
       source.append(link("./engine.html#lumina", t("专用引擎整合进度 →", "Specialized engine status →")));
     }
-    if (entry.id === "bio-compose") {
-      source.append(link("./engine.html#bio-vllm", t("Bio 版 MOD 与候选项 →", "Bio MODs and candidates →")));
-    }
     if (entry.id === "scientist-vllm") {
       source.append(link("./engine.html#bio-vllm", t("Bio-vLLM 引擎组成 →", "Bio-vLLM components →")));
       source.append(link("https://vllm-hust.github.io/scientist-lightweight-vllm-pages/",
@@ -239,8 +236,14 @@
   }
   function revealTarget() {
     const key = location.hash.slice(1);
-    const target = document.getElementById(key === "bio-vllm" ? "scientist-vllm" : key);
+    const aliases = new Map([
+      ["bio-vllm", "scientist-vllm"],
+      ["bio-compose", "scientist-vllm"],
+      ["bio-compose-examples", "scientist-vllm-examples"]
+    ]);
+    const target = document.getElementById(aliases.get(key) || key);
     if (!target || !content.contains(target)) return;
+    if (aliases.has(key)) history.replaceState(history.state, "", "#" + target.id);
     const dialog = target.closest("dialog");
     if (dialog && !dialog.open) dialog.showModal();
     target.scrollIntoView();
