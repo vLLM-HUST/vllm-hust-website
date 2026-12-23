@@ -1,7 +1,6 @@
 (() => {
   "use strict";
   const content = document.getElementById("bonus-content");
-  const index = document.getElementById("bonus-index");
   const language = () => window.vllmHustSite.getCurrentLang();
   const t = (zh, en) => language() === "zh" ? zh : en;
   const local = text => text[language()];
@@ -18,24 +17,48 @@
   };
 
   async function loadCatalog() {
-    const path = "data/bonus/catalog.json";
-    const [metadata, response] = await Promise.all(
-      ["data/benchmark-source-manifest.json", path].map(url => fetch(url, { cache: "no-cache" }))
+    const paths = ["data/bonus/catalog.json", "data/ecosystem.json", "data/mod-taxonomy.json"];
+    const [metadata, ...files] = await Promise.all(
+      ["data/benchmark-source-manifest.json", ...paths].map(url => fetch(url, { cache: "no-cache" }))
     );
-    if (!metadata.ok || !response.ok) throw new Error("Missing publication");
+    if (!metadata.ok || files.some(file => !file.ok)) throw new Error("Missing publication");
     const manifest = await metadata.json();
-    const rows = manifest.files.filter(row => row.website_path === path);
-    const bytes = await response.arrayBuffer();
-    const hash = await crypto.subtle.digest("SHA-256", bytes);
-    const digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
     if (manifest.repository !== "vLLM-HUST/vllm-hust-benchmark" ||
-        manifest.status !== "published-source" || !/^[a-f0-9]{40}$/.test(manifest.commit) ||
-        rows.length !== 1 || rows[0].bytes !== bytes.byteLength || rows[0].sha256 !== digest) {
-      throw new Error("Bonus publication mismatch");
+        manifest.status !== "published-source" || !/^[a-f0-9]{40}$/.test(manifest.commit)) {
+      throw new Error("Invalid publication");
     }
-    const data = JSON.parse(new TextDecoder().decode(bytes));
-    if (data.schema !== "bonus-support/v1" || !data.entries?.length) throw new Error("Empty catalog");
-    return data;
+    const [data, ecosystem, taxonomy] = await Promise.all(files.map(async (file, i) => {
+      const rows = manifest.files.filter(row => row.website_path === paths[i]);
+      const bytes = await file.arrayBuffer();
+      const hash = await crypto.subtle.digest("SHA-256", bytes);
+      const digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+      if (rows.length !== 1 || rows[0].bytes !== bytes.byteLength || rows[0].sha256 !== digest) {
+        throw new Error("Bonus publication mismatch");
+      }
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }));
+    if (data.schema !== "bonus-support/v1") throw new Error("Invalid catalog");
+
+    // Only reviewed task MODs opt in via bonus_url. A benchmark citing a MOD is not an opt-in.
+    const tasks = data.groups.find(group => group.id === "tasks")?.items || [];
+    const mods = [];
+    for (const component of ecosystem.components) {
+      const { id } = component;
+      if (!component.public_surface || component.bonus_url !== "./bonus.html#" + id ||
+          taxonomy.components[id]?.kind !== "runtime_mod") continue;
+      const task = tasks.find(item => item.id === id &&
+        item.sources.some(source => source.kind === "mod" && source.key === id));
+      const entry = data.entries.find(item => item.id === id) || task?.example;
+      if (entry?.id !== id) continue;
+      const report = task?.sources.find(source => source.kind === "report");
+      const reportUrl = report && /^[a-z0-9][a-z0-9_.-]*$/.test(report.key) &&
+        /^[a-f0-9]{40}$/.test(data.evidence_revision)
+        ? "https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/" +
+          data.evidence_revision + "/reports/" + report.key + "/README.md" : null;
+      mods.push({ entry, task, reportUrl });
+    }
+    if (!mods.length) throw new Error("No published task MODs");
+    return mods;
   }
 
   function timingPanel(id, timing) {
@@ -89,7 +112,7 @@
     return section;
   }
 
-  function exampleDialog(entry) {
+  function exampleDialog(entry, task, reportUrl) {
     const dialog = el("dialog");
     dialog.id = entry.id + "-examples";
     const heading = el("header");
@@ -101,6 +124,7 @@
     close.addEventListener("click", () => dialog.close());
     heading.append(title, close);
     dialog.append(heading, el("p", entry.platform + "  ·  " + entry.date, "meta"));
+    if (task) dialog.append(el("p", local(task.summary)));
     const examples = el("div", null, "examples");
     for (const sample of entry.samples || []) {
       const figure = el("figure");
@@ -132,6 +156,7 @@
       t("记录来源", "Source") + " · " + entry.source.repository + " @ " + entry.source.revision.slice(0, 8) +
       (entry.source.visibility === "private" ? t("（私有）", " (private)") : "") + " · " + entry.source.files.join(" · ")),
       link("./data/bonus/catalog.json", t("查看公开记录 ↗", "Public records ↗")));
+    if (reportUrl) source.append(link(reportUrl, t("实验报告 ↗", "Run report ↗")));
     if (entry.upstream?.startsWith("https://github.com/")) {
       source.append(link(entry.upstream, t("上游模型 ↗", "Upstream model ↗")));
     }
@@ -139,154 +164,58 @@
     return dialog;
   }
 
-  function evidence(source, revision) {
-    const { kind, key } = source;
-    if (!/^[a-z0-9][a-z0-9_.-]*$/.test(key)) throw new Error("Invalid evidence key");
-    switch (kind) {
-      case "publication":
-        return link("./data/" + key, key.endsWith("_evidence.json") ?
-          t("逐次记录 ↗", "Run logs ↗") : t("数据记录 ↗", "Data ↗"));
-      case "report":
-        return link("https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/" +
-          revision + "/reports/" + key + "/README.md", t("实验报告 ↗", "Run report ↗"));
-      case "mod":
-        return link("./plugins.html#" + key, "MOD · " + key + " →");
-      case "showcase":
-        return link("https://vllm-hust.github.io/" + key + "/", t("项目展示 ↗", "Project site ↗"));
-      default:
-        throw new Error("Unknown evidence type");
+  function modCard({ entry, task, reportUrl }) {
+    const card = el("article", null, "mod-card");
+    card.id = entry.id;
+    const title = el("h2", entry.name);
+    title.id = entry.id + "-title";
+    card.setAttribute("aria-labelledby", title.id);
+    const summary = entry.id === "swarmevolve"
+      ? t("为数学问题生成多个候选程序，逐轮评分并改进代码。",
+          "Generate candidate programs for math problems, score them and refine the code over successive rounds.")
+      : [...(entry.samples || []), ...(entry.responses || [])].map(item => local(item.title)).join(t("、", ", "));
+    const preview = el("div", null, "preview");
+    for (const sample of entry.samples || []) {
+      const img = el("img");
+      img.alt = local(sample.description);
+      img.src = "./data/bonus/" + encodeURIComponent(sample.image);
+      img.width = img.height = 512;
+      preview.append(img);
     }
+    const dialog = exampleDialog(entry, task, reportUrl);
+    const show = el("button", t("查看样例与实测", "Examples and results"));
+    show.type = "button";
+    show.setAttribute("aria-haspopup", "dialog");
+    show.setAttribute("aria-controls", dialog.id);
+    show.addEventListener("click", () => {
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    });
+    const actions = el("div", null, "actions");
+    actions.append(show, link("./plugins.html#" + entry.id, t("MOD 详情 →", "MOD details →")));
+    card.append(title, el("p", summary, "description"), preview,
+      el("p", entry.platform, "meta"), actions, dialog);
+    return card;
   }
-
-  function taskExample(entry) {
-    const tasks = [...(entry.samples || []), ...(entry.responses || [])].map(task => local(task.title));
-    return {
-      id: entry.id,
-      name: entry.name,
-      summary: entry.platform + " · " + tasks.join(t("、", ", ")),
-      sources: [{ kind: "mod", key: entry.id }],
-      keywords: [...(entry.samples || []), ...(entry.responses || [])].flatMap(task => Object.values(task.title)),
-      example: entry
-    };
-  }
-
-  function directory(group, revision) {
-    const section = el("section", null, "support-group");
-    section.id = group.id;
-    const heading = el("div", null, "group-heading");
-    heading.append(el("h2", local(group.title)), link("#bonus-title", t("返回目录 ↑", "Back to index ↑")));
-    const grid = el("div", null, "support-grid");
-    for (const item of group.items) {
-      const card = el("article", null, "support-card");
-      card.id = item.id;
-      card.dataset.search = [item.id, item.name, item.summary, local(group.title),
-        ...item.keywords, ...item.sources.map(source => source.key)].join(" ").toLowerCase();
-      const sources = el("div", null, "support-sources");
-      for (const source of item.sources) {
-        const anchor = evidence(source, revision);
-        anchor.title = source.key;
-        anchor.setAttribute("aria-label", item.name + " · " + anchor.textContent);
-        sources.append(anchor);
-      }
-      card.append(el("h3", item.name), el("p", item.summary), sources);
-      if (item.example) {
-        const dialog = exampleDialog(item.example);
-        const show = el("button", t("样例与性能", "Examples and timings"));
-        show.type = "button";
-        show.setAttribute("aria-haspopup", "dialog");
-        show.setAttribute("aria-controls", dialog.id);
-        show.addEventListener("click", () => {
-          dialog.showModal();
-          dialog.scrollTop = 0;
-        });
-        sources.prepend(show);
-        card.append(dialog);
-      }
-      grid.append(card);
-    }
-    section.append(heading, el("p", local(group.scope), "scope"), grid);
-    return section;
-  }
-
-  function shortcut(id, title, hint) {
-    const anchor = link("#" + id, title);
-    anchor.append(el("span", hint));
-    return anchor;
-  }
-
-  const search = document.getElementById("bonus-search");
-  const counter = document.getElementById("bonus-count");
-  const clear = document.getElementById("bonus-clear");
-  function filterCards() {
-    const query = search.value.trim().toLowerCase();
-    let total = 0;
-    for (const group of content.querySelectorAll(".support-group")) {
-      let visible = 0;
-      for (const card of group.querySelectorAll(".support-card")) {
-        card.hidden = !card.dataset.search.includes(query);
-        if (!card.hidden) visible++;
-      }
-      group.hidden = !visible;
-      const shortcut = index.querySelector('a[href="#' + group.id + '"]');
-      shortcut.hidden = !visible;
-      shortcut.querySelector("span").textContent = visible;
-      total += visible;
-    }
-    clear.hidden = !search.value;
-    counter.textContent = total
-      ? t(total + " 条记录", total + (total === 1 ? " result" : " results"))
-      : t("没有匹配项", "No matches");
-  }
-  function resetSearch() {
-    search.value = "";
-    filterCards();
-    search.focus();
-  }
-  search.addEventListener("input", filterCards);
-  clear.addEventListener("click", resetSearch);
 
   let catalog;
   function render() {
+    document.getElementById("bonus-mods").textContent = t("全部 MOD →", "All MODs →");
     if (catalog === undefined) return;
     const open = Array.from(content.querySelectorAll("details"), node => node.open);
-    index.replaceChildren();
     try {
-      const { entries, groups, evidence_revision: revision } = catalog;
-      if (!groups?.length || !/^[a-f0-9]{40}$/.test(revision)) throw new Error("Missing directory");
-      const sections = groups.map(group => {
-        const items = group.items.map(item => ({
-          ...item, name: local(item.name), summary: local(item.summary),
-          keywords: [...Object.values(item.name), ...Object.values(item.summary), ...Object.values(group.title)]
-        }));
-        if (group.id === "tasks") items.push(...entries.map(taskExample));
-        return { ...group, items };
-      });
-      content.replaceChildren(...sections.map(group => directory(group, revision)));
-      index.append(
-        ...sections.map(group => shortcut(group.id, local(group.title), group.items.length))
-      );
-      search.placeholder = t("搜索模型、任务或 MOD", "Search models or tasks");
-      search.setAttribute("aria-label", search.placeholder);
-      clear.textContent = t("清空", "Clear");
-      document.getElementById("bonus-mods").textContent = t("MOD 目录 →", "MOD catalog →");
-      document.querySelector(".bonus-tools").hidden = false;
-      filterCards();
+      content.replaceChildren(...catalog.map(modCard));
       content.querySelectorAll("details").forEach((node, i) => { node.open = !!open[i]; });
     } catch {
-      document.querySelector(".bonus-tools").hidden = true;
-      const error = el("p", t("支持记录暂不可用，请刷新重试。", "Support records are unavailable. Please reload."));
+      const error = el("p", t("MOD 样例暂不可用，请刷新重试。", "MOD examples are unavailable. Please reload."));
       error.setAttribute("role", "alert");
       content.replaceChildren(error);
     }
-    const guide = link("./dataset-introductions.html", t("数据集与测试指南", "Datasets & test guide"));
-    guide.append(el("span", "→"));
-    index.append(guide);
     content.setAttribute("aria-busy", "false");
   }
   function revealTarget() {
     const target = document.getElementById(location.hash.slice(1));
     if (!target || !content.contains(target)) return;
-    if (target.closest("[hidden]")) resetSearch();
     const dialog = target.closest("dialog");
     if (dialog && !dialog.open) dialog.showModal();
     target.scrollIntoView();
