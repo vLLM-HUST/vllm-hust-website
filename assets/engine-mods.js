@@ -96,7 +96,8 @@
       const host = item.compatibility?.host || "";
       const main = enabled.has(id) || mainIntegrations.has(id);
       const u2 = related.has(id);
-      const family = scopeOf(id, main);
+      const family = !main && ["shared", "hust", "other"].includes(item.catalog_scope)
+        ? item.catalog_scope : scopeOf(id, main);
       profiles.set(id, { family, main, u2, host, active: enabled.get(id) });
     }
     return { release, enabled, lumina, adapter, workers, manager: usesManager ? manager : null, profiles };

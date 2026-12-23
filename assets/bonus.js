@@ -112,6 +112,16 @@
     return section;
   }
 
+  function resultList(results) {
+    const list = el("dl", null, "task-results");
+    for (const row of results) {
+      const cell = el("div");
+      cell.append(el("dt", row.label), el("dd", local(row.status)));
+      list.append(cell);
+    }
+    return list;
+  }
+
   function exampleDialog(entry, task, reportUrl) {
     const dialog = el("dialog");
     dialog.id = entry.id + "-examples";
@@ -143,6 +153,7 @@
       item.append(el("strong", local(response.title)), el("p", local(response.prompt)), el("blockquote", response.answer));
       responses.append(item);
     }
+    if (entry.results?.length) examples.append(resultList(entry.results));
     if (responses.childElementCount) examples.append(responses);
     dialog.append(examples, el("p", local(entry.verification), "note"));
     if (entry.timing) dialog.append(timingPanel(entry.id, entry.timing));
@@ -159,6 +170,10 @@
     if (entry.id === "internlumina-u2") {
       source.append(link("./engine.html#lumina", t("专用引擎整合进度 →", "Specialized engine status →")));
     }
+    if (entry.id === "scientist-vllm") {
+      source.append(link("https://vllm-hust.github.io/scientist-lightweight-vllm-pages/",
+        t("Bio-vLLM 项目展示 ↗", "Bio-vLLM showcase ↗")));
+    }
     if (reportUrl) source.append(link(reportUrl, t("实验报告 ↗", "Run report ↗")));
     if (entry.upstream?.startsWith("https://github.com/")) {
       source.append(link(entry.upstream, t("上游模型 ↗", "Upstream model ↗")));
@@ -173,7 +188,7 @@
     const title = el("h2", entry.name);
     title.id = entry.id + "-title";
     card.setAttribute("aria-labelledby", title.id);
-    const summary = entry.id === "swarmevolve"
+    const summary = entry.results?.length && task ? local(task.summary) : entry.id === "swarmevolve"
       ? t("为数学问题生成多个候选程序，逐轮评分并改进代码。",
           "Generate candidate programs for math problems, score them and refine the code over successive rounds.")
       : [...(entry.samples || []), ...(entry.responses || [])].map(item => local(item.title)).join(t("、", ", "));
@@ -185,8 +200,10 @@
       img.width = img.height = 512;
       preview.append(img);
     }
+    if (entry.results?.length) preview.append(resultList(entry.results));
     const dialog = exampleDialog(entry, task, reportUrl);
-    const show = el("button", t("查看样例与实测", "Examples and results"));
+    const show = el("button", entry.results?.length ? t("查看验证范围", "Validation details")
+      : t("查看样例与实测", "Examples and results"));
     show.type = "button";
     show.setAttribute("aria-haspopup", "dialog");
     show.setAttribute("aria-controls", dialog.id);
@@ -217,7 +234,8 @@
     content.setAttribute("aria-busy", "false");
   }
   function revealTarget() {
-    const target = document.getElementById(location.hash.slice(1));
+    const key = location.hash.slice(1);
+    const target = document.getElementById(key === "bio-vllm" ? "scientist-vllm" : key);
     if (!target || !content.contains(target)) return;
     const dialog = target.closest("dialog");
     if (dialog && !dialog.open) dialog.showModal();
