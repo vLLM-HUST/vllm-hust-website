@@ -20,7 +20,16 @@ body[data-page="plugins"] .stack-overview h2 {
 .stack-overview h2 a { color: inherit; text-decoration: none; }
 .stack-overview h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .stack-overview h2 small { color: var(--stack-accent); font-size: .78rem; }
-.stack-overview section:last-child h2 small { color: #89500b; }
+.engine-choices #bio-vllm, .stack-overview .bio-overview { grid-column: 1 / -1; }
+#bio-vllm .engine-stack { margin-top: 16px; }
+.stack-overview > section.bio-overview { border-left: 0; border-top: 1px solid var(--stack-line); }
+@media (min-width: 961px) {
+  .stack-overview .bio-overview, .engine-stack[data-engine-stack="bio"] {
+    display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center;
+  }
+  body[data-page="plugins"] .bio-overview h2 { margin-bottom: 0; }
+}
+.stack-overview section + section h2 small { color: #89500b; }
 .engine-stack { display: grid; gap: 10px; font-size: .82rem; line-height: 1.55; }
 .engine-choice .engine-stack { margin: 0 0 22px; padding-top: 16px; border-top: 1px solid var(--stack-line); }
 .engine-choice:has(.engine-stack) dl { margin-bottom: 4px; }

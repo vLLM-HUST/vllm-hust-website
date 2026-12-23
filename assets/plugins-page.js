@@ -593,6 +593,8 @@
         };
         tag.append(scope[item.id] || host);
       }
+    } else if (family === "hust" && profile.bio) {
+      tag.append(label + " · ", link("bio-vllm", "Bio-vLLM"));
     } else if (family === "hust" && profile.u2) {
       const role = item.id === engineModel.adapter?.id
         ? (zh ? "文本适配器" : "Text adapter")
@@ -617,7 +619,6 @@
       else if (item.id === "lmcache-ascend-connector") tag.append("LMCache · vLLM Ascend");
       else if (item.id === "pd-dual-path") tag.append("C.2 MultiConnector");
       else if (item.catalog_scope === "other" && host) tag.append(host);
-      else if (item.id === "scientist-vllm") tag.append("Bio-vLLM");
       else if (item.id === "editspec") tag.append(zh ? "EditSpec 离线环境" : "EditSpec offline harness");
       else if (item.id === "opfuse") tag.append(zh ? "示例宿主" : "Example host");
       else if (item.id === "ascend-mapped-kv-offload") tag.append(zh ? "仅接口定义" : "Interface only");

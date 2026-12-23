@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Compare the stable vLLM-HUST Engine for text serving with the InternLumina-U2 multimodal engine under development." />
+  <meta name="description" content="Compare vLLM-HUST Engine, InternLumina-U2 and Bio-vLLM for text, multimodal and scientific inference." />
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/engine.html" />
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
   <title>Inference engines · vLLM-HUST</title>
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./assets/product-publications.css?v=20261118" />
   <link rel="stylesheet" href="./assets/product-layout.css?v=product-layout-20261118-r1&amp;layout=20261217" />
   <link rel="stylesheet" href="./assets/engine-family.css?v=20261223" />
-  <link rel="stylesheet" href="./assets/engine-mods.css?v=20261223-2" />
+  <link rel="stylesheet" href="./assets/engine-mods.css?v=20261223-7" />
 </head>
 <body data-page="engine" class="product-home product-engine">
   <nav class="site-nav">
@@ -40,6 +40,7 @@
     <nav aria-label="Product sections" class="product-jumps">
       <a href="#main-engine"><span class="lang-zh">主引擎</span><span class="lang-en">Main engine</span></a>
       <a href="#lumina"><span class="lang-zh">Lumina 引擎</span><span class="lang-en">Lumina engine</span></a>
+      <a href="#bio-vllm">Bio-vLLM</a>
       <a href="#workflow"><span class="lang-zh">R11 安装</span><span class="lang-en">Install R11</span></a>
       <a href="#product-details"><span class="lang-zh">版本与实现</span><span class="lang-en">Releases</span></a>
       <a class="publications-shortcut" href="#publications"><span class="lang-zh">相关论文</span><span class="lang-en">Publications</span></a>
@@ -83,6 +84,18 @@
           <div class="product-actions">
             <a class="product-button" href="./bonus.html#internlumina-u2-examples"><span class="lang-zh">查看 MOD 样例 →</span><span class="lang-en">View MOD examples →</span></a>
             <a class="product-text-link" href="./plugins.html?product=engine&amp;engine=lumina#plugin-catalog"><span class="lang-zh">Lumina MOD</span><span class="lang-en">Lumina MODs</span> →</a>
+          </div>
+        </article>
+        <article class="engine-choice" id="bio-vllm" aria-labelledby="bio-vllm-title">
+          <div class="engine-identity">
+            <span><span class="lang-zh">场景引擎 · 科学模型推理</span><span class="lang-en">Scientific model inference</span></span>
+            <span class="product-status"><span class="lang-zh">实验阶段</span><span class="lang-en">Experimental</span></span>
+          </div>
+          <h2 id="bio-vllm-title">Bio-vLLM</h2>
+          <p><span class="lang-zh">Bio-vLLM 基于 vLLM-HUST，代码位于 scientist-lightweight-vllm 仓库。Bio Compose 负责装配组件。</span><span class="lang-en">Bio-vLLM builds on vLLM-HUST. The scientist-lightweight-vllm repository contains the implementation, including Bio Compose for component assembly.</span></p>
+          <div class="engine-stack" data-engine-stack="bio"></div>
+          <div class="product-actions">
+            <a class="product-text-link" href="./bonus.html#scientist-vllm-examples"><span class="lang-zh">查看验证范围 →</span><span class="lang-en">View validation details →</span></a>
           </div>
         </article>
       </div>
@@ -491,7 +504,7 @@ python run_all.py --config evaluation.json</code></pre>
 };
   </script>
   <script src="./assets/site.js?v=engine-navigation-20261117&amp;ui=product-workspace-20261119-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219"></script>
-  <script src="./assets/engine-mods.js?v=20261223-6"></script>
+  <script src="./assets/engine-mods.js?v=20261223-7"></script>
   <script src="./assets/product-layout.js?v=product-anchors-20261119-r2"></script>
 </body>
 </html>

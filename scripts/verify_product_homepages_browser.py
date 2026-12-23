@@ -281,7 +281,7 @@ def verify_product_layout(page, product, width, theme, language):
         )
     if product in ("engine", "control-plane"):
         expect(main.locator(".product-jumps > a")).to_have_count(
-            5 if product == "engine" else 3
+            6 if product == "engine" else 3
         )
         expect(main.locator(".engine-profile > .engine-layer")).to_have_count(3)
         expect(main.locator(".product-start-grid > section")).to_have_count(2)
@@ -400,6 +400,7 @@ def verify_product_deep_links(browser, args):
             expect(page).to_have_url(url + "#publications")
             if slug == "engine":
                 for anchor in (
+                    "#bio-vllm",
                     "#lumina",
                     "#main-engine",
                     "#results",
