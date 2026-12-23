@@ -31,7 +31,10 @@
   const portableTools = new Set(["traceloom", "llm-serving-cost-pricing-model", "scheduler-policy-lab"]);
   const multiHost = new Set(["vllm-hust-extension-manager", "bidkv"]);
   const mainIntegrations = new Set(["swarmevolve", "greedy-bf16-native", "accepted-state-fusion"]);
+  const luminaAdapter = "internlumina-u2-text";
+  const luminaWorkers = ["u2-block-kv", "u2-ops"];
   const runtimeInterfaces = new Set([
+    luminaAdapter, ...luminaWorkers,
     // Scheduler, KV connector, loader and configuration interfaces in the HUST runtime.
     "mooncake-vllm-connectors", "pegaflow-vllm-connectors", "superload", "prefix-router-migration",
     "kv-tiering-migration", "knorm-migration", "slicegpt-migration", "pipeline-microbatch-migration",
@@ -79,7 +82,9 @@
     const manager = mods.get("vllm-hust-extension-manager");
     // The U2 runtime bridge records its manager dependency separately from R11.
     const usesManager = manager && lumina?.compatibility?.versions?.some(v => /\bExtension Manager\b/.test(v));
-    const related = new Set([lumina?.id, usesManager && manager.id].filter(Boolean));
+    const adapter = mods.get(luminaAdapter);
+    const workers = luminaWorkers.map(id => mods.get(id)).filter(Boolean);
+    const related = new Set([adapter?.id, ...workers.map(item => item.id), lumina?.id, usesManager && manager.id].filter(Boolean));
     const profiles = new Map();
     for (const [id, item] of mods) {
       const host = item.compatibility?.host || "";
@@ -88,7 +93,7 @@
       const family = scopeOf(id, main);
       profiles.set(id, { family, main, u2, host, active: enabled.get(id) });
     }
-    return { release, enabled, lumina, manager: usesManager ? manager : null, profiles };
+    return { release, enabled, lumina, adapter, workers, manager: usesManager ? manager : null, profiles };
   }
 
   function condition(value) {
@@ -129,12 +134,15 @@
       if (optional.length) add(t("按条件启用", "Conditional") + " · " + optional.length,
         optional.map(item => link(item, item.name + " · " + condition(item.condition))));
     } else {
-      add(t("文本服务", "Text serving"), [t("基于 vLLM-HUST R11，使用 U2 文本适配器。", "U2 text adapter running on vLLM-HUST R11.")]);
-      add(t("可选组件", "Optional"), [t("Block KV 和 U2 Ops 分别验证。", "Block KV and U2 Ops were tested separately.")]);
+      if (model.adapter) add(t("文本基础", "Text base"), [
+        link(model.adapter, t("文本适配器 · vLLM-HUST R11", "Text adapter · vLLM-HUST R11"))
+      ]);
+      if (model.workers.length) add(t("可选组件", "Optional"), model.workers.map(item =>
+        link(item, item.name.split(" · ")[0])));
       if (model.manager) add(t("扩展管理", "Manager"), [link(model.manager)]);
       if (model.lumina) add(t("独立多模态", "Standalone"), [link(model.lumina)]);
 
-      fragment.append(el("p", t("独立 MOD 在 torch-npu 进程运行，尚无统一发布组合。", "The standalone MOD runs in a separate torch-npu process. No combined release yet."), "stack-note"));
+      fragment.append(el("p", t("两项优化分别验证，均依赖文本适配器。多模态 MOD 在独立的 torch-npu 进程运行。", "Both options require the text adapter and were tested separately. Multimodal tasks run in a separate torch-npu process."), "stack-note"));
     }
     root.replaceChildren(fragment);
   }

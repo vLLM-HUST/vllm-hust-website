@@ -554,11 +554,11 @@
       hust: ["按 vLLM-HUST 和昇腾后端的接入接口归类。兼容版本与验证状态见各卡片。", "Grouped by integration with vLLM-HUST and its Ascend backend. Check each card for versions and validation."],
       other: ["包括其他运行环境、独立进程和仍缺宿主接入的组件。", "Includes other runtimes, standalone processes and components awaiting host integration."],
       main: ["当前显示主引擎相关 MOD，含通用组件。", "Showing main engine MODs, including shared components."],
-      lumina: ["下列卡片对应独立多模态 MOD 和共用管理工具。", "Showing the standalone Lumina MOD and shared manager."]
+      lumina: ["文本服务由 R11 文本适配器接入。两项优化分别验证。多模态 MOD 独立运行。", "The R11 text adapter supports two optional optimizations. The standalone multimodal MOD and shared manager are listed separately."]
     };
     const hint = document.querySelector("[data-engine-hint]");
     hint.textContent = hints[selectedEngine][zh ? 0 : 1];
-    if (["hust", "other", "lumina"].includes(selectedEngine) && engineModel.lumina) {
+    if (["hust", "other", "lumina"].includes(selectedEngine) && engineModel.adapter) {
       const textRoute = element("a", "", zh ? "Lumina 文本服务 · vLLM-HUST R11 ↗" : "Lumina text serving · vLLM-HUST R11 ↗");
       textRoute.href = "./engine.html#lumina";
       hint.append(" ", textRoute);
@@ -591,6 +591,11 @@
         };
         tag.append(scope[item.id]);
       }
+    } else if (family === "hust" && profile.u2) {
+      const role = item.id === engineModel.adapter?.id
+        ? (zh ? "文本适配器" : "Text adapter")
+        : (zh ? "可选 Worker" : "Optional worker");
+      tag.append(label + " · ", link("lumina", "R11 · Lumina " + role));
     } else if (family === "hust") {
       tag.append(link("main-engine", label));
       if (!active) {
@@ -1159,6 +1164,7 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
     ].filter(Boolean);
     return [
       item.id, item.name, item.name_en, item.name_zh, item.summary_zh, item.summary_en,
+      item.id === engineModel.adapter?.id ? "Lumina 文本适配器 Lumina text adapter" : "",
       local(item, "catalog_project_name"), local(item, "catalog_project_summary"),
       local(item, "catalog_role"), local(item, "catalog_independent_reason"), item.artifact_type,
       item.system_role, item.delivery_model, item.ownership, item.maturity,
@@ -2290,7 +2296,7 @@ vllm-hust-ext extension check ${extensionId}`
     let target = catalog;
     const appendGroup = (title, items, kind) => {
       if (!items.length) return;
-      if (kind !== "current-release") items.sort((leftProject, rightProject) => {
+      if (kind !== "current-release" && kind !== "lumina-text") items.sort((leftProject, rightProject) => {
         const left = leftProject.primary;
         const right = rightProject.primary;
         if (isPerformanceCandidate(left) && isPerformanceCandidate(right)) {
@@ -2339,15 +2345,8 @@ vllm-hust-ext extension check ${extensionId}`
         header.append(link);
       }
       section.append(header); target = section;
-      if (selectedEngine === "lumina" || selectedEngine === "shared") {
-        const zh = language() === "zh";
-        const shared = project => matchesEngine(project, "shared");
-        appendGroup(zh ? "多模态独立进程" : "Standalone multimodal process", matches.filter(project => !shared(project)), "lumina");
-        appendGroup(engineLabels().shared, matches.filter(shared), "shared");
-        catalog.append(section);
-        return;
-      }
-      const pinned = matches.filter(project => project.releaseItems.length);
+      const groupRelease = !["lumina", "shared"].includes(selectedEngine);
+      const pinned = groupRelease ? matches.filter(project => project.releaseItems.length) : [];
       if (pinned.length) {
         const rank = project => Math.min(...project.releaseItems.map(item => item.rank));
         pinned.sort((left, right) => rank(left) - rank(right));
@@ -2355,7 +2354,21 @@ vllm-hust-ext extension check ${extensionId}`
         appendGroup(language() === "zh" ? `${id} · 主引擎发布组合` : `${id} · Main engine release components`,
           pinned, "current-release");
       }
-      const remaining = matches.filter(project => !project.releaseItems.length);
+      let remaining = matches.filter(project => !pinned.includes(project));
+      if (selectedEngine === "lumina" || selectedEngine === "hust") {
+        const textMods = [engineModel.adapter, ...engineModel.workers]
+          .map(item => remaining.find(project => project.primary.id === item?.id)).filter(Boolean);
+        appendGroup(language() === "zh" ? "Lumina 文本服务 · 基于 vLLM-HUST R11" : "Lumina text serving on vLLM-HUST R11",
+          textMods, "lumina-text");
+        remaining = remaining.filter(project => !textMods.includes(project));
+      }
+      if (!groupRelease) {
+        appendGroup(language() === "zh" ? "多模态独立进程" : "Standalone multimodal process",
+          remaining.filter(project => matchesEngine(project, "other")), "lumina");
+        appendGroup(engineLabels().shared, remaining.filter(project => matchesEngine(project, "shared")), "shared");
+        catalog.append(section);
+        return;
+      }
       groups.forEach(([kind, title]) => {
         appendGroup(title, remaining.filter(project => project.kind === kind), kind);
       });

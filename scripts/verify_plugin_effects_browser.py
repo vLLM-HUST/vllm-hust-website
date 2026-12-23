@@ -11,14 +11,22 @@ from playwright.sync_api import expect, sync_playwright
 from verify_product_homepages_browser import CONTRAST
 
 
+LUMINA_TEXT = ["internlumina-u2-text", "u2-block-kv", "u2-ops"]
+
+
 def check_engine_stacks(page, ids):
     main = page.locator('[data-engine-stack="main"] [data-stack-mod]')
     expect(main).to_have_count(len(ids))
     assert main.evaluate_all("nodes => nodes.map(n => n.dataset.stackMod)") == ids
     lumina = page.locator('[data-engine-stack="lumina"]')
-    expect(lumina.locator("[data-stack-mod]")).to_have_count(2)
-    for target in ("vllm-hust-extension-manager", "internlumina-u2"):
-        expect(lumina.locator(f'[data-stack-mod="{target}"]')).to_be_visible()
+    targets = [*LUMINA_TEXT, "vllm-hust-extension-manager", "internlumina-u2"]
+    expect(lumina.locator("[data-stack-mod]")).to_have_count(len(targets))
+    for target in targets:
+        chip = lumina.locator(f'[data-stack-mod="{target}"]')
+        expect(chip).to_be_visible()
+        expect(chip).to_have_attribute(
+            "href", re.compile(rf"(?:\./plugins\.html)?#{target}$")
+        )
     expect(lumina).to_contain_text("vLLM-HUST R11")
     expect(lumina.locator(".stack-note")).to_contain_text("torch-npu")
 
@@ -64,6 +72,17 @@ def check_engine_scopes(page, ids, lang):
             expect(
                 page.locator('[data-engine-hint] a[href="./engine.html#lumina"]')
             ).to_contain_text("vLLM-HUST R11")
+            assert (
+                page.locator(".plugin-category-lumina-text .plugin-card").evaluate_all(
+                    read_ids
+                )
+                == LUMINA_TEXT
+            )
+            for target in LUMINA_TEXT:
+                expect(page.locator(f"#{target} .engine-scope a")).to_have_attribute(
+                    "href", "./engine.html#lumina"
+                )
+                expect(page.locator(f"#{target} .release-component")).to_have_count(0)
             expect(page.locator("#swarmevolve")).to_be_visible()
             expect(page.locator("#swarmevolve .release-component")).to_have_count(0)
     assert set.union(*groups.values()) == expected
@@ -364,9 +383,16 @@ def check_product_views(page, taxonomy):
         f"{base_url}?product=engine&engine=lumina#plugin-catalog",
         wait_until="domcontentloaded",
     )
-    expect(cards).to_have_count(2)
-    expect(cards.first).to_have_attribute("id", "internlumina-u2")
-    expect(cards.last).to_have_attribute("id", "vllm-hust-extension-manager")
+    expected_lumina = [*LUMINA_TEXT, "internlumina-u2", "vllm-hust-extension-manager"]
+    expect(cards).to_have_count(len(expected_lumina))
+    assert cards.evaluate_all("nodes => nodes.map(n => n.id)") == expected_lumina
+    search = page.locator("[data-plugin-search]")
+    for query, target in zip(
+        ("Lumina 文本适配器", "Block KV", "U2 Ops"), LUMINA_TEXT, strict=True
+    ):
+        search.fill(query)
+        expect(page.locator(f"#{target}")).to_be_visible()
+    search.fill("")
     expect(page.locator("[data-pinned-release]")).to_have_count(0)
     page.goto(f"{base_url}?product=unknown", wait_until="domcontentloaded")
     expect(all_products).to_have_attribute("aria-pressed", "true")
