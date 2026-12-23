@@ -26,6 +26,35 @@
   }
   const read = async path => verified(await fetch(path, { cache: "no-store" }), path);
 
+  // Catalog views group implementations by their entry points, not free-form host text.
+  // This does not change version requirements, result bindings or release membership.
+  const portableTools = new Set(["traceloom", "llm-serving-cost-pricing-model", "scheduler-policy-lab"]);
+  const multiHost = new Set(["vllm-hust-extension-manager", "bidkv"]);
+  const mainIntegrations = new Set(["swarmevolve", "greedy-bf16-native", "accepted-state-fusion"]);
+  const runtimeInterfaces = new Set([
+    // Scheduler, KV connector, loader and configuration interfaces in the HUST runtime.
+    "mooncake-vllm-connectors", "pegaflow-vllm-connectors", "superload", "prefix-router-migration",
+    "kv-tiering-migration", "knorm-migration", "slicegpt-migration", "pipeline-microbatch-migration",
+    "kv-transfer-observability-migration", "request-lifecycle-profiler", "core-attention-boundary",
+    "graph-coverage", "prefill-admission", "dla", "specbudget", "colonels-moe",
+    // Ascend runner, operators, model hooks and version-specific host checks.
+    "adm", "diffspec", "vspec", "ascend-quant-toolkit", "kvcompress-ascend", "pyramidkv-ascend-migration",
+    "quantized-kv-cache-migration", "simllm-migration", "split-batch-full-graph-migration",
+    "ascend-attention-boundary", "gdn-state-codec", "vllm-hust-opset", "muxpd", "gdn-optimizations",
+    "runtime-micro-optimizations", "ascend-attention-optimizations", "hybrid-spec", "latchmoe",
+    "ascend-adaptive-quantized-kv", "memory-tracker",
+    // Keep implementation scope independent of availability of the release manifest.
+    "betterscale", "prefill-microflow", "kv-materialization-arrival-control", "hust-m01-correction",
+    "hust-joint-packed", "sealed-serving-warmup", "guarded-progress-async", "capacity-tuning",
+    "short-prefill-tail", "intern-s2", "state-page-copy"
+  ]);
+
+  function scopeOf(id, main) {
+    if (multiHost.has(id) || portableTools.has(id)) return "shared";
+    if (main || runtimeInterfaces.has(id)) return "hust";
+    return "other";
+  }
+
   function build(history, registry, taxonomy) {
     const mods = new Map(registry.components.filter(item => item.public_surface !== false &&
       ["runtime_mod", "connector_mod", "tool_mod"].includes(taxonomy[item.id]?.kind)).map(item => [item.id, item]));
@@ -54,11 +83,9 @@
     const profiles = new Map();
     for (const [id, item] of mods) {
       const host = item.compatibility?.host || "";
-      const main = enabled.has(id) || /^vLLM-HUST (Engine\b|R\d+\b)/i.test(host);
+      const main = enabled.has(id) || mainIntegrations.has(id);
       const u2 = related.has(id);
-      // A manager or manifest alone does not identify the serving runtime.
-      const hust = main || /\bvllm(?:[- ]ascend)?[- ]hust\b(?! extension manager)|\bHUST V1 scheduler\b/i.test(host);
-      const family = main && u2 ? "shared" : hust ? "hust" : "other";
+      const family = scopeOf(id, main);
       profiles.set(id, { family, main, u2, host, active: enabled.get(id) });
     }
     return { release, enabled, lumina, manager: usesManager ? manager : null, profiles };
@@ -102,10 +129,12 @@
       if (optional.length) add(t("按条件启用", "Conditional") + " · " + optional.length,
         optional.map(item => link(item, item.name + " · " + condition(item.condition))));
     } else {
+      add(t("文本服务", "Text serving"), [t("基于 vLLM-HUST R11，使用 U2 文本适配器。", "U2 text adapter running on vLLM-HUST R11.")]);
+      add(t("可选组件", "Optional"), [t("Block KV 和 U2 Ops 分别验证。", "Block KV and U2 Ops were tested separately.")]);
       if (model.manager) add(t("扩展管理", "Manager"), [link(model.manager)]);
-      if (model.lumina) add(t("独立运行", "Standalone"), [link(model.lumina)]);
-      add(t("文本适配", "Text adapter"), [t("U2 文本适配器分别与 Block KV、U2 Ops 单独验证。", "Block KV and U2 Ops are tested separately with the U2 text adapter.")]);
-      fragment.append(el("p", t("整合中，尚无统一发布组合。", "Integration in progress. No combined release yet."), "stack-note"));
+      if (model.lumina) add(t("独立多模态", "Standalone"), [link(model.lumina)]);
+
+      fragment.append(el("p", t("独立 MOD 在 torch-npu 进程运行，尚无统一发布组合。", "The standalone MOD runs in a separate torch-npu process. No combined release yet."), "stack-note"));
     }
     root.replaceChildren(fragment);
   }

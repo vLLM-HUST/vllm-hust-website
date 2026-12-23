@@ -550,13 +550,19 @@
     }));
     const hints = {
       all: ["按宿主筛选引擎 MOD，再次点击可取消。", "Filter engine MODs by host. Select again to clear."],
-      shared: ["主引擎与 Lumina 均有使用记录，版本可能不同。", "Used by both the main engine and Lumina. Versions may differ."],
-      hust: ["适配 vLLM-HUST 的组件。勾选下方选项可查看完整发布组合，含通用组件。", "These MODs target vLLM-HUST. Use the checkbox below for the full release, including shared MODs."],
-      other: ["含 Lumina、SGLang、上游 vLLM 及未注明宿主的项目。", "Includes Lumina, SGLang, upstream vLLM and projects without a documented host."],
+      shared: ["涵盖多宿主适配器和独立工具。通用范围见卡片，实际启用情况见各引擎清单。", "Includes multi-host adapters and independent tools. See each card for scope and each engine for activation."],
+      hust: ["按 vLLM-HUST 和昇腾后端的接入接口归类。兼容版本与验证状态见各卡片。", "Grouped by integration with vLLM-HUST and its Ascend backend. Check each card for versions and validation."],
+      other: ["包括其他运行环境、独立进程和仍缺宿主接入的组件。", "Includes other runtimes, standalone processes and components awaiting host integration."],
       main: ["当前显示主引擎相关 MOD，含通用组件。", "Showing main engine MODs, including shared components."],
-      lumina: ["当前显示 Lumina 专用 MOD 和共用管理工具。", "Showing the standalone Lumina MOD and shared manager."]
+      lumina: ["下列卡片对应独立多模态 MOD 和共用管理工具。", "Showing the standalone Lumina MOD and shared manager."]
     };
-    document.querySelector("[data-engine-hint]").textContent = hints[selectedEngine][zh ? 0 : 1];
+    const hint = document.querySelector("[data-engine-hint]");
+    hint.textContent = hints[selectedEngine][zh ? 0 : 1];
+    if (["hust", "other", "lumina"].includes(selectedEngine) && engineModel.lumina) {
+      const textRoute = element("a", "", zh ? "Lumina 文本服务 · vLLM-HUST R11 ↗" : "Lumina text serving · vLLM-HUST R11 ↗");
+      textRoute.href = "./engine.html#lumina";
+      hint.append(" ", textRoute);
+    }
   }
 
   function engineBadge(item) {
@@ -572,7 +578,19 @@
     };
     const label = engineLabels()[family];
     if (family === "shared") {
-      tag.append(label + " · ", link("main-engine", zh ? "主引擎" : "Main"), " / ", link("lumina", "Lumina"));
+      tag.append(label + " · ");
+      if (profile.u2 && profile.main) {
+        tag.append(link("main-engine", zh ? "主引擎" : "Main"), " / ", link("lumina", "Lumina"));
+      } else {
+        const scope = {
+          "vllm-hust-extension-manager": zh ? "多宿主管理" : "Multi-host manager",
+          bidkv: "vLLM / SGLang",
+          traceloom: zh ? "离线轨迹分析" : "Offline trace analysis",
+          "llm-serving-cost-pricing-model": zh ? "离线成本计算" : "Offline cost model",
+          "scheduler-policy-lab": zh ? "仅策略函数" : "Policy functions only"
+        };
+        tag.append(scope[item.id]);
+      }
     } else if (family === "hust") {
       tag.append(link("main-engine", label));
       if (!active) {
@@ -581,11 +599,14 @@
         if (currentRelease) tag.append(zh ? " · 未列入当前版" : " · Outside current release");
       }
     } else {
-      tag.append(label);
-      if (profile.u2) tag.append(" · ", link("lumina", "Lumina"));
-      else if (/\bSGLang\b/i.test(host)) tag.append(" · SGLang");
-      else if (/\bvllm\b/i.test(host)) tag.append(" · vLLM");
-      else if (!host) tag.append(zh ? " · 宿主未注明" : " · Host unspecified");
+      tag.append(label + " · ");
+      if (profile.u2) tag.append(link("lumina", zh ? "U2 独立进程" : "U2 standalone"), " · torch-npu");
+      else if (item.id.startsWith("stateaxis-")) tag.append("StateAxis");
+      else if (item.id === "sglang-prepared-dispatch") tag.append("SGLang");
+      else if (item.id === "cuda-mtp") tag.append(zh ? "特定 vLLM CUDA 版本" : "Specific vLLM CUDA build");
+      else if (item.id === "opfuse") tag.append(zh ? "示例宿主" : "Example host");
+      else if (item.id === "ascend-mapped-kv-offload") tag.append(zh ? "仅接口定义" : "Interface only");
+      else tag.append(zh ? "接入待核查" : "Integration not reviewed");
     }
     tag.dataset.scope = family;
     if (host) tag.title = host;
@@ -2321,7 +2342,7 @@ vllm-hust-ext extension check ${extensionId}`
       if (selectedEngine === "lumina" || selectedEngine === "shared") {
         const zh = language() === "zh";
         const shared = project => matchesEngine(project, "shared");
-        appendGroup(zh ? "Lumina 专用" : "Lumina only", matches.filter(project => !shared(project)), "lumina");
+        appendGroup(zh ? "多模态独立进程" : "Standalone multimodal process", matches.filter(project => !shared(project)), "lumina");
         appendGroup(engineLabels().shared, matches.filter(shared), "shared");
         catalog.append(section);
         return;

@@ -39,7 +39,7 @@
   <main class="product-shell"><nav aria-label="产品" class="product-switcher" id="product-stack"><a aria-current="page" data-i18n-common="navEngine" href="./engine.html">Engine</a><span aria-hidden="true">/</span><a data-i18n-common="navControlPlane" href="./control-plane.html">Control Plane</a><span aria-hidden="true">/</span><a data-i18n-common="navContinuum" href="./continuum.html">Continuum</a></nav>
     <nav aria-label="Product sections" class="product-jumps">
       <a href="#main-engine"><span class="lang-zh">主引擎</span><span class="lang-en">Main engine</span></a>
-      <a href="#lumina"><span class="lang-zh">Lumina 专用引擎</span><span class="lang-en">Lumina engine</span></a>
+      <a href="#lumina"><span class="lang-zh">Lumina 引擎</span><span class="lang-en">Lumina engine</span></a>
       <a href="#workflow"><span class="lang-zh">R11 安装</span><span class="lang-en">Install R11</span></a>
       <a href="#product-details"><span class="lang-zh">版本与实现</span><span class="lang-en">Releases</span></a>
       <a class="publications-shortcut" href="#publications"><span class="lang-zh">相关论文</span><span class="lang-en">Publications</span></a>
@@ -70,14 +70,14 @@
         </article>
         <article class="engine-choice" id="lumina" aria-labelledby="lumina-title">
           <div class="engine-identity">
-            <span><span class="lang-zh">专用引擎 · 多模态推理</span><span class="lang-en">Specialized engine · Multimodal inference</span></span>
+            <span><span class="lang-zh">场景引擎 · 多模态推理</span><span class="lang-en">Multimodal inference</span></span>
             <span class="product-status"><span class="lang-zh">整合中</span><span class="lang-en">Integration in progress</span></span>
           </div>
           <h2 id="lumina-title">InternLumina-U2</h2>
           <p><span class="lang-zh">面向文生图、图像编辑、看图问答和文本生成，目标是统一文本与图像推理。</span><span class="lang-en">Bringing text serving and image processing together for image generation, editing, visual questions and text generation.</span></p>
           <dl>
-            <div><dt><span class="lang-zh">整合范围</span><span class="lang-en">Components</span></dt><dd><span class="lang-zh">R11 文本服务与多模态独立进程分开验证。</span><span class="lang-en">R11 text serving and standalone multimodal inference are tested separately.</span></dd></div>
-            <div><dt><span class="lang-zh">可用范围</span><span class="lang-en">Availability</span></dt><dd><span class="lang-zh">专用引擎尚未发布。现有样例和实测来自独立 MOD。</span><span class="lang-en">Examples cover the standalone MOD. The integrated engine has no public release yet.</span></dd></div>
+            <div><dt><span class="lang-zh">整合范围</span><span class="lang-en">Components</span></dt><dd><span class="lang-zh">文本服务通过模型注册和自定义 Worker 接入 vLLM-HUST R11。</span><span class="lang-en">Text serving uses vLLM-HUST R11 with model registration and a custom worker.</span></dd></div>
+            <div><dt><span class="lang-zh">可用范围</span><span class="lang-en">Availability</span></dt><dd><span class="lang-zh">整合版尚未发布。现有样例和实测来自独立 MOD。</span><span class="lang-en">Examples cover the standalone MOD. The integrated engine has no public release yet.</span></dd></div>
           </dl>
           <div class="engine-stack" data-engine-stack="lumina"></div>
           <div class="product-actions">
@@ -491,7 +491,7 @@ python run_all.py --config evaluation.json</code></pre>
 };
   </script>
   <script src="./assets/site.js?v=engine-navigation-20261117&amp;ui=product-workspace-20261119-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219"></script>
-  <script src="./assets/engine-mods.js?v=20261223-2"></script>
+  <script src="./assets/engine-mods.js?v=20261223-3"></script>
   <script src="./assets/product-layout.js?v=product-anchors-20261119-r2"></script>
 </body>
 </html>
