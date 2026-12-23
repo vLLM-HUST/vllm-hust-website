@@ -12,8 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fira+Code&family=Sora:wght@600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217">
 <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217">
-<link rel="stylesheet" href="./assets/plugins.css?v=mod-directory-20261214&amp;layout=20261217&amp;view=20261219&amp;compact=20261219">
-  <link rel="stylesheet" href="./assets/engine-mods.css?v=20261223-7" />
+<link rel="stylesheet" href="./assets/plugins.css?v=mod-directory-20261214&amp;distributions=20261223&amp;layout=20261217&amp;view=20261219&amp;compact=20261219">
+  <link rel="stylesheet" href="./assets/engine-mods.css?v=20261223-9" />
 </head>
 <body data-page="plugins">
   <nav class="site-nav">
@@ -76,21 +76,22 @@
     <section id="engine-map" aria-label="Engine MODs" hidden>
       <div class="stack-overview">
         <section>
-          <h2><a href="./engine.html#main-engine">vLLM-HUST Engine ↗</a><small data-release-label></small></h2>
+          <h2><a href="./engine.html#main-engine">vllm-hust-engine ↗</a><small data-release-label></small></h2>
           <div class="engine-stack" data-engine-stack="main"></div>
         </section>
         <section>
-          <h2><a href="./engine.html#lumina">InternLumina-U2 ↗</a><small><span class="lang-zh">整合中</span><span class="lang-en">In development</span></small></h2>
+          <h2><a href="./engine.html#lumina">vllm-hust-engine-lumina ↗</a><small><span class="lang-zh">规划中</span><span class="lang-en">Planned</span></small></h2>
           <div class="engine-stack" data-engine-stack="lumina"></div>
         </section>
-        <section class="bio-overview">
-          <h2><a href="./engine.html#bio-vllm">Bio-vLLM ↗</a><small><span class="lang-zh">实验阶段</span><span class="lang-en">Experimental</span></small></h2>
+        <section>
+          <h2><a href="./engine.html#bio-vllm">vllm-hust-engine-bio ↗</a><small><span class="lang-zh">规划中</span><span class="lang-en">Planned</span></small></h2>
           <div class="engine-stack" data-engine-stack="bio"></div>
         </section>
       </div>
     </section>
     <section id="plugin-catalog" class="plugin-controls" aria-label="MOD filters">
 <div class="engine-filters" hidden>
+  <div data-distribution-filters role="group"></div>
   <div data-engine-filters role="group"></div>
   <p data-engine-hint></p>
 </div>
@@ -109,9 +110,6 @@
 </button>
 </section>
     <div class="workshop-scope-note">
-      <label class="release-only" hidden><input type="checkbox" data-release-only>
-        <span class="lang-zh">只看主引擎发布组合</span><span class="lang-en">Main release only</span>
-      </label>
       <span id="model-scope">
       <span class="lang-en">Model results cover runtime and connector MODs.</span>
       <span class="lang-zh">模型筛选仅限运行时与连接器 MOD。</span>
@@ -1074,8 +1072,8 @@ Open <a href="./data/ecosystem.json">the canonical registry mirror</a>.</p>
 </script>
 <script src="./assets/plugin-performance.js?v=mod-review-20261110"></script>
 <script src="./assets/ecosystem-catalog.js?v=catalog-audit-20261105"></script>
-<script src="./assets/engine-mods.js?v=20261223-7"></script>
-  <script src="./assets/plugins-page.js?v=tp2-diagnostics-20261213&amp;engines=20261223-7&amp;bonus=20261214-2&amp;view=20261219&amp;compact=20261219">
+<script src="./assets/engine-mods.js?v=20261223-8"></script>
+  <script src="./assets/plugins-page.js?v=tp2-diagnostics-20261213&amp;engines=20261223-8&amp;bonus=20261214-2&amp;view=20261219&amp;compact=20261219">
 </script>
 </body>
 </html>

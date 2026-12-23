@@ -95,6 +95,7 @@ def check_engine_scopes(page, ids, lang, components):
             facts = page.locator("#scientist-vllm .plugin-compatibility-facts dd")
             expect(facts.nth(0)).to_have_text("vLLM-HUST")
             expect(facts.nth(1)).to_have_text("Bio-vLLM")
+            expect(facts.nth(2)).to_have_text("vllm-hust-engine-bio")
             expect(page.locator("#swarmevolve")).to_be_visible()
             expect(page.locator("#swarmevolve .release-component")).to_have_count(0)
     assert set.union(*groups.values()) == expected
@@ -254,14 +255,37 @@ def check_current_release_and_result_updates(page, components, release_history, 
 
     search = page.locator("[data-plugin-search]")
     expect(page.locator('.mod-links a[href="./bonus.html"]')).to_be_visible()
-    release_only = page.locator("[data-release-only]")
-    release_only.check()
+    for key in ("bio", "lumina", "main"):
+        button = page.locator(f'[data-distribution-filter="{key}"]')
+        expected = page.locator(
+            f'[data-engine-stack="{key}"] [data-stack-mod]'
+        ).evaluate_all("nodes => nodes.map(n => n.dataset.stackMod)")
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(button).to_be_focused()
+        assert f"engine={key}" in page.url
+        assert int(button.locator("span").inner_text()) == len(expected)
+        assert sorted(
+            page.locator(".plugin-card").evaluate_all("nodes => nodes.map(n => n.id)")
+        ) == sorted(expected)
+        if key != "main":
+            expect(page.locator(".release-component")).to_have_count(0)
+            expect(page.locator(f'[data-engine-stack="{key}"]')).to_have_attribute(
+                "data-integration", "planned"
+            )
+        else:
+            expect(page.locator('[data-engine-stack="main"]')).to_have_attribute(
+                "data-integration", "integrated"
+            )
+            expect(page.locator("#swarmevolve")).to_have_count(0)
     expect(page.locator(".plugin-card")).to_have_count(len(ids))
     expect(page.locator(".continuum-mod-plan")).to_have_count(0)
     search.fill("InternLumina")
     expect(page.locator(".plugin-card")).to_have_count(0)
     page.locator("[data-reset-filters]").click()
-    expect(release_only).not_to_be_checked()
+    expect(
+        page.locator('[data-distribution-filter][aria-pressed="true"]')
+    ).to_have_count(0)
     expect(search).to_have_value("")
     for query, target in (
         ("packed_restore_gated_rms", "restore-gated-rms-fusion"),
@@ -450,6 +474,15 @@ def check_product_views(page, taxonomy):
         expect(page.locator(f"#{target}")).to_be_visible()
     search.fill("")
     expect(page.locator("[data-pinned-release]")).to_have_count(0)
+    page.goto(
+        f"{base_url}?product=engine&engine=bio#plugin-catalog",
+        wait_until="domcontentloaded",
+    )
+    expect(cards).to_have_count(1)
+    expect(cards).to_have_id("scientist-vllm")
+    expect(page.locator('[data-distribution-filter="bio"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
     page.goto(f"{base_url}?product=unknown", wait_until="domcontentloaded")
     expect(all_products).to_have_attribute("aria-pressed", "true")
     expect(cards).to_have_count(len(original))

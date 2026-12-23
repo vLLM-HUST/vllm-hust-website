@@ -2,7 +2,6 @@
   const catalog = document.querySelector("[data-plugin-catalog]");
   const status = document.querySelector("[data-plugin-status]");
   const filters = document.querySelector("[data-plugin-filters]");
-  const releaseOnly = document.querySelector("[data-release-only]");
   const search = document.querySelector("[data-plugin-search]");
   const modelSelect = document.querySelector("[data-plugin-model]");
   const more = document.querySelector("[data-plugin-more]");
@@ -24,7 +23,9 @@
   const engineFilters = document.querySelector("[data-engine-filters]");
   const engineScopes = ["shared", "hust", "other"];
   // Engine-page links select a specific set of MODs, independently of the three host scopes.
-  const engineViews = [...engineScopes, "main", "lumina"];
+  const distributions = ["main", "lumina", "bio"];
+  const distributionFilters = document.querySelector("[data-distribution-filters]");
+  const engineViews = [...engineScopes, ...distributions];
   const requestedEngine = new URLSearchParams(location.search).get("engine");
   let currentComponents = new Map();
   let performanceResults = new Map();
@@ -491,11 +492,8 @@
 
   function matchesEngine(project, scope) {
     if (scope === "all") return true;
-    if (scope === "main" || scope === "lumina") {
-      return project.items.some(item => {
-        const profile = engineModel.profiles.get(item.id);
-        return scope === "main" ? profile?.main : profile?.u2;
-      });
+    if (distributions.includes(scope)) {
+      return project.items.some(item => engineModel.distributions[scope].has(item.id));
     }
     return engineModel.profiles.get(project.primary.id)?.family === scope;
   }
@@ -509,18 +507,18 @@
     history.replaceState(null, "", url);
   }
 
-  engineFilters.addEventListener("click", event => {
-    const button = event.target.closest("[data-engine-filter]");
+  engineFilters.parentElement.addEventListener("click", event => {
+    const button = event.target.closest("[data-engine-filter], [data-distribution-filter]");
     if (!button || !engineModel) return;
-    const scope = button.dataset.engineFilter;
+    const scope = button.dataset.engineFilter || button.dataset.distributionFilter;
     setEngine(selectedEngine === scope ? "all" : scope);
-    releaseOnly.checked = false;
     selectedType = "extensions";
     selectedPhase = selectedScenario = "all";
     renderFilters();
     renderDiscoveryNavigation();
     renderCatalog();
-    engineFilters.querySelector('[data-engine-filter="' + scope + '"]').focus({preventScroll: true});
+    const selector = distributions.includes(scope) ? "data-distribution-filter" : "data-engine-filter";
+    document.querySelector("[" + selector + '="' + scope + '"]').focus({preventScroll: true});
   });
 
   function renderEngineMap() {
@@ -535,26 +533,34 @@
         EngineMods.render(root, engineModel, root.dataset.engineStack);
       });
     }
-    const labels = engineLabels();
     const projects = catalogProjects().filter(project => matchesProduct(project.primary));
-    engineFilters.setAttribute("aria-label", zh ? "按引擎适用范围筛选" : "Filter by engine scope");
-    engineFilters.replaceChildren(...engineScopes.map(scope => {
-      const count = projects.filter(project => matchesEngine(project, scope)).length;
-      const button = element("button", "", labels[scope]);
-      button.type = "button";
-      button.dataset.engineFilter = scope;
-      button.setAttribute("aria-pressed", String(scope === selectedEngine));
-      button.disabled = count === 0 && scope !== selectedEngine;
-      button.append(element("span", "", String(count)));
-      return button;
-    }));
+    const filters = (root, label, keys, labels, attribute) => {
+      root.setAttribute("aria-label", label);
+      root.replaceChildren(element("strong", "", label), ...keys.map(scope => {
+        const count = projects.filter(project => matchesEngine(project, scope)).length;
+        const button = element("button", "", labels[scope]);
+        button.type = "button";
+        button.dataset[attribute] = scope;
+        button.setAttribute("aria-pressed", String(scope === selectedEngine));
+        button.disabled = count === 0 && scope !== selectedEngine;
+        button.append(element("span", "", String(count)));
+        return button;
+      }));
+    };
+    filters(distributionFilters, zh ? "按发行版" : "Distribution", distributions, {
+      main: zh ? "通用版 · 已集成" : "General · Integrated",
+      lumina: zh ? "Lumina · 规划中" : "Lumina · Planned",
+      bio: zh ? "Bio · 规划中" : "Bio · Planned"
+    }, "distributionFilter");
+    filters(engineFilters, zh ? "按宿主" : "Host", engineScopes, engineLabels(), "engineFilter");
     const hints = {
-      all: ["按宿主筛选引擎 MOD，再次点击可取消。", "Filter engine MODs by host. Select again to clear."],
+      all: ["任选发行版或宿主查看 MOD，再次点击可取消。", "Choose a distribution or host. Select again to clear."],
       shared: ["涵盖多宿主适配器和独立工具。通用范围见卡片，实际启用情况见各引擎清单。", "Includes multi-host adapters and independent tools. See each card for scope and each engine for activation."],
       hust: ["按 vLLM-HUST 和昇腾后端的接入接口归类。兼容版本与验证状态见各卡片。", "Grouped by integration with vLLM-HUST and its Ascend backend. Check each card for versions and validation."],
       other: ["包括其他运行环境、独立进程和仍缺宿主接入的组件。", "Includes other runtimes, standalone processes and components awaiting host integration."],
-      main: ["当前显示主引擎相关 MOD，含通用组件。", "Showing main engine MODs, including shared components."],
-      lumina: ["文本服务由 R11 文本适配器接入。两项优化分别验证。多模态 MOD 独立运行。", "The R11 text adapter supports two optional optimizations. The standalone multimodal MOD and shared manager are listed separately."]
+      main: ["仅显示通用版稳定清单中的 MOD，含按条件启用项。", "Only the accepted general release, including conditional entries."],
+      bio: ["Bio 版整版规划中。Bio Compose 与图运行时随 Scientist 维护，不单列 MOD。", "Bio is planned. Bio Compose and the graph runtime stay internal to Scientist."],
+      lumina: ["Lumina 版整版规划中。文本 Worker 最多选一项优化，多模态独立运行。", "Lumina is planned. Pick at most one text worker optimization. Multimodal inference runs separately."]
     };
     const hint = document.querySelector("[data-engine-hint]");
     hint.textContent = hints[selectedEngine][zh ? 0 : 1];
@@ -580,7 +586,7 @@
     if (family === "shared") {
       tag.append(label + " · ");
       if (profile.u2 && profile.main) {
-        tag.append(link("main-engine", zh ? "主引擎" : "Main"), " / ", link("lumina", "Lumina"));
+        tag.append(link("main-engine", zh ? "通用版已集成" : "General integrated"), " / ", link("lumina", zh ? "Lumina 规划中" : "Lumina planned"));
       } else {
         const scope = {
           "vllm-hust-extension-manager": zh ? "多宿主管理" : "Multi-host manager",
@@ -594,22 +600,23 @@
         tag.append(scope[item.id] || host);
       }
     } else if (family === "hust" && profile.bio) {
-      tag.append(label + " · ", link("bio-vllm", "Bio-vLLM"));
+      tag.append(label + " · ", link("bio-vllm", zh ? "Bio 规划中" : "Bio planned"));
     } else if (family === "hust" && profile.u2) {
       const role = item.id === engineModel.adapter?.id
         ? (zh ? "文本适配器" : "Text adapter")
         : (zh ? "可选 Worker" : "Optional worker");
-      tag.append(label + " · ", link("lumina", "R11 · Lumina " + role));
+      tag.append(label + " · ", link("lumina", (zh ? "Lumina 规划中 · " : "Lumina planned · ") + role));
     } else if (family === "hust") {
-      tag.append(link("main-engine", label));
+      tag.append(label);
+      if (active) tag.append(" · ", link("main-engine", zh ? "通用版已集成" : "General integrated"));
       if (!active) {
         const version = host.match(/\bR\d+\b/i)?.[0];
         if (version) tag.append(" · " + version);
-        if (currentRelease) tag.append(zh ? " · 未列入当前版" : " · Outside current release");
+        if (currentRelease) tag.append(zh ? " · 暂未编入发行版" : " · Unassigned");
       }
     } else {
       tag.append(label + " · ");
-      if (profile.u2) tag.append(link("lumina", zh ? "U2 独立进程" : "U2 standalone"), " · torch-npu");
+      if (profile.u2) tag.append(link("lumina", zh ? "Lumina 规划中 · U2 独立进程" : "Lumina planned · U2 standalone"), " · torch-npu");
       else if (item.id === "stateaxis-prefix-cache-policy") tag.append("vLLM 0.23–0.25 · APC");
       else if (item.id.startsWith("stateaxis-")) tag.append("StateAxis");
       else if (item.id === "sglang-prepared-dispatch") tag.append("SGLang");
@@ -624,6 +631,9 @@
       else if (item.id === "ascend-mapped-kv-offload") tag.append(zh ? "仅接口定义" : "Interface only");
       else tag.append(zh ? "接入待核查" : "Integration not reviewed");
     }
+    if (!active && !profile.u2 && !profile.bio && currentRelease && family !== "hust") {
+      tag.append(zh ? " · 暂未编入发行版" : " · Unassigned");
+    }
     tag.dataset.scope = family;
     if (host) tag.title = host;
     return tag;
@@ -633,8 +643,6 @@
     if (!currentReleaseRoot) return;
     currentReleaseRoot.hidden = !currentComponents.size || !["all", "engine"].includes(selectedProduct);
     document.querySelector("[data-release-link]").hidden = currentReleaseRoot.hidden;
-    releaseOnly.closest("label").hidden = currentReleaseRoot.hidden;
-    if (currentReleaseRoot.hidden) releaseOnly.checked = false;
     if (currentReleaseRoot.hidden) return;
     const release = currentRelease.full_acceptance;
     const id = currentRelease.id.toUpperCase();
@@ -669,7 +677,7 @@
     show.href = "#catalog-results";
     show.addEventListener("click", () => {
       resetCatalogFilters();
-      releaseOnly.checked = true;
+      setEngine("main");
       renderFilters();
       renderDiscoveryNavigation();
       renderCatalog();
@@ -686,7 +694,6 @@
 
   function resetCatalogFilters() {
     setEngine("all");
-    releaseOnly.checked = false;
     selectedType = 'extensions';
     selectedPhase = 'all';
     selectedScenario = 'all';
@@ -1175,6 +1182,8 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
     ].filter(Boolean);
     return [
       item.id, item.name, item.name_en, item.name_zh, item.summary_zh, item.summary_en,
+      ...distributions.filter(scope => engineModel.distributions[scope].has(item.id))
+        .map(scope => scope === "main" ? "vllm-hust-engine 通用版" : "vllm-hust-engine-" + scope),
       item.id === engineModel.adapter?.id ? "Lumina 文本适配器 Lumina text adapter" : "",
       local(item, "catalog_project_name"), local(item, "catalog_project_summary"),
       local(item, "catalog_role"), local(item, "catalog_independent_reason"), item.artifact_type,
@@ -1189,10 +1198,7 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
 
   // Include the whole project when the release uses one of its components.
   function scopedProjects() {
-    const projects = catalogProjects().filter(project => matchesEngine(project, selectedEngine));
-    return releaseOnly.checked
-      ? projects.filter(project => project.items.some(item => currentComponents.has(item.id)))
-      : projects;
+    return catalogProjects().filter(project => matchesEngine(project, selectedEngine));
   }
 
   function renderDiscoveryNavigation() {
@@ -1547,7 +1553,8 @@ vllm-hust-ext extension check ${extensionId}`
     const facts = element("dl", "plugin-compatibility-facts");
     [
       [copy().host, profile.host],
-      ...(engineModel.profiles.get(item.id)?.bio ? [[language() === "zh" ? "所属引擎" : "Engine", "Bio-vLLM"]] : []),
+      ...(engineModel.profiles.get(item.id)?.bio ? [[language() === "zh" ? "实验实现" : "Prototype", "Bio-vLLM"],
+        [language() === "zh" ? "规划发行版" : "Planned distribution", "vllm-hust-engine-bio"]] : []),
       [copy().versions, profile.versions?.join(" · ")],
       [copy().platforms, profile.platforms?.join(" · ")],
       [copy().models, profile.models?.join(" · ")]
@@ -1982,7 +1989,7 @@ vllm-hust-ext extension check ${extensionId}`
       badge(taxonomyLabel("kind", taxonomy.kind), `taxonomy-kind kind-${taxonomy.kind}`),
       badge(taxonomyLabel("lifecycle", taxonomy.lifecycle), `taxonomy-lifecycle lifecycle-${taxonomy.lifecycle}`)
     );
-    if (releaseItems.length) {
+    if (releaseItems.length && !["lumina", "bio"].includes(selectedEngine)) {
       const zh = language() === "zh";
       const releaseId = currentRelease.id.toUpperCase();
       if (releaseItems.length === 1 && releaseItems[0].id === item.id) {
@@ -2281,7 +2288,7 @@ vllm-hust-ext extension check ${extensionId}`
   });
 
   function renderCatalog() {
-    reset.disabled = selectedEngine === "all" && !releaseOnly.checked && !search.value && selectedType === "extensions" &&
+    reset.disabled = selectedEngine === "all" && !search.value && selectedType === "extensions" &&
       selectedPhase === "all" && selectedScenario === "all" && !selectedModel;
     const query = search.value.trim().toLowerCase();
     const visible = scopedProjects().filter((project) => {
@@ -2348,7 +2355,7 @@ vllm-hust-ext extension check ${extensionId}`
     ];
     ['engine', 'control-plane', 'continuum', 'archive'].forEach(product => {
       const matches = visible.filter(project => productView(project.primary) === product);
-      const showPlan = selectedEngine === 'all' && !releaseOnly.checked && product === 'continuum' && ['all', 'continuum'].includes(selectedProduct)
+      const showPlan = selectedEngine === 'all' && product === 'continuum' && ['all', 'continuum'].includes(selectedProduct)
         && !query && selectedType === 'extensions' && selectedPhase === 'all' && selectedScenario === 'all';
       if (!matches.length && !showPlan) return;
       const [name, description, href] = productCopy(product);
@@ -2364,6 +2371,11 @@ vllm-hust-ext extension check ${extensionId}`
         header.append(link);
       }
       section.append(header); target = section;
+      if (selectedEngine === "bio") {
+        appendGroup(language() === "zh" ? "Bio 版 · 规划中的模型适配" : "Bio · Planned adapter", matches, "bio");
+        catalog.append(section);
+        return;
+      }
       const groupRelease = !["lumina", "shared"].includes(selectedEngine);
       const pinned = groupRelease ? matches.filter(project => project.releaseItems.length) : [];
       if (pinned.length) {
@@ -2410,12 +2422,6 @@ vllm-hust-ext extension check ${extensionId}`
       more.hidden = true;
     }
   }
-
-  releaseOnly.addEventListener("change", () => {
-    setEngine("all");
-    renderDiscoveryNavigation();
-    renderCatalog();
-  });
 
   search.addEventListener("input", () => {
     if (registry) {
