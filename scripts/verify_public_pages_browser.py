@@ -216,6 +216,9 @@ async def run(args):
                         opener = article.locator('[aria-haspopup="dialog"]')
                         await opener.press("Enter")
                         await expect(dialog).to_be_visible()
+                        await expect(
+                            dialog.locator('a[href="./engine.html#lumina"]')
+                        ).to_be_visible()
                         await expect(dialog.locator("img")).to_have_count(2)
                         await expect(article.locator("blockquote")).to_have_count(2)
                         for image in await dialog.locator("img").all():

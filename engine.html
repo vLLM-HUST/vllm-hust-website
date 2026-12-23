@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="vLLM-HUST Engine R11 for Ascend. Install the stable runtime, serve Qwen3.5, explore the active MODs and review the 35B acceptance report." />
+  <meta name="description" content="Compare the stable vLLM-HUST Engine for text serving with the InternLumina-U2 multimodal engine under development." />
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/engine.html" />
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
-  <title>vLLM-HUST Engine | Install and serve</title>
+  <title>Inference engines · vLLM-HUST</title>
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217" />
   <link rel="stylesheet" href="./assets/product-home.css?v=20261118" />
   <link rel="stylesheet" href="./assets/engine.css?v=compact-release-20261117" />
   <link rel="stylesheet" href="./assets/r8-mod-stack.css?v=r8-creators-sync-20261119" />
   <link rel="stylesheet" href="./assets/product-publications.css?v=20261118" />
   <link rel="stylesheet" href="./assets/product-layout.css?v=product-layout-20261118-r1&amp;layout=20261217" />
+  <link rel="stylesheet" href="./assets/engine-family.css?v=20261223" />
 </head>
 <body data-page="engine" class="product-home product-engine">
   <nav class="site-nav">
@@ -34,27 +35,74 @@
   </nav>
   <button id="langToggle" class="lang-toggle" type="button" aria-label="Switch language"><span id="langToggleText">中 / EN</span></button>
 
-  <main class="product-shell"><nav aria-label="产品" class="product-switcher" id="product-stack"><a aria-current="page" data-i18n-common="navEngine" href="./engine.html">Engine</a><span aria-hidden="true">/</span><a data-i18n-common="navControlPlane" href="./control-plane.html">Control Plane</a><span aria-hidden="true">/</span><a data-i18n-common="navContinuum" href="./continuum.html">Continuum</a></nav><nav aria-label="Product sections" class="product-jumps"><a href="#workflow"><span class="lang-zh">开始了解</span><span class="lang-en">Explore</span></a><a href="#product-details"><span class="lang-zh">实现与版本</span><span class="lang-en">Implementation</span></a><a href="#publications"><span class="lang-zh">相关论文</span><span class="lang-en">Publications</span></a></nav><section aria-labelledby="engine-title" class="product-hero"><div class="product-intro">
-<p class="product-eyebrow" id="engine-kicker">Ascend serving stack</p><p class="product-status" id="engine-short-status">Install · Serve · Extend</p>
-<h1 id="engine-title">vLLM-HUST Engine</h1>
-<p class="product-owner" id="engine-owner">负责人：张书豪</p>
-<p class="product-lead" id="engine-lede">Serve Qwen3.5 on Ascend with the OpenAI-compatible API in R11. Choose a model profile and add MODs.</p>
-<div class="product-actions"><a class="product-button" href="https://github.com/DeepLinkNext/DeepLinkEngine/archive/refs/heads/main.zip" id="engine-hero-download">Download installer ↗</a>
-<a class="product-text-link publications-shortcut" href="#publications"><span class="lang-zh">相关论文</span><span class="lang-en">Publications</span> ↓</a>
-<a class="product-text-link" href="./b0-b1.html?release=r11" id="engine-hero-benchmark">B0 / R11 results ↗</a>
-
-
-
-</div>
-
-</div><aside aria-label="Stable B1 r11" class="product-diagram engine-profile">
+  <main class="product-shell"><nav aria-label="产品" class="product-switcher" id="product-stack"><a aria-current="page" data-i18n-common="navEngine" href="./engine.html">Engine</a><span aria-hidden="true">/</span><a data-i18n-common="navControlPlane" href="./control-plane.html">Control Plane</a><span aria-hidden="true">/</span><a data-i18n-common="navContinuum" href="./continuum.html">Continuum</a></nav>
+    <nav aria-label="Product sections" class="product-jumps">
+      <a href="#main-engine"><span class="lang-zh">主引擎</span><span class="lang-en">Main engine</span></a>
+      <a href="#lumina"><span class="lang-zh">Lumina 专用引擎</span><span class="lang-en">Lumina engine</span></a>
+      <a href="#workflow"><span class="lang-zh">R11 安装</span><span class="lang-en">Install R11</span></a>
+      <a href="#product-details"><span class="lang-zh">版本与实现</span><span class="lang-en">Releases</span></a>
+      <a class="publications-shortcut" href="#publications"><span class="lang-zh">相关论文</span><span class="lang-en">Publications</span></a>
+    </nav>
+    <section aria-labelledby="engine-title" class="product-hero engine-family">
+      <header class="engine-family-heading">
+        <h1 id="engine-title"><span class="lang-zh">推理引擎</span><span class="lang-en">Inference engines</span></h1>
+        <p class="product-owner" id="engine-owner">Lead: Shuhao Zhang</p>
+      </header>
+      <div class="engine-choices">
+        <article class="engine-choice" id="main-engine" aria-labelledby="main-engine-title">
+          <div class="engine-identity">
+            <span id="engine-kicker"><span class="lang-zh">主引擎 · 文本推理</span><span class="lang-en">Main engine · Text serving</span></span>
+            <span class="product-status" id="engine-short-status"><span class="lang-zh">R11 稳定版</span><span class="lang-en">R11 stable</span></span>
+          </div>
+          <h2 id="main-engine-title">vLLM-HUST Engine</h2>
+          <p id="engine-lede"><span class="lang-zh">在昇腾上部署 Qwen3.5，通过兼容 OpenAI 的接口提供文本生成与对话服务。</span><span class="lang-en">Serve Qwen3.5 on Ascend through an OpenAI-compatible API for generation and chat.</span></p>
+          <dl>
+            <div><dt><span class="lang-zh">引擎组成</span><span class="lang-en">Components</span></dt><dd><span class="lang-zh">vLLM、昇腾后端、模型配置和已验证的 MOD。</span><span class="lang-en">vLLM, the Ascend backend, model profiles and a validated set of MODs.</span></dd></div>
+            <div><dt><span class="lang-zh">可用范围</span><span class="lang-en">Availability</span></dt><dd><span class="lang-zh">可安装 R11，按固定配置复现 Qwen3.5-35B-A3B 的双卡测试。</span><span class="lang-en">Install R11 and reproduce the two-device Qwen3.5-35B-A3B tests with a pinned configuration.</span></dd></div>
+          </dl>
+          <div class="product-actions">
+            <a class="product-button" href="#workflow"><span class="lang-zh">安装主引擎 ↓</span><span class="lang-en">Install the main engine ↓</span></a>
+            <a class="product-text-link" href="./b0-b1.html?release=r11" id="engine-hero-benchmark">B0 / R11 results ↗</a>
+          </div>
+        </article>
+        <article class="engine-choice" id="lumina" aria-labelledby="lumina-title">
+          <div class="engine-identity">
+            <span><span class="lang-zh">专用引擎 · 多模态推理</span><span class="lang-en">Specialized engine · Multimodal inference</span></span>
+            <span class="product-status"><span class="lang-zh">整合中</span><span class="lang-en">Integration in progress</span></span>
+          </div>
+          <h2 id="lumina-title">InternLumina-U2</h2>
+          <p><span class="lang-zh">面向文生图、图像编辑、看图问答和文本生成，目标是统一文本与图像推理。</span><span class="lang-en">Bringing text serving and image processing together for image generation, editing, visual questions and text generation.</span></p>
+          <dl>
+            <div><dt><span class="lang-zh">整合范围</span><span class="lang-en">Components</span></dt><dd><span class="lang-zh">R11 文本适配器、块内 KV 复用、算子优化与独立多模态 MOD。</span><span class="lang-en">An R11 text adapter with experimental block-local KV reuse and operator optimizations, plus a separate multimodal MOD.</span></dd></div>
+            <div><dt><span class="lang-zh">可用范围</span><span class="lang-en">Availability</span></dt><dd><span class="lang-zh">专用引擎尚未发布。现有样例和实测来自独立 MOD。</span><span class="lang-en">Examples cover the standalone MOD. The integrated engine has no public release yet.</span></dd></div>
+          </dl>
+          <div class="product-actions">
+            <a class="product-button" href="./bonus.html#internlumina-u2-examples"><span class="lang-zh">查看 MOD 样例 →</span><span class="lang-en">View MOD examples →</span></a>
+            <a class="product-text-link" href="./plugins.html#internlumina-u2"><span class="lang-zh">MOD 详情 →</span><span class="lang-en">MOD details →</span></a>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section aria-label="Engine capabilities" class="product-capabilities">
+      <article><h3><span class="lang-zh">模型适配</span><span class="lang-en">Model adapters</span></h3><p><span class="lang-zh">根据模型的输入、权重和生成方式选择适配器。</span><span class="lang-en">Choose an adapter for the model’s inputs, weights and generation method.</span></p></article>
+      <article><h3><span class="lang-zh">运行时</span><span class="lang-en">Runtime</span></h3><p><span class="lang-zh">按任务选择在线服务或独立进程，确定请求调度和设备配置。</span><span class="lang-en">Choose online serving or a standalone process, then configure scheduling and devices.</span></p></article>
+      <article><h3><span class="lang-zh">MOD 组合</span><span class="lang-en">MOD combinations</span></h3><p><span class="lang-zh">按场景组合算子、执行图和 KV 缓存优化，按引擎版本验证效果。</span><span class="lang-en">Combine operator, graph and KV cache optimizations and test each engine release.</span></p></article>
+    </section>
+    <section class="product-workspace" id="workflow">
+      <div class="section-heading">
+        <p class="product-eyebrow">vLLM-HUST Engine</p>
+        <h2><span class="lang-zh">主引擎 R11 安装与复测</span><span class="lang-en">Install and test the R11 main engine</span></h2>
+      </div>
+      <aside aria-label="Stable B1 r11" class="product-diagram engine-profile">
 <div class="diagram-caption"><span class="lang-zh">默认稳定版配置</span><span class="lang-en">Default stable configuration</span></div><div class="engine-profile-top"><strong>B1 r11</strong><time datetime="2026-11-26">2026-11-26</time></div>
 <div class="engine-layer"><span id="engine-model-label">Model</span><strong>Qwen3.5-35B-A3B · BF16</strong></div>
 <div class="engine-layer"><span id="engine-runtime-label">Combination</span><strong>steady-mixed-1536 · FULL capture · E36/R54 · MTP2</strong></div>
 <div class="engine-layer"><span id="engine-hardware-label">Hardware</span><strong>2 × Ascend 910B2 · TP2</strong></div>
 <p data-r11-model-scope><span class="lang-zh">Qwen3.5-35B-A3B 的 4.1–4.4 全部达标。Qwen3.5-9B 和 Intern-S2 已验证兼容入口。</span><span class="lang-en">Qwen3.5-35B-A3B meets all 4.1–4.4 targets. Compatibility entry points were verified for Qwen3.5-9B and Intern-S2.</span></p>
-</aside></section><section aria-label="Engine capabilities" class="product-capabilities"><article><h3><span class="lang-zh">安装与服务</span><span class="lang-en">Install &amp; serve</span></h3><p><span class="lang-zh">自动准备独立环境，安装引擎并启动推理服务。</span><span class="lang-en">Prepare a private environment, install the engine and serve inference.</span></p></article><article><h3><span class="lang-zh">优化执行</span><span class="lang-en">Optimized execution</span></h3><p><span class="lang-zh">组合执行图、调度与 KV 数据通路优化。</span><span class="lang-en">Combined graph, scheduling and KV data-path optimizations.</span></p></article><article><h3><span class="lang-zh">MOD 扩展</span><span class="lang-en">Extend with MODs</span></h3><p><span class="lang-zh">组合和验证新优化，保留各版本的配置与结果。</span><span class="lang-en">Build and validate optimizations while retaining each version’s configuration and results.</span></p></article></section><section class="product-workspace" id="workflow"><div class="section-heading"><p class="product-eyebrow"><span class="lang-zh">开始使用</span><span class="lang-en">GET STARTED</span></p><h2><span class="lang-zh">安装，运行，继续优化。</span><span class="lang-en">Install. Run. Build on it.</span></h2></div><div class="product-start-grid"><section aria-labelledby="engine-install-title" class="engine-section" id="install-runtime" style="scroll-margin-top:96px">
+</aside>
+      <div class="product-start-grid"><section aria-labelledby="engine-install-title" class="engine-section" id="install-runtime" style="scroll-margin-top:96px">
 <h2 id="engine-install-title">Install and serve</h2>
+<div class="product-actions"><a class="product-button" href="https://github.com/DeepLinkNext/DeepLinkEngine/archive/refs/heads/main.zip" id="engine-hero-download">Download installer ↗</a></div>
 <p id="engine-install-copy">The installer selects the latest stable release from PyPI. The current default is R11 (2026.11.26.11) with steady-mixed-1536. It prepares an isolated Python environment and verifies the engine files.</p>
 <pre style="max-width:100%;overflow-x:auto;padding:16px;border:1px solid var(--engine-line);border-radius:8px"><code id="engine-install-command">git clone https://github.com/DeepLinkNext/DeepLinkEngine.git
 cd DeepLinkEngine
@@ -79,7 +127,7 @@ cp benchmark/run-all.example.json evaluation.json
 # Set model, physical_devices, cache and out in evaluation.json
 python run_all.py --config evaluation.json</code></pre>
 <p class="engine-note" id="engine-try-scope">The full run includes all five fixed profiles, the compute reference, 4K/16K/32K and four tenants. Cache cleanup and warmup run automatically; logs follow in the terminal. The repository guide also describes MMLU200 quick mode.</p>
-<p><a href="https://github.com/DeepLinkNext/DeepLinkEngine/blob/main/benchmark/README.md"><span class="lang-zh">完整测试、快速模式与中断接续指南 ↗</span><span class="lang-en">Full tests, quick mode and recovery guide ↗</span></a></p></section></div></section><section class="product-details" id="product-details"><div class="section-heading"><p class="product-eyebrow"><span class="lang-zh">深入了解</span><span class="lang-en">DETAILS</span></p><h2><span class="lang-zh">版本、实现与复现</span><span class="lang-en">Release, implementation &amp; reproduction</span></h2><p><span class="lang-zh">R11 是当前正式版。R12 仍在验证，默认安装继续使用 R11。</span><span class="lang-en">R11 is the stable release. R12 is under evaluation. The default installer still selects R11.</span></p></div><div class="engine-detail-grid">
+<p><a href="https://github.com/DeepLinkNext/DeepLinkEngine/blob/main/benchmark/README.md"><span class="lang-zh">完整测试、快速模式与中断接续指南 ↗</span><span class="lang-en">Full tests, quick mode and recovery guide ↗</span></a></p></section></div></section><section class="product-details" id="product-details"><div class="section-heading"><p class="product-eyebrow"><span class="lang-zh">深入了解</span><span class="lang-en">DETAILS</span></p><h2><span class="lang-zh">主引擎版本、实现与复现</span><span class="lang-en">Main engine releases and implementation</span></h2><p><span class="lang-zh">R11 是当前正式版。R12 仍在验证，默认安装继续使用 R11。</span><span class="lang-en">R11 is the stable release. R12 is under evaluation. The default installer still selects R11.</span></p></div><div class="engine-detail-grid">
 <details class="engine-fold">
 <summary><span class="lang-zh">R11 实测与验收范围</span><span class="lang-en">R11 measurements and acceptance scope</span></summary>
 <section class="engine-section" id="results" aria-labelledby="engine-results-title">
@@ -321,7 +369,7 @@ python run_all.py --config evaluation.json</code></pre>
 </div></details></section></main>
 
   <footer class="site-footer">
-    <span id="footer-copy">vLLM-HUST Engine releases and reproducible tests.</span>
+    <span id="footer-copy">Inference engines and model-specific MODs.</span>
     <div class="engine-shell engine-footer-inner">
       <a id="engine-footer-home" href="./index.html#stack">← vLLM-HUST runtime stack</a>
       <a id="engine-footer-repo" href="https://github.com/vLLM-HUST/vllm-hust-engine">Private repository ↗</a>
@@ -331,7 +379,7 @@ python run_all.py --config evaluation.json</code></pre>
   <script>
     window.vllmHustPageDict = {
   "en": {
-    "title": "vLLM-HUST Engine | Install and serve",
+    "title": "Inference engines · vLLM-HUST",
     "engine-install-title": "Install and serve",
     "engine-install-copy": "The installer selects the latest stable release from PyPI. The current default is R11 (2026.11.26.11) with steady-mixed-1536. It prepares an isolated Python environment and verifies the engine files.",
     "engine-install-scope": "Prepare the Ascend driver, CANN and model weights first. Set DEEPLINK_PHYSICAL_DEVICES to the two assigned card IDs, separated by a comma. Installation records the selected version; serving reuses it.",
@@ -340,9 +388,7 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-install-sdk-note": "The R11 manifest pins Engine 2026.11.26.11 and all three ARM64 runtime wheels. pip checks all four hashes. The command preserves the prepared vendor dependencies and starts no model. The automatic installer accepts --engine-version VERSION, including 2026.11.19.9.post1 for r9.",
     "engine-install-source": "R11 hash-locked installation manifest ↗",
     "sr1-shortcut": "SR experiment details ↗",
-    "engine-kicker": "Ascend serving stack",
     "engine-owner": "Lead: Shuhao Zhang (张书豪)",
-    "engine-lede": "Serve Qwen3.5 on Ascend with the OpenAI-compatible API in R11. Choose a model profile and add MODs.",
     "engine-hero-benchmark": "B0 / R11 results ↗",
     "engine-hero-release": "R11 · PyPI ↗",
     "engine-model-label": "Model",
@@ -364,10 +410,9 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-metrics-link": "Historical R8 release manifest",
     "engine-history-link": "Reports by date ↗",
     "engine-footer-home": "← vLLM-HUST runtime stack",
-    "engine-footer-repo": "Engine repository ↗",
-    "footer-copy": "vLLM-HUST Engine releases and reproducible tests.",
+    "engine-footer-repo": "Main engine repository ↗",
+    "footer-copy": "Inference engines and model-specific MODs.",
     "engine-hero-download": "Download installer ↗",
-    "engine-short-status": "Install · Serve · Extend",
     "engine-config-summary": "R11 execution, MODs and model profiles",
     "engine-download-summary": "R11 downloads, verification and reproduction",
     "engine-archive-summary": "Earlier releases and the R8 archive",
@@ -387,7 +432,7 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-r6-history": "B0/r6 full report ↗"
   },
   "zh": {
-    "title": "vLLM-HUST Engine | 安装与服务",
+    "title": "推理引擎 · vLLM-HUST",
     "engine-install-title": "安装与服务",
     "engine-install-copy": "安装器从 PyPI 选择最新稳定版。当前默认是 R11（2026.11.26.11），采用 steady-mixed-1536，自动准备独立 Python 环境并校验引擎文件。",
     "engine-install-scope": "先准备昇腾驱动、CANN 和模型权重，将 DEEPLINK_PHYSICAL_DEVICES 设置为实际分配的两个物理卡号，以逗号分隔。安装会记录所选版本，启动服务时沿用该版本。",
@@ -396,9 +441,7 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-install-sdk-note": "R11 清单固定 Engine 2026.11.26.11 和三个 ARM64 运行时 wheel，pip 核验全部四包哈希。安装沿用预先准备的供应商依赖，不启动模型。自动安装器支持 --engine-version VERSION，r9 对应 2026.11.19.9.post1。",
     "engine-install-source": "R11 哈希锁定安装清单 ↗",
     "sr1-shortcut": "SR 系列实验详情 ↗",
-    "engine-kicker": "Ascend 推理服务栈",
     "engine-owner": "负责人：张书豪",
-    "engine-lede": "R11 在昇腾上提供兼容 OpenAI 的推理服务，可按模型选配置、按需启用 MOD。",
     "engine-hero-benchmark": "B0 / R11 实测 ↗",
     "engine-hero-release": "R11 · PyPI ↗",
     "engine-model-label": "模型",
@@ -420,10 +463,9 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-metrics-link": "R8 历史发行清单",
     "engine-history-link": "按日期查看报告 ↗",
     "engine-footer-home": "← vLLM-HUST 运行时栈",
-    "engine-footer-repo": "Engine 仓库 ↗",
-    "footer-copy": "vLLM-HUST Engine 版本与可复现测试。",
+    "engine-footer-repo": "主引擎仓库 ↗",
+    "footer-copy": "推理引擎与模型专用 MOD。",
     "engine-hero-download": "下载安装工具 ↗",
-    "engine-short-status": "安装 · 服务 · 扩展",
     "engine-config-summary": "R11 执行配置、MOD 与模型适配",
     "engine-download-summary": "R11 下载、校验与复现",
     "engine-archive-summary": "历史版本与 R8 实测、MOD 和发行文件",

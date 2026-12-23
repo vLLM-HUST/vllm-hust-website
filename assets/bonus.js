@@ -156,6 +156,9 @@
       t("记录来源", "Source") + " · " + entry.source.repository + " @ " + entry.source.revision.slice(0, 8) +
       (entry.source.visibility === "private" ? t("（私有）", " (private)") : "") + " · " + entry.source.files.join(" · ")),
       link("./data/bonus/catalog.json", t("查看公开记录 ↗", "Public records ↗")));
+    if (entry.id === "internlumina-u2") {
+      source.append(link("./engine.html#lumina", t("专用引擎整合进度 →", "Specialized engine status →")));
+    }
     if (reportUrl) source.append(link(reportUrl, t("实验报告 ↗", "Run report ↗")));
     if (entry.upstream?.startsWith("https://github.com/")) {
       source.append(link(entry.upstream, t("上游模型 ↗", "Upstream model ↗")));
