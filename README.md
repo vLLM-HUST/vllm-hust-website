@@ -59,8 +59,9 @@ README 发起更新。详见[维护流程](docs/VERSION_METADATA.md)。
 ## 引擎与 MOD
 
 [MOD 目录](https://vllm-hust.sage.org.ai/plugins.html#engine-map)和引擎页通过 `assets/engine-mods.js` 共用组件
-ID 和启用条件。主引擎组合取自默认稳定版的 `full_acceptance.enabled_components`。宿主兼容性只用于筛选，不代表随版启用。
-跨引擎通用表示两条路径都有使用记录，具体版本可能不同。Lumina 独立 MOD、管理工具和文本适配的验证范围分别列出。 新增引擎时应按独立发布清单核对组件及条件，不沿用主引擎的组合。
+ID 和启用条件。主引擎组合取自默认稳定版的 `full_acceptance.enabled_components`。宿主兼容性只用于筛选，不代表随版启用。 引擎 MOD
+以项目主组件为准，每个项目只计入一类。跨引擎通用要求两条路径都有使用记录。vLLM-HUST 适配需要发布清单或明确的运行宿主依据。其他宿主收录 Lumina 独立 MOD、SGLang、上游
+vLLM 等，也保留宿主未注明的项目。引擎页的组合链接可跨类别展示。Lumina 独立 MOD、管理工具和文本适配的验证范围分别列出。 新增引擎时应按独立发布清单核对组件及条件，不沿用主引擎的组合。
 
 ## 扩展任务 MOD
 

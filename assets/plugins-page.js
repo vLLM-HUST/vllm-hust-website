@@ -22,7 +22,9 @@
   let engineModel;
   const engineMap = document.getElementById("engine-map");
   const engineFilters = document.querySelector("[data-engine-filters]");
-  const engineScopes = ["all", "shared", "main", "lumina", "vllm", "other", "unknown"];
+  const engineScopes = ["shared", "hust", "other"];
+  // Engine-page links select a specific set of MODs, independently of the three host scopes.
+  const engineViews = [...engineScopes, "main", "lumina"];
   const requestedEngine = new URLSearchParams(location.search).get("engine");
   let currentComponents = new Map();
   let performanceResults = new Map();
@@ -40,7 +42,7 @@
   const productIds = ['all', 'engine', 'control-plane', 'continuum'];
   const requestedProduct = new URLSearchParams(location.search).get('product');
   let selectedProduct = productIds.includes(requestedProduct) ? requestedProduct : 'all';
-  let selectedEngine = ["all", "engine"].includes(selectedProduct) && engineScopes.includes(requestedEngine)
+  let selectedEngine = ["all", "engine"].includes(selectedProduct) && engineViews.includes(requestedEngine)
     ? requestedEngine : "all";
   // Product views follow existing component identity; they do not certify host compatibility.
   const productView = item => taxonomyProfile(item).kind === 'control_plane'
@@ -482,22 +484,20 @@
   const releaseCondition = EngineMods.condition;
 
   function engineLabels() {
-    const zh = language() === "zh";
-    return zh ? {
-      all: "全部范围", shared: "跨引擎通用", main: "主引擎", lumina: "Lumina", vllm: "vLLM 系适配",
-      other: "其他宿主", unknown: "待确认"
-    } : {
-      all: "All scopes", shared: "Shared", main: "Main engine", lumina: "Lumina", vllm: "vLLM family",
-      other: "Other hosts", unknown: "Unconfirmed"
-    };
+    return language() === "zh"
+      ? { shared: "跨引擎通用", hust: "vLLM-HUST 适配", other: "其他宿主" }
+      : { shared: "Cross-engine", hust: "vLLM-HUST integrations", other: "Other hosts" };
   }
 
-  function matchesEngine(item, scope) {
+  function matchesEngine(project, scope) {
     if (scope === "all") return true;
-    const profile = engineModel.profiles.get(item.id);
-    if (scope === "main") return profile?.main;
-    if (scope === "lumina") return profile?.u2;
-    return profile?.family === scope;
+    if (scope === "main" || scope === "lumina") {
+      return project.items.some(item => {
+        const profile = engineModel.profiles.get(item.id);
+        return scope === "main" ? profile?.main : profile?.u2;
+      });
+    }
+    return engineModel.profiles.get(project.primary.id)?.family === scope;
   }
 
   function setEngine(scope) {
@@ -512,14 +512,15 @@
   engineFilters.addEventListener("click", event => {
     const button = event.target.closest("[data-engine-filter]");
     if (!button || !engineModel) return;
-    setEngine(button.dataset.engineFilter);
+    const scope = button.dataset.engineFilter;
+    setEngine(selectedEngine === scope ? "all" : scope);
     releaseOnly.checked = false;
     selectedType = "extensions";
     selectedPhase = selectedScenario = "all";
     renderFilters();
     renderDiscoveryNavigation();
     renderCatalog();
-    engineFilters.querySelector('[aria-pressed="true"]').focus({preventScroll: true});
+    engineFilters.querySelector('[data-engine-filter="' + scope + '"]').focus({preventScroll: true});
   });
 
   function renderEngineMap() {
@@ -538,7 +539,7 @@
     const projects = catalogProjects().filter(project => matchesProduct(project.primary));
     engineFilters.setAttribute("aria-label", zh ? "按引擎适用范围筛选" : "Filter by engine scope");
     engineFilters.replaceChildren(...engineScopes.map(scope => {
-      const count = projects.filter(project => project.items.some(item => matchesEngine(item, scope))).length;
+      const count = projects.filter(project => matchesEngine(project, scope)).length;
       const button = element("button", "", labels[scope]);
       button.type = "button";
       button.dataset.engineFilter = scope;
@@ -548,13 +549,12 @@
       return button;
     }));
     const hints = {
-      all: ["通用组件在两条路径中都有使用记录。引擎筛选包含通用组件，启用情况以发布清单为准。", "Shared components appear in both paths and both engine filters. Release lists show what runs."],
-      shared: ["主引擎和 Lumina 均使用，具体版本可不同。", "Used in both the main engine and Lumina. Versions may differ."],
-      main: ["包含主引擎发布组合及标明主引擎宿主的其他适配。勾选下方选项可只看发布组合。", "Includes the main release and other documented main-engine integrations. Use the checkbox to isolate the release."],
-      lumina: ["列出独立 MOD 和共用管理工具。文本适配与优化还在整合，未计入发布组合。", "Standalone MOD and shared tooling. Text integrations are still in development."],
-      vllm: ["已登记 vLLM 系列宿主，具体适用版本见各 MOD 的兼容性说明。", "See each MOD’s compatibility notes for supported vLLM versions."],
-      other: ["按已登记的其他宿主展示，具体版本见兼容性说明。", "Other documented hosts. See compatibility details for versions."],
-      unknown: ["公开记录不足以确认适用引擎。", "The published records do not establish an engine mapping."]
+      all: ["按宿主筛选引擎 MOD，再次点击可取消。", "Filter engine MODs by host. Select again to clear."],
+      shared: ["主引擎与 Lumina 均有使用记录，版本可能不同。", "Used by both the main engine and Lumina. Versions may differ."],
+      hust: ["适配 vLLM-HUST 的组件。勾选下方选项可查看完整发布组合，含通用组件。", "These MODs target vLLM-HUST. Use the checkbox below for the full release, including shared MODs."],
+      other: ["含 Lumina、SGLang、上游 vLLM 及未注明宿主的项目。", "Includes Lumina, SGLang, upstream vLLM and projects without a documented host."],
+      main: ["当前显示主引擎相关 MOD，含通用组件。", "Showing main engine MODs, including shared components."],
+      lumina: ["当前显示 Lumina 专用 MOD 和共用管理工具。", "Showing the standalone Lumina MOD and shared manager."]
     };
     document.querySelector("[data-engine-hint]").textContent = hints[selectedEngine][zh ? 0 : 1];
   }
@@ -570,23 +570,23 @@
       target.href = "./engine.html#" + id;
       return target;
     };
-    if (family === "shared") tag.append(zh ? "通用 · " : "Shared · ");
-    if (profile.main) {
-      tag.append(link("main-engine", engineLabels().main));
+    const label = engineLabels()[family];
+    if (family === "shared") {
+      tag.append(label + " · ", link("main-engine", zh ? "主引擎" : "Main"), " / ", link("lumina", "Lumina"));
+    } else if (family === "hust") {
+      tag.append(link("main-engine", label));
       if (!active) {
         const version = host.match(/\bR\d+\b/i)?.[0];
-        if (version) tag.append(" " + version);
-        tag.append(zh ? " 适配" : " integration");
+        if (version) tag.append(" · " + version);
         if (currentRelease) tag.append(zh ? " · 未列入当前版" : " · Outside current release");
       }
+    } else {
+      tag.append(label);
+      if (profile.u2) tag.append(" · ", link("lumina", "Lumina"));
+      else if (/\bSGLang\b/i.test(host)) tag.append(" · SGLang");
+      else if (/\bvllm\b/i.test(host)) tag.append(" · vLLM");
+      else if (!host) tag.append(zh ? " · 宿主未注明" : " · Host unspecified");
     }
-    if (family === "shared") tag.append(" / ");
-    if (profile.u2) {
-      tag.append(link("lumina", "Lumina"));
-      if (item.id === "internlumina-u2") tag.append(zh ? " 专用 · 独立 MOD" : " only · Standalone MOD");
-    }
-    if (family === "other") tag.append(zh ? "SGLang 适配" : "SGLang integration");
-    if (!tag.hasChildNodes()) tag.textContent = engineLabels()[family];
     tag.dataset.scope = family;
     if (host) tag.title = host;
     return tag;
@@ -632,7 +632,6 @@
     show.href = "#catalog-results";
     show.addEventListener("click", () => {
       resetCatalogFilters();
-      setEngine("main");
       releaseOnly.checked = true;
       renderFilters();
       renderDiscoveryNavigation();
@@ -1152,7 +1151,7 @@ vllm-hust-ext run -- python -m vllm.entrypoints.cli.main serve /path/to/model \\
 
   // Include the whole project when the release uses one of its components.
   function scopedProjects() {
-    const projects = catalogProjects().filter(project => project.items.some(item => matchesEngine(item, selectedEngine)));
+    const projects = catalogProjects().filter(project => matchesEngine(project, selectedEngine));
     return releaseOnly.checked
       ? projects.filter(project => project.items.some(item => currentComponents.has(item.id)))
       : projects;
@@ -2321,7 +2320,7 @@ vllm-hust-ext extension check ${extensionId}`
       section.append(header); target = section;
       if (selectedEngine === "lumina" || selectedEngine === "shared") {
         const zh = language() === "zh";
-        const shared = project => project.items.some(item => matchesEngine(item, "shared"));
+        const shared = project => matchesEngine(project, "shared");
         appendGroup(zh ? "Lumina 专用" : "Lumina only", matches.filter(project => !shared(project)), "lumina");
         appendGroup(engineLabels().shared, matches.filter(shared), "shared");
         catalog.append(section);
@@ -2360,8 +2359,7 @@ vllm-hust-ext extension check ${extensionId}`
   }
 
   releaseOnly.addEventListener("change", () => {
-    if (releaseOnly.checked) setEngine("main");
-    else setEngine("all");
+    setEngine("all");
     renderDiscoveryNavigation();
     renderCatalog();
   });
