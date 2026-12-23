@@ -36,6 +36,10 @@ def check_engine_stacks(page, ids):
     for chip in candidates.all():
         expect(chip).to_have_attribute("href", re.compile(r"engine=bio#bio-[a-z-]+$"))
     lumina = page.locator('[data-engine-stack="lumina"]')
+    expect(lumina).to_have_attribute("data-integration", "preview")
+    expect(lumina.locator(".stack-summary")).to_contain_text(
+        re.compile("开发预览版|Developer preview")
+    )
     targets = [*LUMINA_TEXT, "vllm-hust-extension-manager", "internlumina-u2"]
     expect(lumina.locator("[data-stack-mod]")).to_have_count(len(targets))
     for target in targets:
@@ -283,7 +287,7 @@ def check_current_release_and_result_updates(page, components, release_history, 
         if key != "main":
             expect(page.locator(".release-component")).to_have_count(0)
             expect(page.locator(f'[data-engine-stack="{key}"]')).to_have_attribute(
-                "data-integration", "planned"
+                "data-integration", "preview" if key == "lumina" else "planned"
             )
         else:
             expect(page.locator('[data-engine-stack="main"]')).to_have_attribute(

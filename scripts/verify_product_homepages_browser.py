@@ -528,7 +528,7 @@ def verify_home_product_navigation(browser, args, rows):
                     page.locator('[data-nav-group="products"] a[href="./engine.html"]')
                 ).to_have_count(1)
                 expect(page.locator("#core-engine-description")).to_contain_text(
-                    "Lumina"
+                    "开发预览版" if language == "zh" else "developer preview"
                 )
                 expect(page.locator("#core-memory-role")).to_contain_text(
                     "规划中" if language == "zh" else "Planned"
@@ -1134,8 +1134,11 @@ def main():
                     expect(bio.locator(".product-status")).to_have_text(
                         "规划中" if language == "zh" else "Planned", use_inner_text=True
                     )
+                    expect(dedicated.locator(".engine-stack")).to_have_attribute(
+                        "data-integration", "preview"
+                    )
                     expect(dedicated.locator(".product-status")).to_have_text(
-                        "规划中" if language == "zh" else "Planned",
+                        "开发预览版" if language == "zh" else "Developer preview",
                         use_inner_text=True,
                     )
                     expect(
