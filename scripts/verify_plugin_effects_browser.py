@@ -29,7 +29,7 @@ def check_engine_stacks(page, ids):
     expect(lumina.locator(".stack-note")).to_contain_text("torch-npu")
 
 
-def check_engine_scopes(page, ids, lang):
+def check_engine_scopes(page, ids, lang, components):
     buttons = page.locator("[data-engine-filter]")
     labels = (
         ["跨引擎通用", "vLLM-HUST 适配", "其他宿主"]
@@ -85,7 +85,16 @@ def check_engine_scopes(page, ids, lang):
             expect(page.locator("#swarmevolve .release-component")).to_have_count(0)
     assert set.union(*groups.values()) == expected
     assert sum(map(len, groups.values())) == len(expected)
+    declared = {
+        key: item["catalog_scope"]
+        for key, item in components.items()
+        if item.get("public_surface") and "catalog_scope" in item
+    }
+    for key, scope in declared.items():
+        assert key in groups[scope], key
     assert groups["shared"] == {
+        key for key, scope in declared.items() if scope == "shared"
+    } | {
         "vllm-hust-extension-manager",
         "bidkv",
         "traceloom",
@@ -145,6 +154,7 @@ def check_engine_scopes(page, ids, lang):
         "lmcache-ascend-connector",
         "pd-dual-path",
         "editspec",
+        "scientist-vllm",
     } <= groups["other"]
     page.locator('[data-engine-filter="hust"]').click()
     expect(page.locator('[data-engine-filter][aria-pressed="true"]')).to_have_count(0)
@@ -173,7 +183,7 @@ def check_current_release_and_result_updates(page, components, release_history, 
     ids = [item["id"] for item in enabled]
     assert len(ids) == 12
     check_engine_stacks(page, ids)
-    check_engine_scopes(page, ids, lang)
+    check_engine_scopes(page, ids, lang, components)
     expect(latest.locator("[data-release-component]")).to_have_count(len(ids))
     engine = page.locator('[data-product-scope="engine"]')
     pinned = engine.locator(".plugin-category").first

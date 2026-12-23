@@ -591,7 +591,7 @@
           "llm-serving-cost-pricing-model": zh ? "离线成本计算" : "Offline cost model",
           "scheduler-policy-lab": zh ? "仅策略函数" : "Policy functions only"
         };
-        tag.append(scope[item.id]);
+        tag.append(scope[item.id] || host);
       }
     } else if (family === "hust" && profile.u2) {
       const role = item.id === engineModel.adapter?.id
@@ -616,6 +616,8 @@
       else if (item.id === "ahead-vllm") tag.append(zh ? "AHEAD 补丁版 vLLM" : "AHEAD-patched vLLM");
       else if (item.id === "lmcache-ascend-connector") tag.append("LMCache · vLLM Ascend");
       else if (item.id === "pd-dual-path") tag.append("C.2 MultiConnector");
+      else if (item.catalog_scope === "other" && host) tag.append(host);
+      else if (item.id === "scientist-vllm") tag.append("Bio-vLLM");
       else if (item.id === "editspec") tag.append(zh ? "EditSpec 离线环境" : "EditSpec offline harness");
       else if (item.id === "opfuse") tag.append(zh ? "示例宿主" : "Example host");
       else if (item.id === "ascend-mapped-kv-offload") tag.append(zh ? "仅接口定义" : "Interface only");
@@ -2038,6 +2040,13 @@ vllm-hust-ext extension check ${extensionId}`
     const details = element("details", "plugin-technical-details");
     details.append(element("summary", "", copy().details));
     const detailBody = element("div", "plugin-technical-body");
+    if (/^[a-f0-9]{40}$/.test(item.source_observation?.revision || "")) {
+      const observation = item.source_observation;
+      const label = language() === "zh" ? "实现更新" : "Implementation update";
+      const scope = language() === "zh" ? "原有验证仅适用于原测版本" : "Existing evidence applies only to the tested revision";
+      detailBody.append(element("p", "plugin-source-update",
+        [label, observation.version, observation.revision.slice(0, 12), scope].filter(Boolean).join(" · ")));
+    }
     if (phases) detailBody.append(phases);
     if (scenarios) detailBody.append(scenarios);
     if (projectComponents) detailBody.append(projectComponents);

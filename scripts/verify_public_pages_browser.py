@@ -182,15 +182,45 @@ async def run(args):
                             "扩展任务 MOD" if lang == "zh" else "Additional task MODs"
                         )
                         cards = page.locator("#bonus-content > article")
-                        assert await cards.evaluate_all(
-                            "nodes => nodes.map(n => n.id).sort()"
-                        ) == ["internlumina-u2", "swarmevolve"]
-                        for mod_id in ("internlumina-u2", "swarmevolve"):
+                        registry = await (
+                            await context.request.get(f"{args.url}/data/ecosystem.json")
+                        ).json()
+                        expected = sorted(
+                            item["id"]
+                            for item in registry["components"]
+                            if item.get("public_surface") and item.get("bonus_url")
+                        )
+                        assert {
+                            "internlumina-u2",
+                            "swarmevolve",
+                            "scientist-vllm",
+                        } <= set(expected)
+                        assert (
+                            await cards.evaluate_all(
+                                "nodes => nodes.map(n => n.id).sort()"
+                            )
+                            == expected
+                        )
+                        for mod_id in expected:
                             card = page.locator(f"#{mod_id}")
                             await expect(
                                 card.locator(f'a[href="./plugins.html#{mod_id}"]')
                             ).to_be_visible()
-                            await expect(card.locator(".preview img")).to_have_count(2)
+                            if mod_id == "scientist-vllm":
+                                await expect(card.locator(".preview dt")).to_have_count(
+                                    3
+                                )
+                                await card.locator("button[aria-haspopup]").click()
+                                await expect(card.locator("dialog")).to_be_visible()
+                                await expect(card.locator("dialog")).to_contain_text(
+                                    "ProtBERT"
+                                )
+                                await page.keyboard.press("Escape")
+                                continue
+                            if mod_id in {"internlumina-u2", "swarmevolve"}:
+                                await expect(
+                                    card.locator(".preview img")
+                                ).to_have_count(2)
                             for image in await card.locator(".preview img").all():
                                 await image.evaluate("el => el.decode()")
                         await expect(

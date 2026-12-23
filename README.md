@@ -79,7 +79,7 @@ torch-npu，归入「其他宿主」。扩展管理器归入「跨引擎通用�
 
 ## 扩展任务 MOD
 
-[扩展任务 MOD](https://vllm-hust.sage.org.ai/bonus.html) 只收录国重大项目指南之外的任务专用 MOD，例如多模态生成和程序搜索。
+[扩展任务 MOD](https://vllm-hust.sage.org.ai/bonus.html) 只收录国重大项目指南之外的任务专用 MOD，例如多模态生成、程序搜索和 Scientist-vLLM 科学模型表征。
 模型兼容性、平台基线和通用性能优化留在各自的目录中。正式 B0/B1 测试流程保持独立。
 
 在 benchmark 确认任务范围后，为公开的 `runtime_mod` 设置 `ecosystem.json` 的 `bonus_url` 为 `./bonus.html#<id>`。使用同一
