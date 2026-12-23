@@ -1107,7 +1107,11 @@ def main():
                     )
                     bio = page.locator("#bio-vllm")
                     expect(bio.locator("h2")).to_have_text("vllm-hust-engine-bio")
-                    expect(bio.locator('a[href*="engine=bio"]')).to_be_visible()
+                    expect(
+                        bio.locator(
+                            'a[href="./plugins.html?product=engine&engine=bio#plugin-catalog"]'
+                        )
+                    ).to_be_visible()
                     expect(
                         bio.locator('a[href*="download"], a[href*="b0-b1"], pre')
                     ).to_have_count(0)
