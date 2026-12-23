@@ -1,0 +1,67 @@
+/* Engine membership and activation are separate. Keep conditional paths visible. */
+#engine-map, .engine-stack, .engine-filters {
+  --stack-accent: var(--product-accent, #006671);
+  --stack-muted: var(--product-muted, #475e60);
+  --stack-soft: var(--product-soft, #edf5f4);
+  --stack-line: var(--product-line, #c7d9d8);
+}
+#engine-map, #plugin-catalog { scroll-margin-top: 96px; }
+#engine-map[hidden], .engine-filters[hidden] { display: none !important; }
+.stack-overview {
+  display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  margin: 12px 0; background: #fff; border: 1px solid var(--stack-line); border-radius: 12px;
+}
+.stack-overview > section { min-width: 0; padding: 16px 18px; }
+.stack-overview > section + section { border-left: 1px solid var(--stack-line); }
+body[data-page="plugins"] .stack-overview h2 {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px;
+  font-size: 1.06rem; line-height: 1.35; letter-spacing: normal; color: var(--ink);
+}
+.stack-overview h2 a { color: inherit; text-decoration: none; }
+.stack-overview h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.stack-overview h2 small { color: var(--stack-accent); font-size: .78rem; }
+.stack-overview section:last-child h2 small { color: #89500b; }
+.engine-stack { display: grid; gap: 10px; font-size: .82rem; line-height: 1.55; }
+.engine-choice .engine-stack { margin: 0 0 22px; padding-top: 16px; border-top: 1px solid var(--stack-line); }
+.engine-choice:has(.engine-stack) dl { margin-bottom: 4px; }
+.stack-row { display: grid; grid-template-columns: 7.6em minmax(0,1fr); gap: 6px 10px; align-items: start; }
+.stack-row > strong { padding-top: 3px; font-weight: 650; }
+.stack-parts { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; color: var(--stack-muted); min-width: 0; }
+.engine-stack .stack-note { color: var(--stack-muted); margin: 0; font-size: .8rem; }
+body main .engine-stack .stack-chip {
+  color: var(--stack-accent); font-size: .8rem; padding: 3px 8px; border-radius: 5px;
+  background: var(--stack-soft); font-weight: 600; text-decoration: none; overflow-wrap: anywhere;
+}
+.stack-chip small {
+  margin-left: 6px; font-weight: 700; font-size: .72rem; color: #125237;
+  background: #daf3e5; padding: 1px 4px; border-radius: 4px;
+}
+.plugin-page .engine-scope a { color: inherit; text-decoration: none; }
+.plugin-page .engine-scope a:hover, body main .stack-chip:hover { text-decoration: underline; text-underline-offset: 3px; }
+[data-engine-filters] { display: flex; flex-wrap: wrap; gap: 6px; }
+[data-engine-filters] button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; color: var(--stack-accent);
+  background: transparent; border: 1px solid var(--stack-line); border-radius: 8px;
+  font: 600 .85rem/1.4 system-ui, sans-serif; cursor: pointer;
+}
+[data-engine-filters] button span { font-variant-numeric: tabular-nums; font-size: .8rem; font-weight: 400; }
+[data-engine-filters] button[aria-pressed="true"] { color: white; background: var(--stack-accent); border-color: var(--stack-accent); }
+[data-engine-filters] button:hover { border-color: var(--stack-accent); }
+[data-engine-filters] button:disabled { color: #626c70; cursor: default; }
+.engine-filters [data-engine-hint] { font-size: .82rem; line-height: 1.5; color: var(--stack-muted); margin: 6px 0 0; }
+.plugin-page .plugin-badge.engine-scope { color: #155469; background: #e1eef9; }
+.plugin-page .engine-scope[data-scope="shared"] { color: #125237; background: #daf3e5; }
+.plugin-page .engine-scope[data-scope="lumina"] { color: #79410a; background: #fbeacd; }
+.plugin-page .engine-scope[data-scope="unknown"] { color: #4d585e; background: #ebeff1; }
+@media (max-width: 960px) {
+  .stack-row { grid-template-columns: minmax(0,1fr); gap: 4px; }
+}
+@media (max-width: 760px) {
+  .stack-overview { grid-template-columns: minmax(0,1fr); }
+  .stack-overview > section { padding: 12px 14px; }
+  .stack-overview > section + section { border: 0; border-top: 1px solid var(--stack-line); }
+  .plugin-page .plugin-controls > label:first-of-type { grid-column: 1 / -1; }
+  [data-engine-filters] button { padding: 6px 8px; font-size: .8rem; }
+  .engine-stack { gap: 7px; }
+  body main .engine-stack .stack-chip { font-size: .76rem; padding: 4px 6px; }
+}

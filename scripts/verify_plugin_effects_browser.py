@@ -11,6 +11,17 @@ from playwright.sync_api import expect, sync_playwright
 from verify_product_homepages_browser import CONTRAST
 
 
+def check_engine_stacks(page, ids):
+    main = page.locator('[data-engine-stack="main"] [data-stack-mod]')
+    expect(main).to_have_count(len(ids))
+    assert main.evaluate_all("nodes => nodes.map(n => n.dataset.stackMod)") == ids
+    lumina = page.locator('[data-engine-stack="lumina"]')
+    expect(lumina.locator("[data-stack-mod]")).to_have_count(2)
+    for target in ("vllm-hust-extension-manager", "internlumina-u2"):
+        expect(lumina.locator(f'[data-stack-mod="{target}"]')).to_be_visible()
+    expect(lumina.locator(".stack-note")).to_be_visible()
+
+
 def check_current_release_and_result_updates(page, components, release_history, lang):
     entry = next(
         row
@@ -31,6 +42,26 @@ def check_current_release_and_result_updates(page, components, release_history, 
     )
     ids = [item["id"] for item in enabled]
     assert len(ids) == 12
+    check_engine_stacks(page, ids)
+    page.locator('[data-engine-filter="shared"]').click()
+    expect(page.locator(".plugin-card")).to_have_count(1)
+    expect(page.locator("#vllm-hust-extension-manager .engine-scope a")).to_have_count(
+        2
+    )
+    page.locator('[data-engine-filter="lumina"]').click()
+    expect(page.locator(".plugin-card")).to_have_count(2)
+    expect(page.locator(".plugin-card").first).to_have_attribute(
+        "id", "internlumina-u2"
+    )
+    expect(page.locator("[data-pinned-release]")).to_have_count(0)
+    expect(page.locator("#internlumina-u2 .engine-scope a")).to_have_attribute(
+        "href", "./engine.html#lumina"
+    )
+    page.locator('[data-engine-filter="main"]').click()
+    expect(page.locator("#internlumina-u2")).to_have_count(0)
+    expect(page.locator("#swarmevolve")).to_be_visible()
+    expect(page.locator("#swarmevolve .release-component")).to_have_count(0)
+    page.locator('[data-engine-filter="all"]').click()
     expect(latest.locator("[data-release-component]")).to_have_count(len(ids))
     engine = page.locator('[data-product-scope="engine"]')
     pinned = engine.locator(".plugin-category").first
@@ -328,6 +359,10 @@ def check_engine_catalog_consistency(page, context, base_url, components):
     try:
         engine.goto(f"{base_url}/engine.html#r8-mods", wait_until="domcontentloaded")
         expect(engine.locator("#r8-mods")).to_be_visible()
+        ids = page.locator("[data-pinned-release] .plugin-card").evaluate_all(
+            "cards => cards.map(card => card.id)"
+        )
+        check_engine_stacks(engine, ids)
         expected = engine.locator("#r8-mods tbody tr").evaluate_all(
             """rows => rows.map(row => ({
                 id: row.dataset.r8ModId,
@@ -738,6 +773,9 @@ def main():
         page.goto(args.url.rstrip("/") + "/plugins.html")
         expect(page.locator("#diffspec")).to_be_visible()
         expect(page.locator("#r11-mods")).to_be_hidden()
+        expect(
+            page.locator('[data-engine-stack="main"] [data-stack-mod]')
+        ).to_have_count(0)
         expect(page.locator("[data-pinned-release]")).to_have_count(0)
         page.close()
         browser.close()

@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217">
 <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217">
 <link rel="stylesheet" href="./assets/plugins.css?v=mod-directory-20261214&amp;layout=20261217&amp;view=20261219&amp;compact=20261219">
+  <link rel="stylesheet" href="./assets/engine-mods.css?v=20261223" />
 </head>
 <body data-page="plugins">
   <nav class="site-nav">
@@ -36,7 +37,7 @@
     <section class="page-hero plugin-hero">
 <div class="content-panel">
 <h1 id="plugins-title">MOD catalog</h1>
-<p id="plugins-lede" class="hero-lede">Check MOD compatibility and results by model.</p>
+<p id="plugins-lede" class="hero-lede">Compare engine configurations and filter MODs by scope.</p>
 <nav class="mod-links" aria-label="MOD">
   <a href="#catalog-results"><span class="lang-en">Results ↓</span><span class="lang-zh">查看结果 ↓</span></a>
   <a href="#r11-mods" data-release-link hidden><span class="lang-en">Release components ↓</span><span class="lang-zh">版本组件 ↓</span></a>
@@ -72,7 +73,23 @@
       <div class="mod-product-actions"><button type="button" data-product-filter="all" aria-pressed="true"><span class="lang-en">All products</span><span class="lang-zh">全部产品</span></button></div>
     </section>
 
+    <section id="engine-map" aria-label="Engine MODs" hidden>
+      <div class="stack-overview">
+        <section>
+          <h2><a href="./engine.html#main-engine">vLLM-HUST Engine ↗</a><small data-release-label></small></h2>
+          <div class="engine-stack" data-engine-stack="main"></div>
+        </section>
+        <section>
+          <h2><a href="./engine.html#lumina">InternLumina-U2 ↗</a><small><span class="lang-zh">整合中</span><span class="lang-en">In development</span></small></h2>
+          <div class="engine-stack" data-engine-stack="lumina"></div>
+        </section>
+      </div>
+    </section>
     <section id="plugin-catalog" class="plugin-controls" aria-label="MOD filters">
+<div class="engine-filters" hidden>
+  <div data-engine-filters role="group"></div>
+  <p data-engine-hint></p>
+</div>
 <label>
 <span id="plugins-search-label" class="search-label">Search</span>
 <input data-plugin-search type="search" placeholder="Search MODs, hosts, platforms, or repositories">
@@ -89,7 +106,7 @@
 </section>
     <div class="workshop-scope-note">
       <label class="release-only" hidden><input type="checkbox" data-release-only>
-        <span class="lang-zh">只看当前版本</span><span class="lang-en">Current release only</span>
+        <span class="lang-zh">只看主引擎发布组合</span><span class="lang-en">Main release only</span>
       </label>
       <span id="model-scope">
       <span class="lang-en">Model results cover runtime and connector MODs.</span>
@@ -1026,7 +1043,7 @@ Open <a href="./data/ecosystem.json">the canonical registry mirror</a>.</p>
       </div>
     </section>
   </template>
-  <script>window.vllmHustPageDict={"en":{"title":"MOD catalog | vLLM-HUST","plugins-title":"MOD catalog","plugins-lede":"Check MOD compatibility and results by model.","plugins-fact-items":"public MODs","plugins-fact-runtime":"compatibility verified","plugins-fact-review":"experimental or inspection-only","plugins-fact-publications":"hardware/performance evidence","plugins-fact-adjacent":"external systems","plugins-boundary-kicker":"ONE MOD ECOSYSTEM","plugins-boundary-title":"Products","plugins-boundary-copy":"Execution, service policies, context and sandboxes can each be extended through MODs.","plugins-legend-kicker":"Catalog details","plugins-legend-title":"See what each project does, where it runs, and how it is delivered.","plugins-legend-existing":"System role","plugins-legend-existing-copy":"Runtime, platform, policy, KV system, control plane, evidence, or application.","plugins-legend-active":"Integration contract","plugins-legend-active-copy":"The versioned interface used to connect to vLLM.","plugins-legend-prototype":"Execution and topology","plugins-legend-prototype-copy":"The process, device, service, and deployment boundaries.","plugins-legend-roadmap":"Maintainers and evidence","plugins-legend-roadmap-copy":"Who maintains the project and how far its support has been verified.","plugins-search-label":"Search","plugins-adjacent-kicker":"Architecture boundaries","plugins-adjacent-title":"Plugins, connectors and control planes","plugins-adjacent-copy":"Each catalog entry shows its role, integration contract, execution boundary, deployment shape, and delivery format.","footer-copy":"A practical serving ecosystem for domestic compute, backed by clear compatibility and evidence."},"zh":{"title":"MOD 目录 | vLLM-HUST","plugins-title":"MOD 目录","plugins-lede":"Engine、Control Plane、Continuum 的扩展组件、兼容版本和实测结果。","plugins-fact-items":"个公开 MOD","plugins-fact-runtime":"个兼容性已验证","plugins-fact-review":"个实验性或仅检查","plugins-fact-publications":"项硬件或性能证据","plugins-fact-adjacent":"个外部系统","plugins-boundary-kicker":"共同扩展生态","plugins-boundary-title":"所属产品","plugins-boundary-copy":"MOD 分别扩展执行优化、服务策略、上下文与沙箱，按产品方向组织浏览。","plugins-legend-kicker":"目录详情","plugins-legend-title":"了解每个项目做什么、在哪里运行、如何交付。","plugins-legend-existing":"系统角色","plugins-legend-existing-copy":"运行时、平台、策略、KV 系统、控制面、证据或应用。","plugins-legend-active":"集成契约","plugins-legend-active-copy":"连接 vLLM 时使用的版本化接口。","plugins-legend-prototype":"执行面与拓扑","plugins-legend-prototype-copy":"进程、设备、服务与部署边界。","plugins-legend-roadmap":"维护者与证据","plugins-legend-roadmap-copy":"由谁维护，以及目前验证到什么支持程度。","plugins-search-label":"搜索","plugins-adjacent-kicker":"架构边界","plugins-adjacent-title":"插件、连接器与控制面","plugins-adjacent-copy":"每个条目都会展示系统角色、集成契约、执行边界、部署形态与交付方式。","footer-copy":"面向国产算力的实用推理生态，兼容状态与验证依据清晰可查。"}};</script>
+  <script>window.vllmHustPageDict={"en":{"title":"MOD catalog | vLLM-HUST","plugins-title":"MOD catalog","plugins-lede":"Compare engine configurations and filter MODs by scope.","plugins-fact-items":"public MODs","plugins-fact-runtime":"compatibility verified","plugins-fact-review":"experimental or inspection-only","plugins-fact-publications":"hardware/performance evidence","plugins-fact-adjacent":"external systems","plugins-boundary-kicker":"ONE MOD ECOSYSTEM","plugins-boundary-title":"Products","plugins-boundary-copy":"Execution, service policies, context and sandboxes can each be extended through MODs.","plugins-legend-kicker":"Catalog details","plugins-legend-title":"See what each project does, where it runs, and how it is delivered.","plugins-legend-existing":"System role","plugins-legend-existing-copy":"Runtime, platform, policy, KV system, control plane, evidence, or application.","plugins-legend-active":"Integration contract","plugins-legend-active-copy":"The versioned interface used to connect to vLLM.","plugins-legend-prototype":"Execution and topology","plugins-legend-prototype-copy":"The process, device, service, and deployment boundaries.","plugins-legend-roadmap":"Maintainers and evidence","plugins-legend-roadmap-copy":"Who maintains the project and how far its support has been verified.","plugins-search-label":"Search","plugins-adjacent-kicker":"Architecture boundaries","plugins-adjacent-title":"Plugins, connectors and control planes","plugins-adjacent-copy":"Each catalog entry shows its role, integration contract, execution boundary, deployment shape, and delivery format.","footer-copy":"A practical serving ecosystem for domestic compute, backed by clear compatibility and evidence."},"zh":{"title":"MOD 目录 | vLLM-HUST","plugins-title":"MOD 目录","plugins-lede":"Engine、Control Plane、Continuum 的扩展组件、兼容版本和实测结果。","plugins-fact-items":"个公开 MOD","plugins-fact-runtime":"个兼容性已验证","plugins-fact-review":"个实验性或仅检查","plugins-fact-publications":"项硬件或性能证据","plugins-fact-adjacent":"个外部系统","plugins-boundary-kicker":"共同扩展生态","plugins-boundary-title":"所属产品","plugins-boundary-copy":"MOD 分别扩展执行优化、服务策略、上下文与沙箱，按产品方向组织浏览。","plugins-legend-kicker":"目录详情","plugins-legend-title":"了解每个项目做什么、在哪里运行、如何交付。","plugins-legend-existing":"系统角色","plugins-legend-existing-copy":"运行时、平台、策略、KV 系统、控制面、证据或应用。","plugins-legend-active":"集成契约","plugins-legend-active-copy":"连接 vLLM 时使用的版本化接口。","plugins-legend-prototype":"执行面与拓扑","plugins-legend-prototype-copy":"进程、设备、服务与部署边界。","plugins-legend-roadmap":"维护者与证据","plugins-legend-roadmap-copy":"由谁维护，以及目前验证到什么支持程度。","plugins-search-label":"搜索","plugins-adjacent-kicker":"架构边界","plugins-adjacent-title":"插件、连接器与控制面","plugins-adjacent-copy":"每个条目都会展示系统角色、集成契约、执行边界、部署形态与交付方式。","footer-copy":"面向国产算力的实用推理生态，兼容状态与验证依据清晰可查。"}};</script>
   <script>
     Object.assign(window.vllmHustPageDict.en, {
       "plugins-legend-existing": "MOD identity",
@@ -1053,7 +1070,8 @@ Open <a href="./data/ecosystem.json">the canonical registry mirror</a>.</p>
 </script>
 <script src="./assets/plugin-performance.js?v=mod-review-20261110"></script>
 <script src="./assets/ecosystem-catalog.js?v=catalog-audit-20261105"></script>
-<script src="./assets/plugins-page.js?v=tp2-diagnostics-20261213&amp;bonus=20261214-2&amp;view=20261219&amp;compact=20261219">
+<script src="./assets/engine-mods.js?v=20261223"></script>
+  <script src="./assets/plugins-page.js?v=tp2-diagnostics-20261213&amp;engines=20261223&amp;bonus=20261214-2&amp;view=20261219&amp;compact=20261219">
 </script>
 </body>
 </html>
