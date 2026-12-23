@@ -7,9 +7,7 @@ import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-
 from verify_product_homepages_browser import CONTRAST
-
 
 LUMINA_TEXT = ["internlumina-u2-text", "u2-block-kv", "u2-ops"]
 
@@ -93,6 +91,8 @@ def check_engine_scopes(page, ids, lang):
         "traceloom",
         "llm-serving-cost-pricing-model",
         "scheduler-policy-lab",
+        "diescope",
+        "freshkv-policy",
     }
     assert {
         "mooncake-vllm-connectors",
@@ -113,17 +113,38 @@ def check_engine_scopes(page, ids, lang):
         "ascend-adaptive-quantized-kv",
         "dla",
         "memory-tracker",
+        "rsi-agent",
+        "ascend-runtime-manager",
+        "ascend-fia-decode-replay",
+        "fg-910b2",
+        "vocab-communication",
+        "quantized-allreduce",
+        "qwen35-interns2-ops",
+        "tradeoff-tuning",
+        "restore-gated-rms-fusion",
+        "nz-scalar-compat",
+        "nz-linear-compat",
+        "router-precast",
+        "nz-gates-nd",
+        "kv-materialization-decision",
+        "expert-nz-linear-nd",
     } <= groups["hust"]
     assert set(ids) - groups["shared"] <= groups["hust"]
     assert {
         "internlumina-u2",
         "sglang-prepared-dispatch",
+        "stateaxis-prefix-cache-policy",
         "stateaxis-automatic-prefix-cache",
         "stateaxis-async-kv-transfer",
         "stateaxis-pipelined-weight-loading",
         "cuda-mtp",
         "opfuse",
         "ascend-mapped-kv-offload",
+        "exact-chunk",
+        "ahead-vllm",
+        "lmcache-ascend-connector",
+        "pd-dual-path",
+        "editspec",
     } <= groups["other"]
     page.locator('[data-engine-filter="hust"]').click()
     expect(page.locator('[data-engine-filter][aria-pressed="true"]')).to_have_count(0)
@@ -218,6 +239,17 @@ def check_current_release_and_result_updates(page, components, release_history, 
     page.locator("[data-reset-filters]").click()
     expect(release_only).not_to_be_checked()
     expect(search).to_have_value("")
+    for query, target in (
+        ("packed_restore_gated_rms", "restore-gated-rms-fusion"),
+        ("pd_weight_source", "pd-weight-source"),
+        ("hust_fg", "fg-910b2"),
+        ("HUST_Q35_OPS_ENABLE", "qwen35-interns2-ops"),
+        ("rsi-microflow-fa", "rsi-agent"),
+        ("gate-fp32", "split-batch-full-graph-migration"),
+        ("vspec_school028_argmax", "vspec"),
+    ):
+        search.fill(query)
+        expect(page.locator(f"#{target}")).to_be_visible()
     search.fill("InternLumina")
     expect(page.locator("#internlumina-u2")).to_be_visible()
     expect(page.locator("[data-pinned-release]")).to_have_count(0)
@@ -540,7 +572,10 @@ def main():
                     )
                     page = context.new_page()
                     errors = []
-                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    page.on(
+                        "pageerror",
+                        lambda error, target=errors: target.append(str(error)),
+                    )
                     page.goto(f"{args.url}/plugins.html", wait_until="networkidle")
                     expect(
                         page.locator("#simllm-migration .plugin-public-effect")
@@ -557,6 +592,7 @@ def main():
                         "engine-release-history-v1.json",
                         "plugin-performance.json",
                         "mod-taxonomy.json",
+                        "mod-implementation-review.json",
                         "plugin-workshop-metadata.json",
                     ):
                         response = context.request.get(f"{args.url}/data/{name}")
@@ -574,6 +610,25 @@ def main():
                     components = {
                         c["id"]: c for c in payloads["ecosystem.json"]["components"]
                     }
+                    review = payloads["mod-implementation-review.json"]
+                    rendered = page.locator(".plugin-card").evaluate_all(
+                        "nodes => nodes.map(node => node.id)"
+                    )
+                    for key in (
+                        *review["components"],
+                        *review["additional_entry_points"],
+                    ):
+                        assert rendered.count(key) == 1, key
+                        component = components[key]
+                        if component.get("repository_visibility") == "private":
+                            expect(
+                                page.locator(f"#{key} span.plugin-repository.withheld")
+                            ).to_have_count(1)
+                            repo = component.get("canonical_repository")
+                            if repo:
+                                expect(
+                                    page.locator(f'#{key} a[href^="{repo}"]')
+                                ).to_have_count(0)
                     bonus = page.locator(
                         '#internlumina-u2 a[href="./bonus.html#internlumina-u2"]'
                     )
@@ -662,13 +717,18 @@ def main():
                         "memory-tracker",
                         "ascend-mapped-kv-offload",
                         "scheduler-policy-lab",
+                        *review["components"],
                     ):
                         card = page.locator(f"#{component_id}")
                         expect(card).to_be_visible()
                         expect(card.locator(".plugin-summary")).to_have_text(
                             components[component_id][f"summary_{lang}"]
                         )
-                        if component_id.startswith("stateaxis-"):
+                        if component_id in {
+                            "stateaxis-automatic-prefix-cache",
+                            "stateaxis-async-kv-transfer",
+                            "stateaxis-pipelined-weight-loading",
+                        }:
                             component = components[component_id]
                             assert component["repository_visibility"] == "private"
                             assert "canonical_repository" not in component
