@@ -16,13 +16,24 @@ def check_engine_stacks(page, ids):
     main = page.locator('[data-engine-stack="main"] [data-stack-mod]')
     expect(main).to_have_count(len(ids))
     assert main.evaluate_all("nodes => nodes.map(n => n.dataset.stackMod)") == ids
-    bio = page.locator('[data-engine-stack="bio"] [data-stack-mod]')
-    expect(bio).to_have_count(1)
-    expect(bio).to_have_attribute("data-stack-mod", "scientist-vllm")
-    expect(bio).to_have_attribute(
-        "href", re.compile(r"(?:\./plugins\.html)?#scientist-vllm$")
-    )
-    assert "scientist-vllm" not in ids
+    bio = page.locator('[data-engine-stack="bio"]')
+    implemented = ["scientist-vllm", "bio-compose"]
+    planned = ["vllm-hust-extension-manager"]
+    expect(bio.locator("[data-stack-mod]")).to_have_count(len(implemented + planned))
+    for stage, targets in (("implemented", implemented), ("planned", planned)):
+        for target in targets:
+            chip = bio.locator(f'[data-stack-mod="{target}"]')
+            expect(chip).to_have_attribute("data-bio-stage", stage)
+            expect(chip).to_have_attribute(
+                "href", re.compile(rf"(?:\./plugins\.html)?#{target}$")
+            )
+    assert set(implemented).isdisjoint(ids)
+    assert set(planned) <= set(ids)
+    candidates = bio.locator('[data-bio-stage="candidate"]')
+    expect(candidates).to_have_count(4)
+    expect(bio.locator('[data-bio-stage="candidate"][data-stack-mod]')).to_have_count(0)
+    for chip in candidates.all():
+        expect(chip).to_have_attribute("href", re.compile(r"engine=bio#bio-[a-z-]+$"))
     lumina = page.locator('[data-engine-stack="lumina"]')
     targets = [*LUMINA_TEXT, "vllm-hust-extension-manager", "internlumina-u2"]
     expect(lumina.locator("[data-stack-mod]")).to_have_count(len(targets))
@@ -64,7 +75,7 @@ def check_engine_scopes(page, ids, lang, components):
         if scope == "shared":
             expect(
                 page.locator("#vllm-hust-extension-manager .engine-scope a")
-            ).to_have_count(2)
+            ).to_have_count(3)
         if scope == "other":
             expect(page.locator("[data-pinned-release]")).to_have_count(0)
             expect(page.locator("#internlumina-u2 .engine-scope")).to_contain_text(
@@ -153,6 +164,7 @@ def check_engine_scopes(page, ids, lang, components):
         "kv-materialization-decision",
         "expert-nz-linear-nd",
         "scientist-vllm",
+        "bio-compose",
     } <= groups["hust"]
     assert set(ids) - groups["shared"] <= groups["hust"]
     assert {
@@ -478,8 +490,34 @@ def check_product_views(page, taxonomy):
         f"{base_url}?product=engine&engine=bio#plugin-catalog",
         wait_until="domcontentloaded",
     )
-    expect(cards).to_have_count(1)
-    expect(cards).to_have_id("scientist-vllm")
+    expect(cards).to_have_count(3)
+    assert set(cards.evaluate_all("nodes => nodes.map(n => n.id)")) == {
+        "scientist-vllm",
+        "bio-compose",
+        "vllm-hust-extension-manager",
+    }
+    expect(page.locator(".plugin-category-bio-implemented .plugin-card")).to_have_count(
+        2
+    )
+    expect(
+        page.locator(".plugin-category-bio-planned #vllm-hust-extension-manager")
+    ).to_be_visible()
+    expect(page.locator("#bio-compose a.plugin-repository")).to_have_count(0)
+    expect(
+        page.locator('#bio-compose a[href="./bonus.html#bio-compose"]')
+    ).to_be_visible()
+    expect(page.locator("#bio-candidates dt")).to_have_count(4)
+    assert page.locator(".engine-filters").evaluate(
+        "node => node.scrollHeight <= node.clientHeight + 1"
+    )
+    page.locator("[data-plugin-search]").fill("MeanPool")
+    expect(cards).to_have_count(0)
+    expect(page.locator("#bio-candidates dt")).to_have_text("MeanPool Optimization")
+    page.locator('[data-bio-stage="candidate"]').first.click()
+    expect(page.locator('#bio-candidates [aria-current="location"] dt')).to_have_text(
+        "Component Graph Runtime"
+    )
+    expect(cards).to_have_count(3)
     expect(page.locator('[data-distribution-filter="bio"]')).to_have_attribute(
         "aria-pressed", "true"
     )

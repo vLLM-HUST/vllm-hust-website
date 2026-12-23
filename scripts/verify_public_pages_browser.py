@@ -194,6 +194,7 @@ async def run(args):
                             "internlumina-u2",
                             "swarmevolve",
                             "scientist-vllm",
+                            "bio-compose",
                         } <= set(expected)
                         assert (
                             await cards.evaluate_all(
@@ -206,7 +207,7 @@ async def run(args):
                             await expect(
                                 card.locator(f'a[href="./plugins.html#{mod_id}"]')
                             ).to_be_visible()
-                            if mod_id == "scientist-vllm":
+                            if mod_id in {"scientist-vllm", "bio-compose"}:
                                 await expect(card.locator(".preview dt")).to_have_count(
                                     3
                                 )
@@ -214,6 +215,8 @@ async def run(args):
                                 await expect(card.locator("dialog")).to_be_visible()
                                 await expect(card.locator("dialog")).to_contain_text(
                                     "ProtBERT"
+                                    if mod_id == "scientist-vllm"
+                                    else "vllm.general_plugins"
                                 )
                                 await expect(
                                     card.locator(

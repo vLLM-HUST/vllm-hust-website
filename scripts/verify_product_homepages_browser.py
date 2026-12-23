@@ -1114,6 +1114,11 @@ def main():
                     expect(
                         bio.locator('[data-stack-mod="scientist-vllm"]')
                     ).to_be_visible()
+                    expect(bio.locator('[data-bio-stage="implemented"]')).to_have_count(
+                        2
+                    )
+                    expect(bio.locator('[data-bio-stage="planned"]')).to_have_count(1)
+                    expect(bio.locator('[data-bio-stage="candidate"]')).to_have_count(4)
                     summaries = page.locator(".engine-stack .stack-summary")
                     expect(summaries).to_have_count(3)
                     for summary in summaries.all():

@@ -550,7 +550,7 @@
     filters(distributionFilters, zh ? "按发行版" : "Distribution", distributions, {
       main: zh ? "通用版 · 已集成" : "General · Integrated",
       lumina: zh ? "Lumina · 规划中" : "Lumina · Planned",
-      bio: zh ? "Bio · 规划中" : "Bio · Planned"
+      bio: zh ? "Bio · 已实现与规划" : "Bio · Implemented & planned"
     }, "distributionFilter");
     filters(engineFilters, zh ? "按宿主" : "Host", engineScopes, engineLabels(), "engineFilter");
     const hints = {
@@ -559,7 +559,7 @@
       hust: ["按 vLLM-HUST 和昇腾后端的接入接口归类。兼容版本与验证状态见各卡片。", "Grouped by integration with vLLM-HUST and its Ascend backend. Check each card for versions and validation."],
       other: ["包括其他运行环境、独立进程和仍缺宿主接入的组件。", "Includes other runtimes, standalone processes and components awaiting host integration."],
       main: ["仅显示通用版稳定清单中的 MOD，含按条件启用项。", "Only the accepted general release, including conditional entries."],
-      bio: ["Bio 版整版规划中。Bio Compose 与图运行时随 Scientist 维护，不单列 MOD。", "Bio is planned. Bio Compose and the graph runtime stay internal to Scientist."],
+      bio: ["按 Bio 版接入进度分组。候选项另列，不计入 MOD 数量。", "Grouped by Bio integration stage. Candidate items are counted separately."],
       lumina: ["Lumina 版整版规划中。文本 Worker 最多选一项优化，多模态独立运行。", "Lumina is planned. Pick at most one text worker optimization. Multimodal inference runs separately."]
     };
     const hint = document.querySelector("[data-engine-hint]");
@@ -585,8 +585,13 @@
     const label = engineLabels()[family];
     if (family === "shared") {
       tag.append(label + " · ");
-      if (profile.u2 && profile.main) {
-        tag.append(link("main-engine", zh ? "通用版已集成" : "General integrated"), " / ", link("lumina", zh ? "Lumina 规划中" : "Lumina planned"));
+      if (profile.u2 || profile.main || profile.bio) {
+        const targets = [];
+        if (profile.main) targets.push(link("main-engine", zh ? "通用版已集成" : "General integrated"));
+        if (profile.u2) targets.push(link("lumina", zh ? "Lumina 规划中" : "Lumina planned"));
+        if (profile.bio) targets.push(link("bio-vllm", profile.bio === "implemented"
+          ? (zh ? "Bio 已实现" : "Bio implemented") : (zh ? "Bio 规划接入" : "Bio planned")));
+        targets.forEach((node, index) => tag.append(index ? " / " : "", node));
       } else {
         const scope = {
           "vllm-hust-extension-manager": zh ? "多宿主管理" : "Multi-host manager",
@@ -600,7 +605,8 @@
         tag.append(scope[item.id] || host);
       }
     } else if (family === "hust" && profile.bio) {
-      tag.append(label + " · ", link("bio-vllm", zh ? "Bio 规划中" : "Bio planned"));
+      tag.append(label + " · ", link("bio-vllm", profile.bio === "implemented"
+        ? (zh ? "Bio 已实现 · 实验" : "Bio implemented · Experimental") : (zh ? "Bio 规划接入" : "Bio planned")));
     } else if (family === "hust" && profile.u2) {
       const role = item.id === engineModel.adapter?.id
         ? (zh ? "文本适配器" : "Text adapter")
@@ -1553,7 +1559,7 @@ vllm-hust-ext extension check ${extensionId}`
     const facts = element("dl", "plugin-compatibility-facts");
     [
       [copy().host, profile.host],
-      ...(engineModel.profiles.get(item.id)?.bio ? [[language() === "zh" ? "实验实现" : "Prototype", "Bio-vLLM"],
+      ...(engineModel.profiles.get(item.id)?.bio === "implemented" ? [[language() === "zh" ? "实验实现" : "Prototype", "Bio-vLLM"],
         [language() === "zh" ? "规划发行版" : "Planned distribution", "vllm-hust-engine-bio"]] : []),
       [copy().versions, profile.versions?.join(" · ")],
       [copy().platforms, profile.platforms?.join(" · ")],
@@ -2287,10 +2293,37 @@ vllm-hust-ext extension check ${extensionId}`
     search.focus();
   });
 
+  function renderBioCandidates(query) {
+    const panel = document.getElementById("bio-candidates");
+    const zh = language() === "zh";
+    const visible = (selectedEngine === "bio" || (query && selectedEngine === "all")) &&
+      ["all", "engine"].includes(selectedProduct) && selectedType === "extensions" &&
+      selectedPhase === "all" && selectedScenario === "all" && !selectedModel;
+    const matches = visible ? (engineModel.bio?.candidates || []).filter(c =>
+      ("vllm-hust-engine-bio " + c.name + " " + c.id).toLowerCase().includes(query)) : [];
+    panel.hidden = !matches.length;
+    panel.replaceChildren();
+    if (matches.length) {
+      const title = element("h2", "", zh ? "Bio 候选 MOD · 待独立验证" : "Bio candidates · Independent validation pending");
+      title.id = "bio-candidates-title";
+      const list = element("dl", "");
+      for (const item of matches) {
+        const row = element("div", "");
+        row.id = "bio-" + item.id;
+        if (location.hash === "#" + row.id) row.setAttribute("aria-current", "location");
+        row.append(element("dt", "", item.name), element("dd", "", zh ? item.reason_zh : item.reason_en));
+        list.append(row);
+      }
+      panel.append(title, list);
+    }
+    return matches.length;
+  }
+
   function renderCatalog() {
     reset.disabled = selectedEngine === "all" && !search.value && selectedType === "extensions" &&
       selectedPhase === "all" && selectedScenario === "all" && !selectedModel;
     const query = search.value.trim().toLowerCase();
+    const candidateCount = renderBioCandidates(query);
     const visible = scopedProjects().filter((project) => {
       const matchesComponent = project.items.some((item) => {
         const itemScenarios = workloadNavigation.plugins[item.id] || [];
@@ -2372,7 +2405,13 @@ vllm-hust-ext extension check ${extensionId}`
       }
       section.append(header); target = section;
       if (selectedEngine === "bio") {
-        appendGroup(language() === "zh" ? "Bio 版 · 规划中的模型适配" : "Bio · Planned adapter", matches, "bio");
+        for (const [stage, label] of [
+          ["implemented", language() === "zh" ? "Bio 版 · 已实现（实验阶段）" : "Bio · Implemented (experimental)"],
+          ["planned", language() === "zh" ? "Bio 版 · 规划接入" : "Bio · Planned integration"]
+        ]) {
+          appendGroup(label, matches.filter(project => project.items.some(item =>
+            engineModel.profiles.get(item.id)?.bio === stage)), "bio-" + stage);
+        }
         catalog.append(section);
         return;
       }
@@ -2409,6 +2448,11 @@ vllm-hust-ext extension check ${extensionId}`
     status.textContent = selectedProduct === 'continuum'
       ? (language() === 'zh' ? 'Continuum · 工作环境扩展规划' : 'Continuum · planned workspace extensions')
       : visible.length ? `${visible.length} ${copy().entries}` : copy().empty;
+    if (candidateCount) {
+      status.textContent = language() === "zh"
+        ? visible.length + " 项 MOD · 另有 " + candidateCount + " 项候选"
+        : visible.length + " MODs · " + candidateCount + " separate candidates";
+    }
     renderProductNavigation();
     const activeCount = window.EcosystemCatalog.summarize(registry, {schema_version: 'mod-taxonomy/v2', components: modTaxonomy}).total;
     const extraCount = catalogProjects().length - activeCount;
@@ -2618,6 +2662,20 @@ vllm-hust-ext extension check ${extensionId}`
     try {
       id = decodeURIComponent(location.hash.slice(1));
     } catch {
+      return;
+    }
+    document.querySelector("#bio-candidates [aria-current]")?.removeAttribute("aria-current");
+    if (engineModel.bio?.candidates.some(c => id === "bio-" + c.id)) {
+      if (!document.getElementById(id)) {
+        resetCatalogFilters();
+        setEngine("bio");
+        renderFilters();
+        renderDiscoveryNavigation();
+        renderCatalog();
+      }
+      const candidate = document.getElementById(id);
+      candidate?.setAttribute("aria-current", "location");
+      candidate?.scrollIntoView({block: "center"});
       return;
     }
     if (id === "plugin-catalog" || id === "engine-map") {
