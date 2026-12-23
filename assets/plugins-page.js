@@ -585,6 +585,8 @@
         const scope = {
           "vllm-hust-extension-manager": zh ? "多宿主管理" : "Multi-host manager",
           bidkv: "vLLM / SGLang",
+          "freshkv-policy": zh ? "仅逻辑缓存策略" : "Logical cache policy only",
+          diescope: zh ? "离线 PMU 回放" : "Offline PMU replay",
           traceloom: zh ? "离线轨迹分析" : "Offline trace analysis",
           "llm-serving-cost-pricing-model": zh ? "离线成本计算" : "Offline cost model",
           "scheduler-policy-lab": zh ? "仅策略函数" : "Policy functions only"
@@ -606,9 +608,15 @@
     } else {
       tag.append(label + " · ");
       if (profile.u2) tag.append(link("lumina", zh ? "U2 独立进程" : "U2 standalone"), " · torch-npu");
+      else if (item.id === "stateaxis-prefix-cache-policy") tag.append("vLLM 0.23–0.25 · APC");
       else if (item.id.startsWith("stateaxis-")) tag.append("StateAxis");
       else if (item.id === "sglang-prepared-dispatch") tag.append("SGLang");
       else if (item.id === "cuda-mtp") tag.append(zh ? "特定 vLLM CUDA 版本" : "Specific vLLM CUDA build");
+      else if (item.id === "exact-chunk") tag.append("vLLM 0.32.0 · Ascend");
+      else if (item.id === "ahead-vllm") tag.append(zh ? "AHEAD 补丁版 vLLM" : "AHEAD-patched vLLM");
+      else if (item.id === "lmcache-ascend-connector") tag.append("LMCache · vLLM Ascend");
+      else if (item.id === "pd-dual-path") tag.append("C.2 MultiConnector");
+      else if (item.id === "editspec") tag.append(zh ? "EditSpec 离线环境" : "EditSpec offline harness");
       else if (item.id === "opfuse") tag.append(zh ? "示例宿主" : "Example host");
       else if (item.id === "ascend-mapped-kv-offload") tag.append(zh ? "仅接口定义" : "Interface only");
       else tag.append(zh ? "接入待核查" : "Integration not reviewed");

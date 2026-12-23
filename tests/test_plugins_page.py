@@ -137,7 +137,17 @@ def test_mod_page_excludes_intellistream_repositories() -> None:
         for component in REGISTRY["components"]
         if component["id"].startswith("stateaxis-")
     }
-    assert set(stateaxis_components) == set(expected_commit_prefixes)
+    assert set(stateaxis_components) == {
+        *expected_commit_prefixes,
+        "stateaxis-prefix-cache-policy",
+    }
+    policy = stateaxis_components["stateaxis-prefix-cache-policy"]
+    assert (
+        policy["canonical_repository"]
+        == "https://github.com/vLLM-HUST/stateaxis-prefix-cache-policy"
+    )
+    assert policy["repository_visibility"] == "public"
+    assert "vllm.prefix-cache-policy.v1" in policy["integration_contracts"]
 
     for component_id, commit_prefix in expected_commit_prefixes.items():
         component = stateaxis_components[component_id]
@@ -257,6 +267,37 @@ def test_request_controller_is_an_external_ecpa_control_plane() -> None:
         "Operators start and stop the service. Runtime events confirm activation"
         in SCRIPT
     )
+
+
+def test_reviewed_mods_reach_the_public_catalog() -> None:
+    review = json.loads(
+        (ROOT / "data" / "mod-implementation-review.json").read_text(encoding="utf-8")
+    )
+    published = {
+        item["id"]: item
+        for item in REGISTRY["components"]
+        if item.get("public_surface", True)
+    }
+    for category in ("components", "additional_entry_points"):
+        assert review[category]
+        for key, record in review[category].items():
+            assert key in published, f"{key} missing from the public registry"
+            assert MOD_TAXONOMY["components"][key]["kind"] in {
+                "runtime_mod",
+                "connector_mod",
+                "tool_mod",
+                "control_plane",
+            }
+            assert WORKLOAD_NAVIGATION["plugins"][key]
+            assert record["entry_points"]
+            assert set(record["entry_points"]) <= set(
+                published[key]["integration_surfaces"]
+            ), key
+            assert re.fullmatch(r"[0-9a-f]{40}", record["revision"])
+            assert (
+                published[key].get("upstream_creators")
+                or WORKSHOP_METADATA["plugins"][key]["maintainers"]
+            )
 
 
 def test_registry_is_canonical_and_multidimensional() -> None:
@@ -665,6 +706,11 @@ def test_versioned_contracts_are_separate_from_existing_surfaces() -> None:
         "vllm.general_plugins",
         "vllm_hust.extension_bundles",
         "ModelRegistry.register_model",
+        "vspec",
+        "vspec_school028_argmax",
+        "org.vllm-hust.vspec",
+        "org.vllm-hust.vspec-school028-argmax",
+        "vspec_eval",
     ]
     assert vspec["execution_planes"] == ["scheduler", "worker", "native", "device"]
     assert vspec["compatibility"]["status"] == "verified"

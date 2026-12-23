@@ -28,13 +28,19 @@
 
   // Catalog views group implementations by their entry points, not free-form host text.
   // This does not change version requirements, result bindings or release membership.
-  const portableTools = new Set(["traceloom", "llm-serving-cost-pricing-model", "scheduler-policy-lab"]);
+  const portableTools = new Set(["traceloom", "llm-serving-cost-pricing-model", "scheduler-policy-lab", "freshkv-policy", "diescope"]);
   const multiHost = new Set(["vllm-hust-extension-manager", "bidkv"]);
-  const mainIntegrations = new Set(["swarmevolve", "greedy-bf16-native", "accepted-state-fusion"]);
+  const mainIntegrations = new Set(["swarmevolve", "greedy-bf16-native", "accepted-state-fusion",
+    "vocab-communication", "qwen35-interns2-ops",
+    // Separately registered engine tools and experiments. Release pinning still comes from history.
+    "tradeoff-tuning", "restore-gated-rms-fusion", "nz-scalar-compat", "nz-linear-compat",
+    "router-precast", "nz-gates-nd", "expert-nz-linear-nd"]);
   const luminaAdapter = "internlumina-u2-text";
   const luminaWorkers = ["u2-block-kv", "u2-ops"];
   const runtimeInterfaces = new Set([
     luminaAdapter, ...luminaWorkers,
+    // The Ascend runner, communicator, diagnostics and RSI hooks have different version gates.
+    "kv-materialization-decision", "ascend-fia-decode-replay", "fg-910b2", "quantized-allreduce", "ascend-runtime-manager", "rsi-agent",
     // Scheduler, KV connector, loader and configuration interfaces in the HUST runtime.
     "mooncake-vllm-connectors", "pegaflow-vllm-connectors", "superload", "prefix-router-migration",
     "kv-tiering-migration", "knorm-migration", "slicegpt-migration", "pipeline-microbatch-migration",
