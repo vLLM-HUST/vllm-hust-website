@@ -92,6 +92,9 @@ def check_engine_scopes(page, ids, lang, components):
                 "href", "./engine.html#bio-vllm"
             )
             expect(page.locator("#scientist-vllm .release-component")).to_have_count(0)
+            facts = page.locator("#scientist-vllm .plugin-compatibility-facts dd")
+            expect(facts.nth(0)).to_have_text("vLLM-HUST")
+            expect(facts.nth(1)).to_have_text("Bio-vLLM")
             expect(page.locator("#swarmevolve")).to_be_visible()
             expect(page.locator("#swarmevolve .release-component")).to_have_count(0)
     assert set.union(*groups.values()) == expected

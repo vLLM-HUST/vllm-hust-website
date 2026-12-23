@@ -142,7 +142,11 @@
       if (optional.length) add(t("按条件启用", "Conditional") + " · " + optional.length,
         optional.map(item => link(item, item.name + " · " + condition(item.condition))));
     } else if (engine === "bio") {
-      if (model.scientist) add(t("模型适配", "Model adapters"), [link(model.scientist)]);
+      if (model.scientist) add(t("组装关系", "Composition"), [
+        el("span", model.scientist.compatibility.host + " +"),
+        link(model.scientist, model.scientist.name + " (MOD)"),
+        el("span", "→ Bio-vLLM")
+      ]);
       fragment.append(el("p", t("仅列已登记的适配项，暂无可核验的固定版本 MOD 清单。", "Registered adapters only. A fixed release manifest is not yet available."), "stack-note"));
     } else {
       if (model.adapter) add(t("文本基础", "Text base"), [

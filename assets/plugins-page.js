@@ -1547,6 +1547,7 @@ vllm-hust-ext extension check ${extensionId}`
     const facts = element("dl", "plugin-compatibility-facts");
     [
       [copy().host, profile.host],
+      ...(engineModel.profiles.get(item.id)?.bio ? [[language() === "zh" ? "所属引擎" : "Engine", "Bio-vLLM"]] : []),
       [copy().versions, profile.versions?.join(" · ")],
       [copy().platforms, profile.platforms?.join(" · ")],
       [copy().models, profile.models?.join(" · ")]
