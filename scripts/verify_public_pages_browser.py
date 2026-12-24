@@ -258,6 +258,25 @@ async def run(args):
                         await expect(
                             dialog.locator('a[href="./engine.html#lumina"]')
                         ).to_be_visible()
+                        catalog = await page.evaluate(
+                            "async () => (await fetch('./data/bonus/catalog.json')).json()"
+                        )
+                        u2 = next(
+                            item
+                            for item in catalog["entries"]
+                            if item["id"] == "internlumina-u2"
+                        )
+                        if "resident_t2i" in u2:
+                            rows = u2["resident_t2i"]["rows"]
+                            cells = dialog.locator(".resident-t2i dl > div")
+                            await expect(cells).to_have_count(len(rows))
+                            for index, row in enumerate(rows):
+                                await expect(cells.nth(index)).to_contain_text(
+                                    f"{row['off_s']:.3f} → {row['on_s']:.3f}"
+                                )
+                                await expect(cells.nth(index)).to_contain_text(
+                                    f"{row['reduction_pct']:.2f}%"
+                                )
                         await expect(dialog.locator("img")).to_have_count(2)
                         await expect(article.locator("blockquote")).to_have_count(2)
                         for image in await dialog.locator("img").all():

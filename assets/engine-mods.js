@@ -200,6 +200,10 @@
         link(item, item.name.split(" · ")[0])));
       if (model.manager) add(t("扩展管理", "Manager"), [link(model.manager)]);
       if (model.lumina) add(t("独立多模态", "Standalone"), [link(model.lumina)]);
+      if (model.lumina?.public_effect_status === "measured") {
+        const result = t(model.lumina.public_effect_zh, model.lumina.public_effect_en);
+        if (result) fragment.append(el("p", result, "lumina-performance"));
+      }
 
       fragment.append(el("p", t("文本默认使用原生 Worker。Block KV 与 U2 Ops 依赖文本适配器，最多选一项。多模态由独立 torch-npu 进程逐个处理请求。切换服务前请先释放设备。", "Use the native text worker or choose one optimization with the adapter. A separate torch-npu process handles multimodal requests one at a time. Free the card before switching services."), "stack-note"));
     }

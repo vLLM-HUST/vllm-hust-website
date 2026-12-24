@@ -1137,6 +1137,9 @@ def main():
                     expect(dedicated.locator(".engine-stack")).to_have_attribute(
                         "data-integration", "preview"
                     )
+                    expect(
+                        dedicated.locator('a[href$="/lumina-v0.1.0.dev3-preview"]')
+                    ).to_contain_text("U2 0.5.0")
                     expect(dedicated.locator(".product-status")).to_have_text(
                         "开发预览版" if language == "zh" else "Developer preview",
                         use_inner_text=True,
