@@ -122,6 +122,29 @@
     return list;
   }
 
+  function residentPanel(data) {
+    const section = el("section", null, "resident-t2i");
+    const results = el("dl", null, "task-results");
+    const rounds = el("details");
+    rounds.append(el("summary", t("逐轮均值（秒/张）", "Per-run means (s/image)")));
+    for (const row of data.rows) {
+      const label = local(row.label);
+      const cell = el("div");
+      const seconds = row.off_s.toFixed(3) + " → " + row.on_s.toFixed(3);
+      cell.append(el("dt", label), el("dd", seconds + t(" 秒/张", " s/image")),
+        el("dd", t("耗时降低 ", "Latency down ") + row.reduction_pct.toFixed(2) + "% · " +
+          row.pairs + t(" 对", " pairs")));
+      results.append(cell);
+      const means = row.off_round_s.map((value, i) =>
+        value.toFixed(4) + " → " + row.on_round_s[i].toFixed(4));
+      rounds.append(el("strong", label), el("p", means.join(" · ")));
+    }
+    section.append(el("h3", local(data.title)), el("p", data.recipe, "meta"),
+      el("p", t("原版 → 合并版开启 NZ，越低越好", "Original → merged with NZ enabled, lower is better")),
+      results, el("p", local(data.scope), "note"), rounds);
+    return section;
+  }
+
   function exampleDialog(entry, task, reportUrl) {
     const dialog = el("dialog");
     dialog.id = entry.id + "-examples";
@@ -135,6 +158,7 @@
     heading.append(title, close);
     dialog.append(heading, el("p", entry.platform + "  ·  " + entry.date, "meta"));
     if (task) dialog.append(el("p", local(task.summary)));
+    if (entry.resident_t2i) dialog.append(residentPanel(entry.resident_t2i));
     const examples = el("div", null, "examples");
     for (const sample of entry.samples || []) {
       const figure = el("figure");
