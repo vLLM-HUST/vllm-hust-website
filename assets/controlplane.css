@@ -90,3 +90,56 @@ html[lang^="zh"] body[data-page="controlplane"] .lang-zh { display:inline; }
     left:12px;
   }
 }
+
+#offline-inference .offline-question { font-size:clamp(1.4rem,3vw,2rem); line-height:1.3; margin-block:24px 12px; }
+#offline-inference .offline-path {
+  display:grid;
+  grid-template-columns:1fr auto 1fr auto 1fr;
+  gap:14px;
+  align-items:center;
+  margin:18px 0;
+  text-align:center;
+  color:var(--product-accent);
+}
+.offline-path div { display:grid; gap:8px; }
+.offline-path b { padding:12px; border:1px solid var(--product-line); border-radius:8px; }
+.offline-path div:nth-child(3) b { padding-block:26px; background:var(--product-accent); color:var(--product-surface); }
+.offline-path > span { font-size:1.5rem; }
+.offline-notes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; margin-top:20px; }
+.offline-notes > div { border-top:1px solid var(--product-line); padding-top:16px; }
+@media(max-width:700px) {
+  #offline-inference .offline-path { grid-template-columns:1fr; gap:4px; }
+  .offline-path div:not(:nth-child(3)) { grid-template-columns:1fr 1fr; }
+  .offline-path b { font-size:.85rem; padding:10px 5px; }
+  .offline-path div:nth-child(3) b { padding-block:14px; }
+  .offline-path > span { transform:rotate(90deg); justify-self:center; }
+  .offline-notes { grid-template-columns:1fr; gap:12px; }
+}
+
+#offline-study {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  margin:24px 0 32px;
+  padding:22px;
+  border-inline-start:4px solid var(--product-accent);
+  border-radius:0 12px 12px 0;
+  background:var(--product-soft);
+}
+#offline-study h3 { color:var(--product-accent); }
+#offline-study p { color:var(--product-ink); margin:0; }
+#offline-study a {
+  flex:none;
+  padding:11px 16px;
+  background:var(--product-accent);
+  color:var(--product-surface);
+  border-radius:8px;
+  font-size:.9rem;
+  font-weight:650;
+  text-decoration:none;
+}
+#offline-study a:hover { text-decoration:underline; }
+@media(max-width:800px) {
+  #offline-study { flex-direction:column; align-items:start; gap:16px; padding:16px; }
+}
