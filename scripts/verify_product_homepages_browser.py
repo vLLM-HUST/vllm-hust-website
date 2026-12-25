@@ -969,6 +969,44 @@ def main():
                             page.keyboard.press("Enter")
                             expect(detail).to_have_attribute("open", "")
                             expect(detail.locator("p").first).to_be_visible()
+                            if (
+                                slug == "control-plane"
+                                and detail.locator("#offline-inference").count()
+                            ):
+                                prototype = detail.locator("#offline-inference")
+                                expect(prototype.locator("h2")).to_have_text(
+                                    "离线推理控制器"
+                                    if language == "zh"
+                                    else "Offline Inference Controller",
+                                    use_inner_text=True,
+                                )
+                                expect(
+                                    prototype.locator(".engine-note")
+                                ).to_contain_text(
+                                    "研究原型 · 输出一致性仍在验证"
+                                    if language == "zh"
+                                    else "Research prototype · Output consistency is still under evaluation",
+                                    use_inner_text=True,
+                                )
+                                steps = prototype.locator("li")
+                                expect(steps.locator("strong")).to_have_text(
+                                    ["在线 A", "离线任务", "在线 B", "同一离线任务"]
+                                    if language == "zh"
+                                    else [
+                                        "Online A",
+                                        "Batch job",
+                                        "Online B",
+                                        "Same batch job",
+                                    ],
+                                    use_inner_text=True,
+                                )
+                                assert prototype.evaluate(
+                                    "el => el.scrollWidth <= el.clientWidth"
+                                )
+                                for label in prototype.locator(
+                                    "li, strong, figcaption"
+                                ).all():
+                                    assert label.evaluate(CONTRAST) >= 4.5
                             page.keyboard.press("Enter")
                         verify_product_layout(page, slug, width, theme, language)
                         publications = verify_publications(page, slug, language)

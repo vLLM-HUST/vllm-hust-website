@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217" />
   <link rel="stylesheet" href="./assets/product-home.css?v=20261118" />
   <link rel="stylesheet" href="./assets/engine.css?v=compact-release-20261117" />
-  <link rel="stylesheet" href="./assets/controlplane.css?v=controller-pages-20261120" />
+  <link rel="stylesheet" href="./assets/controlplane.css?v=offline-inference-20261225" />
   <link rel="stylesheet" href="./assets/r8-mod-stack.css?v=r8-included-20261117" />
   <link rel="stylesheet" href="./assets/product-publications.css?v=20261118" />
   <link rel="stylesheet" href="./assets/product-layout.css?v=product-layout-20261118-r1&amp;layout=20261217" />
@@ -105,6 +105,11 @@ ride logs model-service MODEL_NAME</code></pre>
           <article><h3><span class="lang-zh">实例控制器</span><span class="lang-en">Instance Controller</span></h3><p><span class="lang-zh">决定扩缩容、就绪后启用实例，以及缩容前的排空顺序。</span><span class="lang-en">Decides when to scale replicas, activates ready instances and coordinates draining before scale-down.</span></p><a href="./controlplane/instance/"><span class="lang-zh">组件详情</span><span class="lang-en">Component details</span></a> · <a href="./controlplane/instance/#results"><span class="lang-zh">组件实测</span><span class="lang-en">Component results</span></a></article>
           <article><h3><span class="lang-zh">缓存控制器</span><span class="lang-en">KV Controller</span></h3><p><span class="lang-zh">查询缓存后端能力，验证缓存操作并保护排空过程。可依据缓存覆盖和预计在途工作量选择副本。</span><span class="lang-en">Discovers cache backend capabilities, verifies actions and protects draining. Selects replicas using estimated cache coverage and in-flight work.</span></p><a href="./controlplane/kv/"><span class="lang-zh">组件详情</span><span class="lang-en">Component details</span></a> · <a href="./controlplane/kv/#results"><span class="lang-zh">组件实测</span><span class="lang-en">Component results</span></a></article>
           <article><h3><span class="lang-zh">请求限流控制器</span><span class="lang-en">Request Throttling Controller</span></h3><p><span class="lang-zh">管理请求放行、多轮程序归属及请求排空。</span><span class="lang-en">Manages request admission, multi-turn program affinity and request draining.</span></p><a href="./controlplane/"><span class="lang-zh">组件详情</span><span class="lang-en">Component details</span></a> · <a href="./controlplane/#results"><span class="lang-zh">组件实测</span><span class="lang-en">Component results</span></a></article>
+          <article>
+            <h3><span class="lang-zh">离线推理控制器</span><span class="lang-en">Offline Inference Controller</span></h3>
+            <p><span class="lang-zh">研究原型 · 当在线请求之间出现空隙时，尝试推进一小段离线任务。</span><span class="lang-en">Research prototype · Explore how to run part of a batch job between online requests.</span></p>
+            <a href="#offline-inference"><span class="lang-zh">查看调度时序</span><span class="lang-en">Explore the scheduling timeline</span> ↓</a>
+          </article>
         </div>
         </section>
       </details>
@@ -121,6 +126,22 @@ ride logs model-service MODEL_NAME</code></pre>
               <a class="engine-button" href="./control-plane.html#components"><span class="lang-zh">各组件实测</span><span class="lang-en">Component results</span> ↗</a>
             </div>
           </div>
+        </section>
+        <section class="engine-section" id="offline-inference" aria-labelledby="offline-title">
+          <h2 id="offline-title"><span class="lang-zh">离线推理控制器</span><span class="lang-en">Offline Inference Controller</span></h2>
+          <p class="engine-note"><strong><span class="lang-zh">研究原型 · 输出一致性仍在验证</span><span class="lang-en">Research prototype · Output consistency is still under evaluation</span></strong></p>
+          <p><span class="lang-zh">一批请求在提交时就已知，控制器可以把共享前缀的请求排在一起，争取复用已有的 KV 缓存。混合调度实验借鉴 ACDC，研究在线预填充暂时空闲时，能否利用这段时间处理离线请求。</span><span class="lang-en">With the entire batch known in advance, the controller can group requests by shared prefix to reuse cached keys and values. Inspired by ACDC, the experiment asks whether offline work can fit into idle gaps on an online prefill worker.</span></p>
+          <figure class="control-chart">
+            <figcaption><span class="lang-zh">预填充执行顺序示意 · 方块长度不代表耗时</span><span class="lang-en">Illustrative prefill sequence · Block lengths do not represent duration</span></figcaption>
+            <ol>
+              <li><strong><span class="lang-zh">在线 A</span><span class="lang-en">Online A</span></strong><span class="lang-zh">完成预填充</span><span class="lang-en">Finish prefill</span></li>
+              <li class="offline-step"><strong><span class="lang-zh">离线任务</span><span class="lang-en">Batch job</span></strong><span class="lang-zh">在空隙中执行一段</span><span class="lang-en">Run a slice in the gap</span></li>
+              <li><strong><span class="lang-zh">在线 B</span><span class="lang-en">Online B</span></strong><span class="lang-zh">在层边界接手</span><span class="lang-en">Take over at a layer boundary</span></li>
+              <li class="offline-step"><strong><span class="lang-zh">同一离线任务</span><span class="lang-en">Same batch job</span></strong><span class="lang-zh">从保存处继续</span><span class="lang-en">Resume from saved state</span></li>
+            </ol>
+          </figure>
+          <p><span class="lang-zh">调度器根据历史空隙和分块耗时决定是否启动离线计算。如果新到的在线请求不能等到分块结束，就在下一处可暂停的层边界让出执行机会。保存中间状态和恢复执行需要引擎支持。</span><span class="lang-en">The scheduler uses past gaps and estimated chunk times to decide when to start offline work. If a new online request cannot wait for the chunk to finish, the batch job yields at the next supported layer boundary. The engine must support saving and restoring intermediate state.</span></p>
+          <p><span class="lang-zh">验证时对照仅处理在线请求的基线，检查首个 token 等待时间、离线完成量和逐 token 输出，排查预填充与解码分离时的差异。</span><span class="lang-en">Evaluation compares time to first token against an online-only baseline, counts completed batch requests and checks outputs token by token when prefill and decoding run separately.</span></p>
         </section>
       </details>
       <details class="engine-fold">
