@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217" />
   <link rel="stylesheet" href="./assets/product-home.css?v=20261118" />
   <link rel="stylesheet" href="./assets/engine.css?v=compact-release-20261117" />
-  <link rel="stylesheet" href="./assets/controlplane.css?v=offline-inference-20261225" />
+  <link rel="stylesheet" href="./assets/controlplane.css?v=offline-prefill-study-v1" />
   <link rel="stylesheet" href="./assets/r8-mod-stack.css?v=r8-included-20261117" />
   <link rel="stylesheet" href="./assets/product-publications.css?v=20261118" />
   <link rel="stylesheet" href="./assets/product-layout.css?v=product-layout-20261118-r1&amp;layout=20261217" />
@@ -108,7 +108,7 @@ ride logs model-service MODEL_NAME</code></pre>
           <article>
             <h3><span class="lang-zh">离线推理控制器</span><span class="lang-en">Offline Inference Controller</span></h3>
             <p><span class="lang-zh">研究原型 · 当在线请求之间出现空隙时，尝试推进一小段离线任务。</span><span class="lang-en">Research prototype · Explore how to run part of a batch job between online requests.</span></p>
-            <a href="#offline-inference"><span class="lang-zh">查看调度时序</span><span class="lang-en">Explore the scheduling timeline</span> ↓</a>
+            <a href="#offline-inference"><span class="lang-zh">查看混部实验</span><span class="lang-en">Explore the experiment</span> ↓</a>
           </article>
         </div>
         </section>
@@ -130,7 +130,24 @@ ride logs model-service MODEL_NAME</code></pre>
         <section class="engine-section" id="offline-inference" aria-labelledby="offline-title">
           <h2 id="offline-title"><span class="lang-zh">离线推理控制器</span><span class="lang-en">Offline Inference Controller</span></h2>
           <p class="engine-note"><strong><span class="lang-zh">研究原型 · 输出一致性仍在验证</span><span class="lang-en">Research prototype · Output consistency is still under evaluation</span></strong></p>
-          <p><span class="lang-zh">一批请求在提交时就已知，控制器可以把共享前缀的请求排在一起，争取复用已有的 KV 缓存。混合调度实验借鉴 ACDC，研究在线预填充暂时空闲时，能否利用这段时间处理离线请求。</span><span class="lang-en">With the entire batch known in advance, the controller can group requests by shared prefix to reuse cached keys and values. Inspired by ACDC, the experiment asks whether offline work can fit into idle gaps on an online prefill worker.</span></p>
+          <h3 class="offline-question"><span class="lang-zh">在线请求的间隙，能多跑多少离线任务？</span><span class="lang-en">How much batch work fits between online requests?</span></h3>
+          <p><span class="lang-zh">交互请求常常成批到达。两波请求之间，负责读取输入的预填充引擎可能暂时空闲。RIDE 的离线推理控制器借鉴 ACDC 的调度思路，尝试在这些空隙里处理排队的短生成任务，同时限制在线用户的等待时间。</span><span class="lang-en">Interactive requests often arrive in bursts. Between bursts, the engine that processes input prompts can sit idle. Inspired by ACDC, this RIDE prototype schedules short batch jobs in those gaps while keeping online latency within a preset budget.</span></p>
+          <aside id="offline-study" aria-labelledby="offline-diagnostic">
+            <div>
+              <h3 id="offline-diagnostic"><span class="lang-zh">实机诊断 · 在线到达时，离线任务能让行吗？</span><span class="lang-en">Hardware study · Can a batch job yield to live traffic?</span></h3>
+              <p><span class="lang-zh">在 Ascend 上的独立 Eager 实验中，我们从引擎记录追踪到离线计算暂停、在线请求插入、离线计算恢复的完整过程。研究重点是同时检查离线完成量、在线尾延迟和输出变化。该实验单独归档，不参与正式排名。</span><span class="lang-en">In an isolated eager-mode experiment on Ascend, engine logs captured a batch job pausing, online requests running and the batch job resuming. The study examines batch completions alongside online tail latency and output changes. It is separate from the official leaderboard.</span></p>
+            </div>
+            <a href="https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/main/reports/offline-inference-controller-20261225/README.md"><span class="lang-zh">查看实测与反例</span><span class="lang-en">Results and limitations</span> ↗</a>
+          </aside>
+          <h3 id="offline-path-title"><span class="lang-zh">共享预填充，分开解码</span><span class="lang-en">Shared prefill, separate decoding</span></h3>
+          <div class="offline-path" role="group" aria-labelledby="offline-path-title">
+            <div><b><span class="lang-zh">在线请求</span><span class="lang-en">Online requests</span></b><b><span class="lang-zh">离线队列</span><span class="lang-en">Batch queue</span></b></div>
+            <span aria-hidden="true">→</span>
+            <div><b><span class="lang-zh">共享预填充</span><span class="lang-en">Shared prefill</span></b></div>
+            <span aria-hidden="true">→</span>
+            <div><b><span class="lang-zh">在线解码</span><span class="lang-en">Online decode</span></b><b><span class="lang-zh">离线解码</span><span class="lang-en">Batch decode</span></b></div>
+          </div>
+          <p><span class="lang-zh">控制器先按共享前缀排列离线请求，方便复用 KV 缓存。引擎根据历史空隙、分块耗时和可用缓存选择下一块，再将预填充产生的 KV 送到对应的解码实例。这套配置需要独立的离线解码资源，不能直接推算单卡收益。</span><span class="lang-en">The controller groups batch requests by shared prefix for KV cache reuse. The engine selects a chunk using past gaps, estimated execution time and available cache. It sends the resulting keys and values to the appropriate decoder. The dedicated batch decoder adds capacity, so these results cannot predict single-device gains.</span></p>
           <figure class="control-chart">
             <figcaption><span class="lang-zh">预填充执行顺序示意 · 方块长度不代表耗时</span><span class="lang-en">Illustrative prefill sequence · Block lengths do not represent duration</span></figcaption>
             <ol>
@@ -140,8 +157,18 @@ ride logs model-service MODEL_NAME</code></pre>
               <li class="offline-step"><strong><span class="lang-zh">同一离线任务</span><span class="lang-en">Same batch job</span></strong><span class="lang-zh">从保存处继续</span><span class="lang-en">Resume from saved state</span></li>
             </ol>
           </figure>
-          <p><span class="lang-zh">调度器根据历史空隙和分块耗时决定是否启动离线计算。如果新到的在线请求不能等到分块结束，就在下一处可暂停的层边界让出执行机会。保存中间状态和恢复执行需要引擎支持。</span><span class="lang-en">The scheduler uses past gaps and estimated chunk times to decide when to start offline work. If a new online request cannot wait for the chunk to finish, the batch job yields at the next supported layer boundary. The engine must support saving and restoring intermediate state.</span></p>
-          <p><span class="lang-zh">验证时对照仅处理在线请求的基线，检查首个 token 等待时间、离线完成量和逐 token 输出，排查预填充与解码分离时的差异。</span><span class="lang-en">Evaluation compares time to first token against an online-only baseline, counts completed batch requests and checks outputs token by token when prefill and decoding run separately.</span></p>
+          <p><span class="lang-zh">在线请求到达时，实验引擎会在层边界检查剩余等待预算。如果继续执行可能超时，就保留中间状态和 KV，先处理在线输入，再从下一层继续离线计算。</span><span class="lang-en">When an online request arrives, the experimental engine checks its remaining latency budget at a layer boundary. If continuing could exceed the budget, the engine saves intermediate state and KV, processes the online input, then resumes at the next layer.</span></p>
+          <div class="offline-notes">
+            <div><h3><span class="lang-zh">为什么要提前让行</span><span class="lang-en">Why yield early?</span></h3>
+              <p><span class="lang-zh">等离线分块跑完再切换，可能让在线用户等得更久。提前切换也有代价，保存与恢复状态占用时间和缓存。实验把先到先服务、常规混部与提前让行放在一起比较。</span><span class="lang-en">Finishing an entire chunk can delay interactive users. Switching early also costs time and cache space. The experiment compares first-in, first-out scheduling, standard mixed serving and early yielding.</span></p>
+            </div>
+            <div><h3><span class="lang-zh">怎样比较</span><span class="lang-en">How we compare</span></h3>
+              <p><span class="lang-zh">按 ServeGen Trace A 的长度与前缀标识重建离线输入。用同一组模拟突发流量对照纯在线与混部，逐条核对在线输出，并检查首 token 等待时间和后续每 token 耗时的尾部变化。离线请求须在窗口内完整返回才计数。</span><span class="lang-en">Batch prompts are reconstructed from lengths and prefix identifiers in ServeGen Trace A. Online-only and mixed runs replay identical synthetic bursts. We compare online outputs, tail time to first token and tail time per subsequent token. Only batch requests that finish within the window count.</span></p>
+            </div>
+            <div><h3><span class="lang-zh">什么场景仍需验证</span><span class="lang-en">What remains open</span></h3>
+              <p><span class="lang-zh">实验聚焦突发流量与短输出，调参与评估使用同一批样本。预填充与解码阶段的首 token 可能不同。持续高负载、长生成、离线答案质量与整机成本仍需独立评估。调度空隙也不能直接换算为设备空闲率。</span><span class="lang-en">The study focuses on bursty traffic and short outputs, using the same samples for tuning and evaluation. First-token choices can differ between prefill and decode. Sustained load, long generations, batch answer quality and system cost need separate tests. Scheduling gaps alone cannot establish device idle time.</span></p>
+            </div>
+          </div>
         </section>
       </details>
       <details class="engine-fold">

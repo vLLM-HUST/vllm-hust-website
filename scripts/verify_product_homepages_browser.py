@@ -988,6 +988,24 @@ def main():
                                     else "Research prototype · Output consistency is still under evaluation",
                                     use_inner_text=True,
                                 )
+                                study = prototype.locator("#offline-study")
+                                expect(study.locator("a")).to_have_attribute(
+                                    "href",
+                                    "https://github.com/vLLM-HUST/vllm-hust-benchmark/"
+                                    "blob/main/reports/offline-inference-controller-20261225/README.md",
+                                )
+                                expect(study.locator("a")).to_have_text(
+                                    "查看实测与反例 ↗"
+                                    if language == "zh"
+                                    else "Results and limitations ↗",
+                                    use_inner_text=True,
+                                )
+                                expect(
+                                    prototype.locator(".offline-path b")
+                                ).to_have_count(5)
+                                expect(
+                                    prototype.locator(".offline-notes h3")
+                                ).to_have_count(3)
                                 steps = prototype.locator("li")
                                 expect(steps.locator("strong")).to_have_text(
                                     ["在线 A", "离线任务", "在线 B", "同一离线任务"]
@@ -1004,7 +1022,7 @@ def main():
                                     "el => el.scrollWidth <= el.clientWidth"
                                 )
                                 for label in prototype.locator(
-                                    "li, strong, figcaption"
+                                    "li, strong, figcaption, #offline-study a, #offline-study p, .offline-path b"
                                 ).all():
                                     assert label.evaluate(CONTRAST) >= 4.5
                             page.keyboard.press("Enter")
