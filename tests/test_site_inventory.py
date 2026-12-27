@@ -1,5 +1,6 @@
 """Link inventory and failure-mode tests (Chromium is only needed for the sweep)."""
 
+import hashlib
 import importlib.util
 import sys
 import tempfile
@@ -74,6 +75,36 @@ class InventoryTests(unittest.TestCase):
         self.assertFalse(
             site.policy.dynamic("/leaderboard-runs.html", "missing", "setting=a")
         )
+
+    def test_only_one_production_beacon_after_the_whole_original(self):
+        original = b"x" * site.policy.R10_BYTES
+        expected = hashlib.sha256(original).hexdigest()
+        beacon = (
+            b'<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v'
+            + b"a" * 45
+            + b'" integrity="sha512-'
+            + b"A" * 86
+            + b'==" '
+            + b"data-cf-beacon='"
+            + b'{"version":"2024.11.0","token":"'
+            + b"b" * 32
+            + b'","r":1,"spa":2}'
+            + b'\' crossorigin="anonymous"></script>\n'
+        )
+        digest = site.policy.report_digest
+        self.assertEqual(digest(original, live=False), expected)
+        self.assertEqual(digest(original, live=True), expected)
+        self.assertEqual(digest(original + beacon, live=True), expected)
+        self.assertNotEqual(digest(original + beacon, live=False), expected)
+        for changed in (
+            b"!" + original[1:] + beacon,
+            original[:-1] + beacon + original[-1:],
+            original + beacon * 2,
+            original + beacon + b"<script>bad()</script>",
+            original + beacon.replace(b".com/", b".com.example.org/"),
+            original + beacon.replace(b"crossorigin", b"onload"),
+        ):
+            self.assertNotEqual(digest(changed, live=True), expected)
 
     def test_frozen_r10_warning_cannot_mask_changes_or_other_pages(self):
         check = site.policy.historical_overflow

@@ -200,15 +200,21 @@ async def audit(args, base):
                         failures.append(
                             "missing title, empty page or placeholder analytics"
                         )
+                    if name == policy.R10_PATH:
+                        body = await res.body()
+                        record["response_sha256"] = hashlib.sha256(body).hexdigest()
+                        record["sha256"] = policy.report_digest(
+                            body, live=not args.root
+                        )
+                        if record["sha256"] != policy.R10_HASH:
+                            failures.append("frozen R10 report digest mismatch")
                     if state["overflow"] > 1:
-                        digest = hashlib.sha256(await res.body()).hexdigest()
                         if policy.historical_overflow(
-                            name, width, state["overflow"], digest
+                            name, width, state["overflow"], record.get("sha256")
                         ):
                             record["warning"] = (
                                 f"Frozen R10 table overflows by {state['overflow']}px on mobile"
                             )
-                            record["sha256"] = digest
                             print(f"::warning::{name} - {record['warning']}")
                         else:
                             failures.append(

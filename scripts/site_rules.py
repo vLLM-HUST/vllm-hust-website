@@ -1,5 +1,6 @@
 """vLLM-HUST route contracts, including generated links without a DOM id."""
 
+import hashlib
 import re
 import subprocess
 from urllib.parse import parse_qs, quote, urlsplit
@@ -21,6 +22,24 @@ ALIASES = {
 # 14 px past the viewport. This is a warning only for the published original.
 R10_PATH = "/data/r10-35b-paired-full-20261125/report.html"
 R10_HASH = "bf1d5a821e6cbdbf15191ac0e5b2d6d0c51ec9326858234e39e70a4ba47464a9"  # pragma: allowlist secret - frozen HTML
+
+
+# The edge appends one analytics tag after the final byte of this document.
+# Accept only that exact shape in production. Never strip anything inside HTML.
+R10_BYTES = 91_229
+EDGE_SUFFIX = re.compile(
+    rb'<script type="module" src="https://static\.cloudflareinsights\.com/beacon\.min\.js/v[a-f0-9]{32,64}" '
+    rb'integrity="sha512-[a-zA-Z0-9+/]{86}==" '
+    rb"data-cf-beacon='"
+    rb'\{"version":"\d{4}\.\d{1,2}\.\d{1,3}","token":"[a-f0-9]{32}","r":1,"spa":2\}'
+    rb"""' crossorigin="anonymous"></script>\n?"""
+)
+
+
+def report_digest(body, *, live):
+    if live and EDGE_SUFFIX.fullmatch(body, R10_BYTES):
+        return hashlib.sha256(body[:R10_BYTES]).hexdigest()
+    return hashlib.sha256(body).hexdigest()
 
 
 def historical_overflow(name, width, pixels, digest):
