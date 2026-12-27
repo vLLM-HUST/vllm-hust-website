@@ -2452,3 +2452,12 @@ body[data-page="home"] .repository-directory .execution-hero {
         width: min(var(--page-width), 92vw);
     }
 }
+
+/* Retain the actual link for readers with repository membership. */
+a[data-sign-in-note]::after {
+    content: " · " attr(data-sign-in-note);
+    font-size: 0.9em;
+    font-weight: normal;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

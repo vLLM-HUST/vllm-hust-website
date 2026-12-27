@@ -7,7 +7,7 @@
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/control-plane.html" />
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
   <title>引擎控制面 · vLLM-HUST</title>
-  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217" />
+  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227" />
   <link rel="stylesheet" href="./assets/product-home.css?v=20261118" />
   <link rel="stylesheet" href="./assets/engine.css?v=compact-release-20261117" />
   <link rel="stylesheet" href="./assets/controlplane.css?v=offline-prefill-study-v1" />
@@ -29,7 +29,7 @@
   <section class="product-hero" aria-labelledby="product-title">
     <div class="product-intro">
       <p class="product-eyebrow">RIDE</p>
-      <p class="product-status" id="ride-status">第八版引擎 + 请求限流控制器</p>
+      <p class="product-status" id="ride-status">R8 基准 · 已补充 R11 实测</p>
       <h1 id="product-title">引擎控制面</h1>
       <p id="ride-owner" class="product-owner">负责人：毛言粲</p>
       <p id="ride-lead" class="product-lead">在现有集群部署和监控模型服务，管理引擎实例的上线、扩缩容和下线。</p>
@@ -41,11 +41,11 @@
     </div>
     <aside class="product-diagram engine-profile" aria-labelledby="ride-evidence-title">
       <div class="diagram-caption"><span class="lang-zh">冻结组合</span><span class="lang-en">Frozen combination</span></div>
-      <div class="engine-profile-top"><strong id="ride-evidence-title">第八版引擎 + 请求限流控制器</strong><time datetime="2026-11-18">2026-11-18</time></div>
+      <div class="engine-profile-top"><strong id="ride-evidence-title">R8 基准 · 请求限流控制器</strong><time datetime="2026-11-18">2026-11-18</time></div>
       <div class="engine-layer"><span id="ride-model-label">模型</span><strong>Qwen3.5-35B-A3B · BF16</strong></div>
       <div class="engine-layer"><span id="ride-runtime-label">本版组合</span><strong id="ride-runtime-value">RIDE 本地托管 · 请求限流控制器</strong></div>
       <div class="engine-layer"><span id="ride-hardware-label">硬件</span><strong>2 × Ascend 910B2 · TP2</strong></div>
-      <p class="engine-mod-chips"><a href="#components" id="ride-mod-badge" style="color:inherit">1 项已验证的控制面 MOD ↗</a></p>
+      <p class="engine-mod-chips"><a href="#components" id="ride-mod-badge" style="color:inherit">R8 基准的限流 MOD ↗</a></p>
     </aside>
   </section>
 
@@ -60,7 +60,7 @@
     <div class="product-start-grid">
       <section class="engine-section">
         <h2><span class="lang-zh">启动 RIDE</span><span class="lang-en">Start RIDE</span></h2>
-        <p><span class="lang-zh">在工作区安装 RIDE，连接已有 Ray 集群，并指定持久化状态文件。</span><span class="lang-en">Install RIDE in your workspace, connect to an existing Ray cluster, and specify a persistent state file.</span></p>
+        <p><span class="lang-zh">进入 RIDE 源码根目录，使用 Python 3.10 或更高版本安装。连接已有 Ray 集群，指定持久化状态文件。</span><span class="lang-en">Run the installation from the RIDE source root with Python 3.10 or later. Connect to an existing Ray cluster and specify a persistent state file.</span></p>
         <pre style="max-width:100%;overflow-x:auto;padding:16px;border:1px solid var(--engine-line);border-radius:8px"><code>python -m pip install '.[ray]'
 ride start --ray-address http://RAY_HEAD:8265 \
   --workspace YOUR_WORKSPACE \
@@ -69,7 +69,7 @@ ride start --ray-address http://RAY_HEAD:8265 \
       </section>
       <section class="engine-section">
         <h2><span class="lang-zh">管理模型与控制器</span><span class="lang-en">Manage models and controllers</span></h2>
-        <p><span class="lang-zh">按部署指南启动模型服务并安装所需控制器。用同一个管理入口检查运行状态。</span><span class="lang-en">Follow the guide to deploy a model service and install the controllers you need. Inspect both through the same management endpoint.</span></p>
+        <p><span class="lang-zh">按部署指南启动模型服务并安装所需控制器。另开终端，使用同一个管理入口检查运行状态。</span><span class="lang-en">Follow the guide to deploy a model service and install the controllers you need. In a second terminal, inspect both through the same management endpoint.</span></p>
         <pre style="max-width:100%;overflow-x:auto;padding:16px;border:1px solid var(--engine-line);border-radius:8px"><code>ride get model-services
 ride get controllers
 ride logs model-service MODEL_NAME</code></pre>
@@ -82,17 +82,18 @@ ride logs model-service MODEL_NAME</code></pre>
     <div class="section-heading">
       <p class="product-eyebrow"><span class="lang-zh">深入了解</span><span class="lang-en">DETAILS</span></p>
       <h2 id="product-details-title"><span class="lang-zh">版本、实现与复现</span><span class="lang-en">Release, implementation &amp; reproduction</span></h2>
-      <p><span class="lang-zh"></span><span class="lang-en">Expand for the frozen configuration, results and history.</span></p>
+      <p><span class="lang-zh">展开查看冻结配置、实测结果和历史记录。</span><span class="lang-en">Expand for the frozen configuration, results and history.</span></p>
     </div>
     <div class="engine-detail-grid">
       <details class="engine-fold">
         <summary><span class="lang-zh">实测结果与方法</span><span class="lang-en">Measured results and methods</span></summary>
         <section class="engine-section" id="verified">
-          <h2><span class="lang-zh">第八版引擎与请求限流控制器的配对实测</span><span class="lang-en">Paired measurements with Engine r8 and Request Throttling Controller</span></h2>
+          <h2><span class="lang-zh">R8 与 R11 各自的直连和请求限流对照</span><span class="lang-en">Direct access versus throttling on R8 and R11</span></h2>
           <p><span class="lang-zh">2026-11-18，RIDE 在独立 CPU 工作区启动请求限流控制器实例，连接独立运行的第八版引擎。实际托管的实例处理了 336 个请求，随后由 RIDE 停止。实测报告记录了与直连引擎的三轮轨迹回放对照，以及完整批次耗时。</span><span class="lang-en">On November 18, RIDE launched a Request Throttling Controller instance in a separate CPU workspace and connected it to an independently running Engine r8. The managed instance handled 336 requests and RIDE stopped it after the run. The results page provides the batch times from the paired three-turn replay against direct engine access.</span></p>
-          <p><span class="lang-zh">R11 单实例在固定重载下受益，但 MMLU-Pro 正确数下降，两条公开轨迹的尾延迟上升。R12 将在相同四卡上比较双副本静态配置、仅 RIDE 分流、仅 Controller 限流和两者联动。每项都要核对精度、截断率和长尾。</span><span class="lang-en">R11 improved throughput on one heavy workload, with fewer correct MMLU-Pro answers and higher tail latency on two traces. R12 will compare two replicas on the same four devices with static settings, RIDE routing alone, Controller throttling alone and both together. Each comparison checks accuracy, truncation and tail latency.</span></p>
-          <p><a href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/0336bf33bbf034a5adb283741b76678f737597c9/reports/controller-r11-20261227/README.md"><span class="lang-zh">R11 35B 双卡限流实测</span><span class="lang-en">R11 35B throttling results</span> ↗</a> · <a href="./engine.html#r11-c24"><span class="lang-zh">9B 单实例复测</span><span class="lang-en">9B single-instance results</span> ↗</a> · <a href="https://github.com/vLLM-HUST/request-throttling-controller/issues/23"><span class="lang-zh">R12 双副本联动验收方案（待实测）</span><span class="lang-en">R12 dual-replica acceptance plan (pending)</span> ↗</a></p>
-          <a href="./controlplane/#results"><span class="lang-zh">查看实测及适用范围</span><span class="lang-en">Results and scope</span> ↗</a>
+          <p><span class="lang-zh">R11 单实例在固定重载下吞吐提升，但 MMLU-Pro 答对数下降。首轮两条公开轨迹的 P99 时延都上升。交换测试顺序后，SWE 的 P99 仍上升，Terminal 的 P99 下降，两条轨迹的吞吐变化方向均反转。</span><span class="lang-en">R11 improved throughput on a fixed heavy workload but answered fewer MMLU-Pro questions correctly. Both traces had higher P99 latency in the first run. After reversing the test order, P99 still rose for SWE but fell for Terminal. Throughput changes reversed direction on both traces.</span></p>
+          <p><span class="lang-zh">R12 将在相同四卡上比较双副本静态配置、仅 RIDE 分流、仅 Controller 限流和两者联动。每项都要核对精度、截断率和长尾。</span><span class="lang-en">R12 will compare two replicas on the same four devices with static settings, RIDE routing alone, Controller throttling alone and both together. Each comparison checks accuracy, truncation and tail latency.</span></p>
+          <p><a href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/08a41eb21c22ec356f96f63e14275c9725921663/reports/controller-r11-20261227/README.md"><span class="lang-zh">R11 35B 双卡限流实测</span><span class="lang-en">R11 35B throttling results</span> ↗</a> · <a href="./engine.html#r11-c24"><span class="lang-zh">9B 单实例复测</span><span class="lang-en">9B single-instance results</span> ↗</a> · <a href="https://github.com/vLLM-HUST/request-throttling-controller/issues/23"><span class="lang-zh">R12 双副本联动验收方案（待实测）</span><span class="lang-en">R12 dual-replica acceptance plan (pending)</span> ↗</a></p>
+          <a href="./controlplane/#results"><span class="lang-zh">R8 基准实测</span><span class="lang-en">R8 baseline</span> ↗</a> · <a href="./controlplane/?release=r11#results"><span class="lang-zh">R11 五项实测和截断</span><span class="lang-en">R11 results and length stops</span> ↗</a> · <a href="./b0-b1.html?release=r11&amp;controlplane=request-throttling"><span class="lang-zh">R11 直连与限流图表</span><span class="lang-en">R11 direct and throttled charts</span> ↗</a>
         </section>
       </details>
       <details class="engine-fold">
@@ -295,13 +296,13 @@ ride logs model-service MODEL_NAME</code></pre>
         title: '引擎控制面 · vLLM-HUST',
         'product-title': '引擎控制面',
         'ride-owner': '负责人：毛言粲',
-        'ride-status': '第八版引擎 + 请求限流控制器',
-        'ride-evidence-title': '第八版引擎 + 请求限流控制器',
+        'ride-status': 'R8 基准 · 已补充 R11 实测',
+        'ride-evidence-title': 'R8 基准 · 请求限流控制器',
         'ride-model-label': '模型',
         'ride-runtime-label': '本版组合',
         'ride-runtime-value': 'RIDE 本地托管 · 请求限流控制器',
         'ride-hardware-label': '硬件',
-        'ride-mod-badge': '1 项已验证的控制面 MOD ↗',
+        'ride-mod-badge': 'R8 基准的限流 MOD ↗',
         'ride-lead': '在现有集群部署和监控模型服务，管理引擎实例的上线、扩缩容和下线。',
         'footer-copy': 'RIDE 引擎控制面'
       },
@@ -309,19 +310,19 @@ ride logs model-service MODEL_NAME</code></pre>
         title: 'RIDE Inference Engine Control Plane · vLLM-HUST',
         'product-title': 'Inference Engine Control Plane',
         'ride-owner': 'Maintainer: Yancan Mao',
-        'ride-status': 'Fixed starting point · Engine r8 + Request Throttling Controller',
-        'ride-evidence-title': 'Engine r8 + Request Throttling Controller',
+        'ride-status': 'R8 baseline · R11 measurements available',
+        'ride-evidence-title': 'R8 baseline · Request Throttling Controller',
         'ride-model-label': 'Model',
         'ride-runtime-label': 'Combination',
         'ride-runtime-value': 'Locally managed by RIDE · Request Throttling Controller',
         'ride-hardware-label': 'Hardware',
-        'ride-mod-badge': '1 verified control plane MOD ↗',
+        'ride-mod-badge': 'Throttling MOD in the R8 baseline ↗',
         'ride-lead': 'Deploy and monitor model services on your cluster. Start, scale and stop engine instances.',
         'footer-copy': 'RIDE Inference Engine Control Plane'
       }
     };
   </script>
-  <script src="./assets/site.js?v=ride-control-preview&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219"></script>
+  <script src="./assets/site.js?v=ride-control-preview&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227"></script>
   <script src="./assets/control-plane-result-links.js"></script>
   <script src="./assets/product-layout.js?v=product-anchors-20261119-r2"></script>
 </body>

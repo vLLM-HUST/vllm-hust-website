@@ -7,7 +7,7 @@
   <meta name="description" content="KV Controller responsibilities, measured results and deployment on RIDE.">
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/controlplane/kv/">
   <link rel="icon" href="./assets/brand/vllm-hust-icon.png">
-  <link rel="stylesheet" href="./assets/site.css?v=controlplane-20261118&amp;ia=archive-20261217&amp;layout=20261217">
+  <link rel="stylesheet" href="./assets/site.css?v=controlplane-20261118&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227">
   <link rel="stylesheet" href="./assets/engine.css?v=controlplane-20261118">
   <link rel="stylesheet" href="./assets/controlplane.css?v=controller-pages-20261120">
   <title>KV Controller | vLLM-HUST</title>
@@ -26,7 +26,7 @@
             <a href="./control-plane.html" class="engine-button"><span class="lang-zh">控制面总览</span><span class="lang-en">Control Plane overview</span></a>
             <a href="./controlplane/kv/#results" class="engine-button engine-button-primary"><span class="lang-zh">组件实测</span><span class="lang-en">Measured results</span></a>
             <a href="./controlplane/kv/#deploy" class="engine-button"><span class="lang-zh">部署</span><span class="lang-en">Deployment</span></a>
-            <a href="https://github.com/yancanmao/kv-controller" class="engine-button"><span class="lang-zh">源代码</span><span class="lang-en">Source code</span></a>
+            <a href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/08a41eb21c22ec356f96f63e14275c9725921663/reports/kv-controller-routing-20261119/README.md" class="engine-button"><span class="lang-zh">实测报告</span><span class="lang-en">Benchmark report</span></a>
           </div>
         </div>
         <aside class="engine-profile">
@@ -57,7 +57,8 @@
       <section id="deploy" class="engine-section" aria-labelledby="deploy-title">
         <h2 id="deploy-title"><span class="lang-zh">部署与复现</span><span class="lang-en">Deployment and reproduction</span></h2>
         <p><span class="lang-zh">接入时检查后端的缓存能力、路由接口与排空保护。实测报告列出已验证的后端和适用范围。</span><span class="lang-en">Check backend cache capabilities, routing interfaces and drain protection during integration. The benchmark report records the measured backend and scope.</span></p>
-        <a href="https://github.com/vLLM-HUST/ride/blob/main/docs/guides/INSTALL_AND_DEPLOY.md"><span class="lang-zh">RIDE 安装与部署</span><span class="lang-en">Install and deploy RIDE</span></a> · <a href="https://github.com/yancanmao/kv-controller"><span class="lang-zh">组件实现</span><span class="lang-en">Implementation</span></a>
+        <a href="https://github.com/vLLM-HUST/ride/blob/main/docs/guides/INSTALL_AND_DEPLOY.md"><span class="lang-zh">RIDE 安装与部署</span><span class="lang-en">Install and deploy RIDE</span></a> · <a href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/08a41eb21c22ec356f96f63e14275c9725921663/reports/kv-controller-routing-20261119/README.md"><span class="lang-zh">实测报告与配置</span><span class="lang-en">Report and configuration</span></a>
+        <p class="engine-note"><span class="lang-zh">组件源码的公开下载地址尚未确认。</span><span class="lang-en">Public access to the component source is unconfirmed.</span></p>
       </section>
     </div>
   </main>
@@ -68,7 +69,7 @@
       en: { title: 'KV Controller · vLLM-HUST' }
     };
   </script>
-  <script src="./assets/site.js?v=controlplane-20261119-nav&amp;ui=product-workspace-20261118-r1&amp;ia=archive-20261217"></script>
+  <script src="./assets/site.js?v=controlplane-20261119-nav&amp;ui=product-workspace-20261118-r1&amp;ia=archive-20261217&amp;access=20261227"></script>
   <script src="./assets/kv-routing-results.js" defer></script>
 </body>
 </html>

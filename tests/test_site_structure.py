@@ -1969,8 +1969,16 @@ def test_leaderboard_renders_interactive_trend_chart() -> None:
     js_text = (root / "assets" / "leaderboard.js").read_text(encoding="utf-8")
     css_text = (root / "assets" / "leaderboard.css").read_text(encoding="utf-8")
 
+    import hashlib
+
+    chart = "assets/vendor/chart-4.4.9/chart.umd.js"
+    assert f'src="./{chart}"' in html_text
+    assert (root / chart).with_name("LICENSE.txt").is_file()
     assert (
-        "https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" in html_text
+        hashlib.sha256((root / chart).read_bytes()).hexdigest()
+        == (
+            "098bbb8f630036bab0a65cc57a05967cd73b41702b23b634c634ab2bb1dd4e47"  # pragma: allowlist secret
+        )
     )
     assert 'id="leaderboard-trend-panel"' in html_text
     assert 'id="leaderboard-trend-chart"' in html_text
@@ -2781,7 +2789,8 @@ def test_core_contributor_stats_precede_all_repository_stats() -> None:
 
     assert core_index < all_index
     assert "推理引擎核心仓库与已审计 MOD 项目组合" in html_text
-    assert "完整的 19 项目录" in html_text
+    assert "可验证代码贡献与 MOD 负责人身份分开统计" in html_text
+    assert "19-MOD catalog" not in html_text
 
 
 def test_contributor_profile_cards_have_readable_light_theme_colors() -> None:
