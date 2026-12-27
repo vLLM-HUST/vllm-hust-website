@@ -1693,8 +1693,17 @@
       ])}
       <p class="assessment-sources">${source('compute',t('有效算力','Compute'))} · ${source('performance',t('性能与质量','Performance and quality'))} · ${source('context',t('上下文','Context'))} · ${source('cost',t('费用折算与采样','Cost accounting and sampling'))}</p>
       ${assessment?rentalCostDetails(assessment):''}
-      ${assessment?`<p><a href="./${esc(entry.submission_assessment.path)}">${t('本版验收数据','Version-specific acceptance data')} ↗</a>${entry.submission_report?` · <a href="./${esc(entry.submission_report.path)}">${t('完整补测报告','Full supplement report')} ↗</a>`:''}</p>`:''}
+      ${assessment?`<p><a href="./${esc(entry.submission_assessment.path)}">${t('本版验收数据','Version-specific acceptance data')} ↗</a>${submissionReportLinks(entry)}</p>`:''}
     </section>`;
+  }
+  function submissionReportLinks(entry) {
+    const report = entry.submission_report;
+    if (!report) return '';
+    const original = './' + esc(report.path);
+    const title = t('完整补测报告','Full supplement report');
+    if (entry.id !== 'r10') return ` · <a href="${original}">${title} ↗</a>`;
+    return ` · <a href="./archive/r10.html">${title} ↗</a>
+      · <a href="${original}" download="report.html">${t('原始 HTML','Original HTML')}</a>`;
   }
   function publishedContextTable(rows) {
     const context=rows.filter(row=>continuousProfile(row.id)&&(row.arms?.B1||row.observation));

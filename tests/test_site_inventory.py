@@ -1,11 +1,13 @@
 """Link inventory and failure-mode tests (Chromium is only needed for the sweep)."""
 
+import asyncio
 import hashlib
 import importlib.util
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 
 def load():
@@ -106,11 +108,44 @@ class InventoryTests(unittest.TestCase):
         ):
             self.assertNotEqual(digest(changed, live=True), expected)
 
-    def test_frozen_r10_warning_cannot_mask_changes_or_other_pages(self):
-        check = site.policy.historical_overflow
-        name, digest = site.policy.R10_PATH, site.policy.R10_HASH
-        self.assertTrue(check(name, 390, 14, digest))
-        self.assertFalse(check(name, 390, 15, digest))
-        self.assertFalse(check(name, 1440, 14, digest))
-        self.assertFalse(check(name, 390, 14, "changed"))
-        self.assertFalse(check("/index.html", 390, 14, digest))
+    def test_reader_uses_frozen_input_and_preserves_relative_evidence(self):
+        original = (
+            b'<style></style><a href="#rows">detail</a>'
+            b'<img src="fixed-five.svg"><a href="summary.json">source</a>'
+            b'<table id="rows"><tr><td>evidence</td></tr></table>'
+        )
+        with patch.object(
+            site.policy, "R10_HASH", hashlib.sha256(original).hexdigest()
+        ):
+            result = site.render_r10(original)
+            with self.assertRaisesRegex(ValueError, "digest"):
+                site.render_r10(original + b"!")
+        directory = (".." + site.policy.R10_PATH.rsplit("/", 1)[0]).encode()
+        self.assertIn(directory + b"/fixed-five.svg", result)
+        self.assertIn(directory + b"/summary.json", result)
+        self.assertIn(b'href="#rows"', result)
+        self.assertIn(b'<table id="rows"><tr><td>evidence</td></tr></table>', result)
+        self.assertIn(b'download="report.html"', result)
+
+    def test_original_and_download_are_both_required(self):
+        original = b"<style></style><table></table>"
+        source, download = AsyncMock(), AsyncMock()
+        source.status = download.status = 200
+        client = AsyncMock()
+        for left, right in [
+            (original, original),
+            (original + b"!", original),
+            (original, original + b"!"),
+        ]:
+            source.body.return_value, download.body.return_value = left, right
+            client.get.side_effect = [source, download]
+            with patch.object(
+                site.policy, "R10_HASH", hashlib.sha256(original).hexdigest()
+            ):
+                if left == right:
+                    record, view = asyncio.run(site.verify_r10(client, False))
+                    self.assertEqual(record["source_sha256"], record["download_sha256"])
+                    self.assertEqual(view, site.render_r10(original))
+                else:
+                    with self.assertRaisesRegex(ValueError, "digest"):
+                        asyncio.run(site.verify_r10(client, False))

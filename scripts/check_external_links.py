@@ -12,7 +12,9 @@ import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import quote, unquote, urljoin, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
+
+from check_publication import CROSSREF_URL, DOI_URL, verify_comstar
 
 ROOT = Path(__file__).resolve().parents[1]
 REDIRECTS = {301, 302, 303, 307, 308}
@@ -37,6 +39,59 @@ def restricted_repos():
 
 
 PRIVATE = restricted_repos()
+
+# The same token never spans organizations or permission classes.
+GROUPS = {
+    "SITE_VLLM_CONTENTS": {
+        "vllm-hust/superload",
+        "vllm-hust/pegaflow-hust",
+        "vllm-hust/vllm-hust-bidkv",
+        "vllm-hust/vllm-hust-colonels-moe",
+        "vllm-hust/vllm-hust-engine",
+    },
+    "SITE_VLLM_ISSUES": {"vllm-hust/vllm-hust-kv-transfer-observability"},
+    "SITE_VLLM_METADATA": {
+        "vllm-hust/extension-manager",
+        "vllm-hust/vllm-ascend-mapped-kv-offload-hust",
+        "vllm-hust/vllm-hust-kv-materialization-arrival-control",
+        "vllm-hust/vllm-hust-opset",
+        "vllm-hust/vllm-hust-prefill-microflow",
+        "vllm-hust/vllm-hust-request-lifecycle-profiler",
+        "vllm-hust/vllm-hust-scheduler-policy-lab",
+    },
+    "SITE_RIDE_METADATA": {"ride-lab/sage"},
+    "SITE_INTELLISTREAM_METADATA": {
+        "intellistream/cccf-domestic-inference-engine-survey"
+    },
+}
+SCOPE = {repo: group for group, repos in GROUPS.items() for repo in repos}
+
+
+def private_credential(u):
+    """Select credentials only after checking the generated API endpoint."""
+    path = u.path.strip("/").split("/")
+    repo = "/".join(path[1:3]).lower()
+    if (
+        u.scheme != "https"
+        or u.netloc != "api.github.com"
+        or path[0] != "repos"
+        or repo not in PRIVATE
+        or repo not in SCOPE
+        or any(
+            not re.fullmatch(r"[\w.+-]+", segment, re.ASCII) or segment in (".", "..")
+            for segment in path
+        )
+    ):
+        raise ValueError("unapproved private target")
+    group = SCOPE[repo]
+    if len(path) != 3:
+        allowed = {
+            "SITE_VLLM_CONTENTS": {"contents", "releases"},
+            "SITE_VLLM_ISSUES": {"issues"},
+        }
+        if path[3] not in allowed.get(group, set()):
+            raise ValueError("wrong permission class")
+    return os.environ.get(group)
 
 
 def parse(url):
@@ -76,6 +131,37 @@ def public_socket(address, timeout, source_address):
     return socket.create_connection(dest[-1][:2], timeout, source_address)
 
 
+ISSUE_FORMS = {
+    "https://github.com/DeepLinkNext/deeplinknext.github.io/issues/new",
+    "https://github.com/vLLM-HUST/vllm-hust-website/issues/new?title=Continuum%20maintainer%20interest",
+}
+CODER_LOGINS = {
+    f"https://coder-{cluster}.sage.org.ai/login?redirect=%2Fworkspaces%3Ffilter%3D"
+    for cluster in (9443, 9450)
+}
+
+
+def login_entry(source, url, mime, body):
+    """Validate the intended unauthenticated entry point, never a private session."""
+    dest = parse(url)
+    if "text/html" not in mime:
+        return "broken", "expected HTML at sign-in page"
+    if source in CODER_LOGINS:
+        if url != source or b"<title>coder</title>" not in body.lower():
+            return "broken", "unexpected Coder sign-in page"
+        return "ok", "Coder login page verified, session not tested"
+    if source in ISSUE_FORMS:
+        if (
+            dest.scheme != "https"
+            or dest.hostname != "github.com"
+            or dest.path != "/login"
+            or parse_qs(dest.query).get("return_to") != [source]
+        ):
+            return "broken", "issue login did not preserve original form"
+        return "ok", "GitHub login and issue return URL verified, form not submitted"
+    return "restricted", "login page, access not verified"
+
+
 def request(url, method="GET", *, api=None):
     u = parse(url)
     cls = (
@@ -89,10 +175,15 @@ def request(url, method="GET", *, api=None):
     if api:
         if u.scheme != "https" or u.hostname != "api.github.com":
             raise ValueError("unexpected API host")
-        if token := os.environ.get(
-            "EXTERNAL_GITHUB_TOKEN" if api == "private" else "GITHUB_TOKEN"
-        ):
+        token = (
+            private_credential(u)
+            if api == "private"
+            else os.environ.get("GITHUB_TOKEN")
+        )
+        if token:
             headers["Authorization"] = "Bearer " + token
+        elif api == "private":
+            return 401, None, "", b""
     elif (
         u.hostname == "api.github.com"
         and "/contents/" in u.path
@@ -107,7 +198,12 @@ def request(url, method="GET", *, api=None):
         response = conn.getresponse()
         body = b""
         if method == "GET" and response.status in (200, 206):
-            body = response.read(16_000_000 if api else 512)
+            limit = 16_000_000 if api else 512
+            if url in CODER_LOGINS:
+                limit = 16_384
+            if url == CROSSREF_URL:
+                limit = 131_072
+            body = response.read(limit)
         return (
             response.status,
             response.getheader("Location"),
@@ -190,6 +286,17 @@ def private_target(url, repo, send):
     if code != 200:
         status = "restricted" if code in (401, 403, 404) else "retry"
         return status, f"GitHub API {code}"
+    if parts and parts[0] in ("blob", "tree"):
+        try:
+            entry = json.loads(data)
+            if parts[0] == "tree" and not isinstance(entry, list):
+                return "broken", "expected a private directory"
+            if parts[0] == "blob" and (
+                not isinstance(entry, dict) or entry.get("type") != "file"
+            ):
+                return "broken", "expected a private file"
+        except (ValueError, TypeError):
+            return "retry", "incomplete private file metadata"
     if asset:
         try:
             items = json.loads(data)["assets"]
@@ -203,17 +310,24 @@ def private_target(url, repo, send):
 
 
 def probe(url, send=request):
+    if url == DOI_URL:
+        return verify_comstar(send)
     url = canonical(url)
     start = parse(url)
     repo = "/".join(start.path.strip("/").lower().split("/")[:2])
     private = start.hostname == "github.com" and repo in PRIVATE
-    if private and os.environ.get("EXTERNAL_GITHUB_TOKEN"):
+    if private:
+        if repo not in SCOPE or not os.environ.get(SCOPE[repo]):
+            return "restricted", "private repository requires scoped read access"
+        if start.scheme != "https" or start.netloc != "github.com":
+            return "broken", "invalid private origin"
         return private_target(start, repo, send)
     path = start.path.lower()
     asset = (path.endswith(DOWNLOADS) or "/releases/download/" in path) and not (
         start.hostname == "github.com" and "/blob/" in path
     )
-    method = "GET" if asset else "HEAD"
+    source = url
+    method = "GET" if asset or source in CODER_LOGINS else "HEAD"
     for _ in range(7):
         code, location, mime, body = send(url, method)
         if method == "HEAD" and code >= 400:
@@ -251,8 +365,12 @@ def probe(url, send=request):
                 return "broken", "missing PDF signature"
             if path.endswith((".whl", ".zip")) and not body.startswith(b"PK"):
                 return "broken", "missing ZIP signature"
-        if parse(url).path.rstrip("/").endswith(("/login", "/signin")):
-            return "restricted", "login page, access not verified"
+        if (
+            source in CODER_LOGINS
+            or source in ISSUE_FORMS
+            or parse(url).path.rstrip("/").endswith(("/login", "/signin"))
+        ):
+            return login_entry(source, url, mime, body)
         return "ok", f"HTTP {code}"
     return "broken", "too many redirects"
 
@@ -360,13 +478,33 @@ def main():
         + "\n",
         encoding="utf-8",
     )
+    private = [
+        r
+        for r in results
+        if urlsplit(r["url"]).hostname == "github.com"
+        and "/".join(urlsplit(r["url"]).path.strip("/").lower().split("/")[:2])
+        in PRIVATE
+    ]
+    private_ok = sum(r["status"] == "ok" for r in private)
+    private_summary = f"Private links verified: {private_ok}/{len(private)}"
+    print(private_summary)
     report = "External links — " + ", ".join(f"{k}: {v}" for k, v in summary.items())
     print(report)
     if dest := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(dest, "a", encoding="utf-8") as f:
             f.write(
-                f"### {report}\n\nOnly OK means verified. See the external link artifact for source pages and reasons.\n"
+                f"### {report}\n\n{private_summary}\n\nOnly OK means verified. See the external link artifact for source pages and reasons.\n"
             )
+    required = os.environ.get("SITE_AUDIT_REQUIRED") == "true" or any(
+        os.environ.get(group) for group in GROUPS
+    )
+    if required and (
+        private_ok != len(private) or len(private) < 31 or SCOPE.keys() != PRIVATE
+    ):
+        print(
+            "::error::Private link coverage incomplete. Check access, destinations and inventory."
+        )
+        return 1
     if error or not counts["ok"]:
         print(
             "::error::No external links verified. Check inventory, network and report."

@@ -2,13 +2,20 @@
 
 import importlib.util
 import json
+import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import urlencode
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_external_links.py"
 spec = importlib.util.spec_from_file_location("external", SCRIPT)
 audit = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(audit)
+sys.path.insert(0, str(SCRIPT.parent))
+try:
+    spec.loader.exec_module(audit)
+finally:
+    sys.path.pop(0)
 
 PAGE = "https://example.org/guide"
 OK = (200, None, "text/html", b"<html>")
@@ -20,6 +27,38 @@ def reply(response):
 
 
 class TestExternalLinks(unittest.TestCase):
+    def test_authentication_gate_must_match_the_intended_destination(self):
+        for source in audit.ISSUE_FORMS:
+
+            def github(url, method, form=source):
+                if url == form:
+                    return (
+                        302,
+                        "https://github.com/login?" + urlencode({"return_to": form}),
+                        "",
+                        b"",
+                    )
+                return OK
+
+            self.assertEqual(audit.probe(source, github)[0], "ok")
+            for page in (
+                "https://github.com/login",
+                "https://example.org/login",
+                "https://github.com/login?return_to=/other",
+            ):
+                self.assertEqual(
+                    audit.login_entry(source, page, "text/html", b"")[0], "broken"
+                )
+        for url in audit.CODER_LOGINS:
+            self.assertEqual(
+                audit.probe(
+                    url, reply((200, None, "text/html", b"<title>Coder</title>"))
+                )[0],
+                "ok",
+            )
+            self.assertEqual(audit.probe(url, reply(OK))[0], "broken")
+        self.assertEqual(audit.probe(PAGE + "/login", reply(OK))[0], "restricted")
+
     def test_retries_and_get_fallback(self):
         methods = []
         responses = iter([(405, None, "", b""), MISSING, OK])
@@ -90,6 +129,42 @@ class TestExternalLinks(unittest.TestCase):
             ],
             "ok",
         )
+
+    def test_minimal_permissions_match_sign_in_inventory(self):
+        self.assertEqual(set(audit.SCOPE), audit.PRIVATE)
+        self.assertEqual(len(audit.SCOPE), sum(map(len, audit.GROUPS.values())))
+        self.assertEqual(len(audit.SCOPE), 15)
+        with patch.object(audit.os, "environ", {name: name for name in audit.GROUPS}):
+            for repo, name in audit.SCOPE.items():
+                self.assertEqual(
+                    audit.private_credential(
+                        audit.parse("https://api.github.com/repos/" + repo)
+                    ),
+                    name,
+                )
+            for url in (
+                "https://api.github.com/repos/ride-lab/sage/contents/private",
+                "https://api.github.com/repos/vllm-hust/superload/issues/3",
+                "https://api.github.com/repos/vllm-hust/superload/contents/../admin",
+                "https://api.github.com/repos/vllm-hust/other",
+                "https://untrusted.local/repos/ride-lab/sage",
+            ):
+                with self.assertRaises(ValueError):
+                    audit.private_credential(audit.parse(url))
+        with patch.object(audit.os, "environ", {"GITHUB_TOKEN": "ordinary"}):
+            self.assertEqual(
+                audit.probe("https://github.com/RIDE-Lab/SAGE", reply(OK))[0],
+                "restricted",
+            )
+
+    def test_blob_and_directory_cannot_replace_each_other(self):
+        repo = "example/project"
+        for kind, expected in (("tree", "ok"), ("blob", "broken")):
+            url = audit.parse(f"https://github.com/{repo}/{kind}/main/folder")
+            self.assertEqual(
+                audit.private_target(url, repo, reply((200, None, "", b"[]")))[0],
+                expected,
+            )
 
     def test_repo_access_and_missing_file_are_separate(self):
         repo = "example/project"

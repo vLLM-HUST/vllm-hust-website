@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urldefrag, urlsplit
 
 import site_rules as policy
+from build_r10_view import render as render_r10
 
 BASE = Path(__file__).resolve().parents[1]
 VIEWS = [(390, "dark", "zh"), (1440, "light", policy.DESKTOP)]
@@ -115,6 +116,28 @@ def entries(root):
     return declared
 
 
+async def verify_r10(client, live):
+    """Independently check the immutable source and the exact downloadable copy."""
+    source = await client.get(policy.R10_PATH, max_redirects=0)
+    download = await client.get(policy.R10_DOWNLOAD, max_redirects=0)
+    if source.status != 200 or download.status != 200:
+        raise ValueError("R10 source or download missing")
+    body, original = await source.body(), await download.body()
+    source_hash = policy.report_digest(body, live=live)
+    download_hash = hashlib.sha256(original).hexdigest()
+    if source_hash != policy.R10_HASH or download_hash != policy.R10_HASH:
+        raise ValueError("frozen R10 report digest mismatch")
+    return {
+        "source": policy.R10_PATH,
+        "response_sha256": hashlib.sha256(body).hexdigest(),
+        "source_sha256": source_hash,
+        "download": policy.R10_DOWNLOAD,
+        "download_sha256": download_hash,
+        "original_bytes": len(original),
+        "reader": policy.R10_VIEW,
+    }, render_r10(original)
+
+
 async def audit(args, base):
     from playwright.async_api import Error as BrowserError
     from playwright.async_api import async_playwright
@@ -137,6 +160,16 @@ async def audit(args, base):
         client = await pw.request.new_context(base_url=base, timeout=18000)
         if not args.root:
             pages.update(await policy.live_pages(client))
+            pages.add(policy.R10_VIEW)
+        if not {policy.R10_PATH, policy.R10_VIEW} <= pages:
+            errors.append("Missing R10 archive or reading view in inventory")
+        # Check source and download as evidence. Only the generated view is a UI.
+        pages.discard(policy.R10_PATH)
+        archive, expected_reader = {}, b""
+        try:
+            archive, expected_reader = await verify_r10(client, not args.root)
+        except (BrowserError, OSError, ValueError) as e:
+            errors.append(f"R10 archive: {str(e)[:200]}")
 
         async def isolate(route):
             url = urlsplit(route.request.url)
@@ -200,26 +233,22 @@ async def audit(args, base):
                         failures.append(
                             "missing title, empty page or placeholder analytics"
                         )
-                    if name == policy.R10_PATH:
+                    if name == policy.R10_VIEW:
                         body = await res.body()
                         record["response_sha256"] = hashlib.sha256(body).hexdigest()
-                        record["sha256"] = policy.report_digest(
-                            body, live=not args.root
+                        record["reader_sha256"] = policy.report_digest(
+                            body, live=not args.root, size=len(expected_reader)
                         )
-                        if record["sha256"] != policy.R10_HASH:
-                            failures.append("frozen R10 report digest mismatch")
-                    if state["overflow"] > 1:
-                        if policy.historical_overflow(
-                            name, width, state["overflow"], record.get("sha256")
+                        if (
+                            not expected_reader
+                            or record["reader_sha256"]
+                            != hashlib.sha256(expected_reader).hexdigest()
                         ):
-                            record["warning"] = (
-                                f"Frozen R10 table overflows by {state['overflow']}px on mobile"
-                            )
-                            print(f"::warning::{name} - {record['warning']}")
-                        else:
                             failures.append(
-                                f"horizontal overflow {state['overflow']}px"
+                                "R10 reading copy does not match the frozen source"
                             )
+                    if state["overflow"] > 1:
+                        failures.append(f"horizontal overflow {state['overflow']}px")
                     if not policy.language_ok(name, state["language"], lang):
                         failures.append(f"unexpected language {state['language']}")
                     if not page.url.startswith(base + "/"):
@@ -265,6 +294,13 @@ async def audit(args, base):
             )
             contexts.append(ctx)
             work.extend(visit(name, ctx, width, lang) for name in sorted(pages))
+        narrow = await browser.new_context(
+            viewport={"width": 320, "height": 760},
+            locale="zh-CN",
+            service_workers="block",
+        )
+        await narrow.route("**/*", isolate)
+        work.append(visit(policy.R10_VIEW, narrow, 320, "zh"))
         await asyncio.gather(*work)
         for (target, anchor, query, width), sources in internal.items():
             if anchor in identifiers.get((target, width), set()):
@@ -316,7 +352,7 @@ async def audit(args, base):
                     errors.append(f"{path}: {str(e)[:160]}")
         await client.dispose()
         await browser.close()
-    if not external or len(reports) != len(pages) * len(VIEWS):
+    if not external or len(reports) != len(pages) * len(VIEWS) + 1:
         errors.append("Incomplete page or link inventory")
 
     def index(items):
@@ -324,11 +360,10 @@ async def audit(args, base):
 
     reports.sort(key=lambda r: (r["path"], r["width"]))
     counts = f"{len(pages)} pages, {len(reports)} views, {len(assets)} assets, {len(external)} external URLs, {len(errors)} errors"
-    if any("warning" in r for r in reports):
-        counts += ". Warning: frozen R10 layout overflows on mobile. See pages.json."
     print(counts)
     report = {
         "summary": counts,
+        "archive": archive,
         "pages": reports,
         "assets": index(assets),
         "routes": sorted(dynamic),
