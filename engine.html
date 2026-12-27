@@ -15,6 +15,18 @@
   <link rel="stylesheet" href="./assets/product-layout.css?v=product-layout-20261118-r1&amp;layout=20261217" />
   <link rel="stylesheet" href="./assets/engine-family.css?v=20261223-8" />
   <link rel="stylesheet" href="./assets/engine-mods.css?v=20261223-10" />
+<style>
+#r11-c24 { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--engine-line); scroll-margin-top: 7rem; }
+#c24-comparison table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#c24-comparison caption { text-align: left; color: var(--engine-muted); padding-block: .5rem; }
+#c24-comparison :is(th,td) { padding: .65em .3em; border-bottom: 1px solid var(--engine-line); text-align: right; }
+#c24-comparison th:first-child { text-align: left; }
+#c24-comparison tbody tr:first-child { color: var(--engine-accent); font-weight: 700; }
+@media (max-width: 560px) {
+  #c24-comparison table { font-size: .82rem; table-layout: fixed; overflow-wrap: anywhere; }
+  #c24-comparison th:first-child { width: 31%; }
+}
+</style>
 </head>
 <body data-page="engine" class="product-home product-engine">
   <nav class="site-nav">
@@ -113,10 +125,10 @@
 </aside>
       <div class="product-start-grid"><section aria-labelledby="engine-install-title" class="engine-section" id="install-runtime" style="scroll-margin-top:96px">
 <h2 id="engine-install-title">Install and serve</h2>
-<div class="product-actions"><a class="product-button" href="https://github.com/DeepLinkNext/DeepLinkEngine/archive/refs/heads/main.zip" id="engine-hero-download">Download installer ↗</a></div>
+<div class="product-actions"><a class="product-button" href="https://github.com/DeepLinkNext/DLEngine/archive/refs/heads/main.zip" id="engine-hero-download">Download installer ↗</a></div>
 <p id="engine-install-copy">The installer selects the latest stable release from PyPI. The current default is R11 (2026.11.26.11) with steady-mixed-1536. It prepares an isolated Python environment and verifies the engine files.</p>
-<pre style="max-width:100%;overflow-x:auto;padding:16px;border:1px solid var(--engine-line);border-radius:8px"><code id="engine-install-command">git clone https://github.com/DeepLinkNext/DeepLinkEngine.git
-cd DeepLinkEngine
+<pre style="max-width:100%;overflow-x:auto;padding:16px;border:1px solid var(--engine-line);border-radius:8px"><code id="engine-install-command">git clone https://github.com/DeepLinkNext/DLEngine.git
+cd DLEngine
 python deeplink.py install --out /workspace/deeplink-install
 python deeplink.py serve --installation /workspace/deeplink-install \
   --model /models/Qwen3.5-35B-A3B --physical-devices "$DEEPLINK_PHYSICAL_DEVICES"</code></pre>
@@ -132,13 +144,14 @@ vllm-hust-engine verify</code></pre>
 </section><section aria-labelledby="engine-try-title" class="engine-section" id="try-r8">
 <h2 id="engine-try-title">Tests and reports</h2>
 <p id="engine-try-copy">To run the test matrix, set the model, physical device IDs, cache and a new output directory in evaluation.json, then run the command below. See the guide for first runs and reuse of completed results.</p>
-<pre style="max-width:100%;overflow-x:auto;padding:16px;border:1px solid var(--engine-line);border-radius:8px"><code>git clone https://github.com/DeepLinkNext/DeepLinkEngine.git
-cd DeepLinkEngine
+<pre style="max-width:100%;overflow-x:auto;padding:16px;border:1px solid var(--engine-line);border-radius:8px"><code>git clone https://github.com/DeepLinkNext/DLEngine.git
+cd DLEngine
 cp benchmark/run-all.example.json evaluation.json
 # Set model, physical_devices, cache and out in evaluation.json
 python run_all.py --config evaluation.json</code></pre>
+<p><a href="https://github.com/DeepLinkNext/DLEngine/blob/08e61dad6705bb8e19aa8e6d0af7524ab9be3d62/benchmark/unified-commands.md#复核-mmlu-pro-最终选项"><span class="lang-zh">DLEngine 终答与截断复核</span><span class="lang-en">DLEngine final-answer and truncation audit</span> ↗</a> · <a href="#r11-c24"><span class="lang-zh">9B 单实例复测</span><span class="lang-en">9B single-instance results</span> ↗</a></p>
 <p class="engine-note" id="engine-try-scope">The full run includes all five fixed profiles, the compute reference, 4K/16K/32K and four tenants. Cache cleanup and warmup run automatically; logs follow in the terminal. The repository guide also describes MMLU200 quick mode.</p>
-<p><a href="https://github.com/DeepLinkNext/DeepLinkEngine/blob/main/benchmark/README.md"><span class="lang-zh">完整测试、快速模式与中断接续指南 ↗</span><span class="lang-en">Full tests, quick mode and recovery guide ↗</span></a></p></section></div></section><section class="product-details" id="product-details"><div class="section-heading"><p class="product-eyebrow"><span class="lang-zh">深入了解</span><span class="lang-en">DETAILS</span></p><h2><span class="lang-zh">主引擎版本、实现与复现</span><span class="lang-en">Main engine releases and implementation</span></h2><p><span class="lang-zh">R11 是当前正式版。R12 仍在验证，默认安装继续使用 R11。</span><span class="lang-en">R11 is the stable release. R12 is under evaluation. The default installer still selects R11.</span></p></div><div class="engine-detail-grid">
+<p><a href="https://github.com/DeepLinkNext/DLEngine/blob/main/benchmark/README.md"><span class="lang-zh">完整测试、快速模式与中断接续指南 ↗</span><span class="lang-en">Full tests, quick mode and recovery guide ↗</span></a></p></section></div></section><section class="product-details" id="product-details"><div class="section-heading"><p class="product-eyebrow"><span class="lang-zh">深入了解</span><span class="lang-en">DETAILS</span></p><h2><span class="lang-zh">主引擎版本、实现与复现</span><span class="lang-en">Main engine releases and implementation</span></h2><p><span class="lang-zh">默认安装 R11。R12 单实例实验已结束，未发布。新增的离线复核工具不改变推理配置。</span><span class="lang-en">R11 remains the default. Single-instance R12 experiments ended without a release. The offline audit leaves inference settings unchanged.</span></p></div><div class="engine-detail-grid">
 <details class="engine-fold">
 <summary><span class="lang-zh">R11 实测与验收范围</span><span class="lang-en">R11 measurements and acceptance scope</span></summary>
 <section class="engine-section" id="results" aria-labelledby="engine-results-title">
@@ -146,6 +159,13 @@ python run_all.py --config evaluation.json</code></pre>
 <p><span class="lang-zh">4.1–4.4 验收采用原始 B0 和同机双卡配对。报告列出有效算力、固定五项测试、长上下文和四租户结果，可展开查看计算方法与原件。</span><span class="lang-en">The 4.1–4.4 assessment pairs R11 with the original B0 on the same two devices. The report covers effective compute, five fixed workloads, long contexts and four tenants, with methods and source records.</span></p>
 <p><span class="lang-zh">Qwen3.5-9B 和 Intern-S2-Preview 单独验证了兼容入口。上述四项验收结论仅适用于 35B 配置。</span><span class="lang-en">Qwen3.5-9B and Intern-S2-Preview have separately verified compatibility profiles. The four acceptance results apply only to the 35B configuration.</span></p>
 <p><a id="engine-assessment" href="./b0-b1.html?release=r11#submission-v2"><span class="lang-zh">查看 R11 四项验收</span><span class="lang-en">R11 acceptance report</span> ↗</a> · <a href="./b0-b1.html?release=r11"><span class="lang-zh">五项测试与性能图表</span><span class="lang-en">Five workloads and performance charts</span> ↗</a> · <a href="./dataset-introductions.html"><span class="lang-zh">测试集与方法</span><span class="lang-en">Datasets and methods</span> ↗</a></p>
+<section id="r11-c24" aria-labelledby="c24-title">
+<h3 id="c24-title"><span class="lang-zh">9B 开发复测 · 单实例 C24</span><span class="lang-en">9B development tests · single instance at C24</span></h3>
+<p><span class="lang-zh">双卡 Ascend 910B2，BF16、TP2、MTP2。用同一套 MMLU-Pro 200 题比较四种配置。原计划四轮，完成三轮后停止。探针单独统计。</span><span class="lang-en">Two Ascend 910B2 cards, BF16, TP2 and MTP2. Four configurations used the same 200 MMLU-Pro questions. Testing stopped after three of four planned rounds. Probes are excluded.</span></p>
+<div id="c24-comparison" role="status" aria-live="polite"><span class="lang-zh">正在核对复测记录…</span><span class="lang-en">Checking evidence…</span></div>
+<p class="engine-note"><span class="lang-zh">吞吐按三轮实际输出 token 总数除以总墙钟时间计算。此处仅测试 RIDE SDK 首批额度与 GDN 分块。双副本限流层尚待验证。离线复核保留原评分，未更换 R11 引擎。</span><span class="lang-en">Throughput uses total output tokens divided by total elapsed time. This tests the RIDE SDK initial limit and GDN splitting. Dual-replica throttling remains unverified. The offline audit preserves the original scores and R11 runtime.</span></p>
+<p><a href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/7b5f8359ce10b1584b60cac53b61d9bce9314ddd/reports/r11-isolated-1226/joint.md"><span class="lang-zh">逐轮数据与判分口径</span><span class="lang-en">Round reports and scoring</span> ↗</a> · <a href="https://github.com/DeepLinkNext/DLEngine/blob/08e61dad6705bb8e19aa8e6d0af7524ab9be3d62/benchmark/unified-commands.md#复核-mmlu-pro-最终选项"><span class="lang-zh">DLEngine 终答与截断复核</span><span class="lang-en">DLEngine final-answer and truncation audit</span> ↗</a> · <a href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/7b5f8359ce10b1584b60cac53b61d9bce9314ddd/reports/r11-isolated-1226/README.md"><span class="lang-zh">35B、9B 与 Intern-S2 单项实验</span><span class="lang-en">35B, 9B and Intern-S2 experiments</span> ↗</a></p>
+</section>
 </section></details>
 <details class="engine-fold">
 <summary id="engine-config-summary">R11 execution, MODs and model profiles</summary>
@@ -163,7 +183,7 @@ python run_all.py --config evaluation.json</code></pre>
 <p><span class="lang-zh">复现 R11 时，请在安装命令中指定</span><span class="lang-en">To reproduce R11, add</span> <code>--engine-version 2026.11.26.11</code><span class="lang-zh">，或在已准备好的 Linux ARM64 环境中使用固定四个包哈希的安装清单。</span><span class="lang-en"> to the install command or use the manifest with all four package hashes in a prepared Linux ARM64 environment.</span></p>
 <div class="engine-actions">
 <a class="engine-button" href="https://pypi.org/project/vllm-hust-engine/2026.11.26.11/" id="engine-hero-release">R11 · PyPI ↗</a>
-<a class="engine-button" href="https://github.com/DeepLinkNext/DeepLinkEngine/archive/refs/heads/main.zip" id="engine-release-link">Download complete test kit ↗</a>
+<a class="engine-button" href="https://github.com/DeepLinkNext/DLEngine/archive/refs/heads/main.zip" id="engine-release-link">Download complete test kit ↗</a>
 </div>
 <p class="engine-note"><a href="#install-runtime"><span class="lang-zh">安装与服务命令</span><span class="lang-en">Install and serve</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/r11-pip-requirements.txt"><span class="lang-zh">R11 安装清单</span><span class="lang-en">R11 install manifest</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/arm64-clean-install.json"><span class="lang-zh">安装核验</span><span class="lang-en">Installation checks</span> ↗</a> · <a id="engine-profile-link" href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261126-r11"><span class="lang-zh">R11 发行文件与校验信息（需仓库权限）</span><span class="lang-en">R11 release and checksums (repository access required)</span> ↗</a></p>
 <p class="engine-note" id="engine-access">Quick mode runs MMLU200. Full mode runs all five fixed workloads.</p>
@@ -499,6 +519,7 @@ python run_all.py --config evaluation.json</code></pre>
   </script>
   <script src="./assets/site.js?v=engine-navigation-20261117&amp;ui=product-workspace-20261119-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219"></script>
   <script src="./assets/engine-mods.js?v=20261223-13"></script>
+  <script src="./assets/r11-c24.js?v=20261227"></script>
   <script src="./assets/product-layout.js?v=product-anchors-20261119-r2"></script>
 </body>
 </html>

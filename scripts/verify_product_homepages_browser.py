@@ -125,7 +125,9 @@ def verify_engine_release(page, language):
     report = "./b0-b1.html?release=r11"
     expect(page.locator("#engine-hero-benchmark")).to_have_attribute("href", report)
     expect(page.locator("#product-details .section-heading")).to_contain_text(
-        "R12 仍在验证" if language == "zh" else "R12 is under evaluation",
+        "R12 单实例实验已结束，未发布"
+        if language == "zh"
+        else "Single-instance R12 experiments ended without a release",
         use_inner_text=True,
     )
     for anchor in ("results", "composition", "release"):
@@ -136,6 +138,12 @@ def verify_engine_release(page, language):
         summary.focus()
         page.keyboard.press("Enter")
         expect(section).to_be_visible()
+        if anchor == "results":
+            rows = section.locator("#c24-comparison tbody tr")
+            expect(rows).to_have_count(4)
+            expect(rows.first.locator("th")).to_have_text(
+                "R11 原版" if language == "zh" else "Stock R11"
+            )
         assert "r8" not in section.inner_text().lower()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.keyboard.press("Enter")
@@ -1286,7 +1294,7 @@ def main():
                     expect(page.locator("#engine-try-title")).to_have_text(
                         "测试与报告" if language == "zh" else "Tests and reports"
                     )
-                    kit_url = "https://github.com/DeepLinkNext/DeepLinkEngine/archive/refs/heads/main.zip"
+                    kit_url = "https://github.com/DeepLinkNext/DLEngine/archive/refs/heads/main.zip"
                     for selector in ("#engine-hero-download", "#engine-release-link"):
                         expect(page.locator(selector)).to_have_attribute(
                             "href", kit_url
