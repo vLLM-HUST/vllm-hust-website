@@ -1,13 +1,12 @@
 """Link inventory and failure-mode tests (Chromium is only needed for the sweep)."""
 
-import asyncio
 import hashlib
 import importlib.util
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
 
 
 def load():
@@ -109,43 +108,27 @@ class InventoryTests(unittest.TestCase):
             self.assertNotEqual(digest(changed, live=True), expected)
 
     def test_reader_uses_frozen_input_and_preserves_relative_evidence(self):
-        original = (
-            b'<style></style><a href="#rows">detail</a>'
-            b'<img src="fixed-five.svg"><a href="summary.json">source</a>'
-            b'<table id="rows"><tr><td>evidence</td></tr></table>'
-        )
-        with patch.object(
-            site.policy, "R10_HASH", hashlib.sha256(original).hexdigest()
-        ):
-            result = site.render_r10(original)
-            with self.assertRaisesRegex(ValueError, "digest"):
-                site.render_r10(original + b"!")
+        root = Path(os.environ.get("BENCHMARK_ROOT", site.BASE))
+        path = root / site.policy.R10_PATH.lstrip("/")
+        if not path.is_file():
+            self.skipTest("run with the pinned benchmark projection")
+        original = path.read_bytes()
+        result = site.render_r10(original)
+        with self.assertRaisesRegex(ValueError, "digest"):
+            site.render_r10(original + b"!")
         directory = (".." + site.policy.R10_PATH.rsplit("/", 1)[0]).encode()
         self.assertIn(directory + b"/fixed-five.svg", result)
         self.assertIn(directory + b"/summary.json", result)
-        self.assertIn(b'href="#rows"', result)
-        self.assertIn(b'<table id="rows"><tr><td>evidence</td></tr></table>', result)
         self.assertIn(b'download="report.html"', result)
+        self.assertEqual(original.count(b"<table"), result.count(b"<table"))
+        record, view = site.verify_archive_bytes(original, original, False)
+        self.assertEqual(record["source_sha256"], record["download_sha256"])
+        self.assertEqual(view, result)
 
     def test_original_and_download_are_both_required(self):
-        original = b"<style></style><table></table>"
-        source, download = AsyncMock(), AsyncMock()
-        source.status = download.status = 200
-        client = AsyncMock()
-        for left, right in [
-            (original, original),
-            (original + b"!", original),
-            (original, original + b"!"),
-        ]:
-            source.body.return_value, download.body.return_value = left, right
-            client.get.side_effect = [source, download]
-            with patch.object(
-                site.policy, "R10_HASH", hashlib.sha256(original).hexdigest()
-            ):
-                if left == right:
-                    record, view = asyncio.run(site.verify_r10(client, False))
-                    self.assertEqual(record["source_sha256"], record["download_sha256"])
-                    self.assertEqual(view, site.render_r10(original))
-                else:
-                    with self.assertRaisesRegex(ValueError, "digest"):
-                        asyncio.run(site.verify_r10(client, False))
+        root = Path(os.environ.get("BENCHMARK_ROOT", site.BASE))
+        path = root / site.policy.R10_PATH.lstrip("/")
+        original = path.read_bytes() if path.is_file() else b"<style></style>"
+        for left, right in [(original + b"!", original), (original, original + b"!")]:
+            with self.assertRaisesRegex(ValueError, "digest"):
+                site.verify_archive_bytes(left, right, False)

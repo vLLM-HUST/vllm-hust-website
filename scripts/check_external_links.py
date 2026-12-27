@@ -67,7 +67,7 @@ GROUPS = {
 SCOPE = {repo: group for group, repos in GROUPS.items() for repo in repos}
 
 
-def private_credential(u):
+def credential_group(u):
     """Select credentials only after checking the generated API endpoint."""
     path = u.path.strip("/").split("/")
     repo = "/".join(path[1:3]).lower()
@@ -91,7 +91,7 @@ def private_credential(u):
         }
         if path[3] not in allowed.get(group, set()):
             raise ValueError("wrong permission class")
-    return os.environ.get(group)
+    return group
 
 
 def parse(url):
@@ -176,7 +176,7 @@ def request(url, method="GET", *, api=None):
         if u.scheme != "https" or u.hostname != "api.github.com":
             raise ValueError("unexpected API host")
         token = (
-            private_credential(u)
+            os.environ.get(credential_group(u))
             if api == "private"
             else os.environ.get("GITHUB_TOKEN")
         )

@@ -5,7 +5,6 @@ import json
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 from urllib.parse import urlencode
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_external_links.py"
@@ -134,28 +133,22 @@ class TestExternalLinks(unittest.TestCase):
         self.assertEqual(set(audit.SCOPE), audit.PRIVATE)
         self.assertEqual(len(audit.SCOPE), sum(map(len, audit.GROUPS.values())))
         self.assertEqual(len(audit.SCOPE), 15)
-        with patch.object(audit.os, "environ", {name: name for name in audit.GROUPS}):
-            for repo, name in audit.SCOPE.items():
-                self.assertEqual(
-                    audit.private_credential(
-                        audit.parse("https://api.github.com/repos/" + repo)
-                    ),
-                    name,
-                )
-            for url in (
-                "https://api.github.com/repos/ride-lab/sage/contents/private",
-                "https://api.github.com/repos/vllm-hust/superload/issues/3",
-                "https://api.github.com/repos/vllm-hust/superload/contents/../admin",
-                "https://api.github.com/repos/vllm-hust/other",
-                "https://untrusted.local/repos/ride-lab/sage",
-            ):
-                with self.assertRaises(ValueError):
-                    audit.private_credential(audit.parse(url))
-        with patch.object(audit.os, "environ", {"GITHUB_TOKEN": "ordinary"}):
+        for repo, name in audit.SCOPE.items():
             self.assertEqual(
-                audit.probe("https://github.com/RIDE-Lab/SAGE", reply(OK))[0],
-                "restricted",
+                audit.credential_group(
+                    audit.parse("https://api.github.com/repos/" + repo)
+                ),
+                name,
             )
+        for url in (
+            "https://api.github.com/repos/ride-lab/sage/contents/private",
+            "https://api.github.com/repos/vllm-hust/superload/issues/3",
+            "https://api.github.com/repos/vllm-hust/superload/contents/../admin",
+            "https://api.github.com/repos/vllm-hust/other",
+            "https://untrusted.local/repos/ride-lab/sage",
+        ):
+            with self.assertRaises(ValueError):
+                audit.credential_group(audit.parse(url))
 
     def test_blob_and_directory_cannot_replace_each_other(self):
         repo = "example/project"

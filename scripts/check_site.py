@@ -123,6 +123,10 @@ async def verify_r10(client, live):
     if source.status != 200 or download.status != 200:
         raise ValueError("R10 source or download missing")
     body, original = await source.body(), await download.body()
+    return verify_archive_bytes(body, original, live)
+
+
+def verify_archive_bytes(body, original, live):
     source_hash = policy.report_digest(body, live=live)
     download_hash = hashlib.sha256(original).hexdigest()
     if source_hash != policy.R10_HASH or download_hash != policy.R10_HASH:
