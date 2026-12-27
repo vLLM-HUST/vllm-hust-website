@@ -156,6 +156,28 @@ class TestExternalLinks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit.request(url, api="private")
 
+    def test_exact_download_receipt_supersedes_redundant_request(self):
+        url = PAGE + "/report.zip?ref=fixed"
+        pins = [(url, 12, "a" * 64)]
+        valid = {"url": url, "status": "ok", "result": "a" * 64}
+        checked = audit.download_results([valid], pins)
+        result = audit.audit({url + "#readme": ["/index.html"]}, checked)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["status"], "ok")
+        self.assertIn("SHA-256", result[0]["reason"])
+        self.assertEqual(audit.audit({}, checked), [])
+        self.assertEqual(audit.download_results([dict(valid, url=url + "2")], pins), {})
+        self.assertNotIn(url + "2", checked)
+        with self.assertRaises(ValueError):
+            audit.download_results([valid, valid], pins)
+        for change, status in [
+            ({"result": "b" * 64}, "broken"),
+            ({"status": "broken"}, "broken"),
+            ({"status": "retry"}, "retry"),
+        ]:
+            receipts = audit.download_results([dict(valid, **change)], pins)
+            self.assertEqual(receipts[url][0], status)
+
     def test_inventory_must_include_sources(self):
         with self.assertRaises(ValueError):
             audit.audit({PAGE: []})
