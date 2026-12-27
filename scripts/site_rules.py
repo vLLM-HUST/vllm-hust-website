@@ -17,6 +17,16 @@ ALIASES = {
 }
 
 
+# Byte-identical historical evidence. Linux Chromium renders the second table
+# 14 px past the viewport. This is a warning only for the published original.
+R10_PATH = "/data/r10-35b-paired-full-20261125/report.html"
+R10_HASH = "bf1d5a821e6cbdbf15191ac0e5b2d6d0c51ec9326858234e39e70a4ba47464a9"  # pragma: allowlist secret - frozen HTML
+
+
+def historical_overflow(name, width, pixels, digest):
+    return name == R10_PATH and width == 390 and 1 < pixels <= 14 and digest == R10_HASH
+
+
 def entries(root):
     names = subprocess.check_output(
         ["git", "-C", str(root), "ls-files", "-z", "*.html"]

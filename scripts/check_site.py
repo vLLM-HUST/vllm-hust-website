@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import threading
@@ -192,7 +193,19 @@ async def audit(args, base):
                             "missing title, empty page or placeholder analytics"
                         )
                     if state["overflow"] > 1:
-                        failures.append(f"horizontal overflow {state['overflow']}px")
+                        digest = hashlib.sha256(await res.body()).hexdigest()
+                        if policy.historical_overflow(
+                            name, width, state["overflow"], digest
+                        ):
+                            record["warning"] = (
+                                f"Frozen R10 table overflows by {state['overflow']}px on mobile"
+                            )
+                            record["sha256"] = digest
+                            print(f"::warning::{name} - {record['warning']}")
+                        else:
+                            failures.append(
+                                f"horizontal overflow {state['overflow']}px"
+                            )
                     if not policy.language_ok(name, state["language"], lang):
                         failures.append(f"unexpected language {state['language']}")
                     if not page.url.startswith(base + "/"):
@@ -297,6 +310,8 @@ async def audit(args, base):
 
     reports.sort(key=lambda r: (r["path"], r["width"]))
     counts = f"{len(pages)} pages, {len(reports)} views, {len(assets)} assets, {len(external)} external URLs, {len(errors)} errors"
+    if any("warning" in r for r in reports):
+        counts += ". Warning: frozen R10 layout overflows on mobile. See pages.json."
     print(counts)
     report = {
         "summary": counts,

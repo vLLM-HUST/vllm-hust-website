@@ -74,3 +74,12 @@ class InventoryTests(unittest.TestCase):
         self.assertFalse(
             site.policy.dynamic("/leaderboard-runs.html", "missing", "setting=a")
         )
+
+    def test_frozen_r10_warning_cannot_mask_changes_or_other_pages(self):
+        check = site.policy.historical_overflow
+        name, digest = site.policy.R10_PATH, site.policy.R10_HASH
+        self.assertTrue(check(name, 390, 14, digest))
+        self.assertFalse(check(name, 390, 15, digest))
+        self.assertFalse(check(name, 1440, 14, digest))
+        self.assertFalse(check(name, 390, 14, "changed"))
+        self.assertFalse(check("/index.html", 390, 14, digest))

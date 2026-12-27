@@ -9,6 +9,9 @@ PR、主分支和生产部署都在生成的公开站点上验证全部页面，
 保留既有来源锁定和正式版本检查。生产检查以公开投影为准。数据集、榜单、插件和 Controller 的动态入口另做浏览器验证。 `scripts/check_site_freshness.py`
 防止已确认的旧地址和不正确的版本声明回流。正式升级推理版本或替换制品时，先复核发行记录，再同步更新该脚本、`scripts/check_downloads.py` 和测试中的版本边界。
 
+冻结的 R10 HTML 原件在 Linux Chromium 的 390 像素视口有 14 像素的既有表格溢出。仅对 `scripts/site_rules.py` 固定路径和 SHA-256
+完全匹配的原件，这一视口的既有溢出记为可见告警。报告内容有变、溢出增加或其他页面出现溢出时仍阻止发布。保留原始证据，后续修正归档展示时删除该条记录。
+
 ## 线上巡检
 
 [Public site health](https://github.com/vLLM-HUST/vllm-hust-website/actions/workflows/public-site-health.yml)
