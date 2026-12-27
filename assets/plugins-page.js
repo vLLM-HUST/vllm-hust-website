@@ -755,9 +755,8 @@
     beneficial: { en: "Beneficial", zh: "有收益" },
     preview: { en: "Preview", zh: "能力预览" }
   };
-  const superLoadCommit = "7f4f6b8d32b2d4ea4d0a65b74748337b13478f6c"; // pragma: allowlist secret - plugin 0.3.0
   const quickStarts = {
-    superload: {
+    superload: ((superLoadCommit) => ({
       title_en: "Install and start SuperLoad",
       title_zh: "安装并启动 SuperLoad",
       note_en: "Use the pinned 0.3.0 plugin in a separate environment. The research package uses the same Python name. Prepare kv-transfer.json from the guide. Use the install command here for both configurations. The command above uses single-device dense KV. Qwen3.5-35B-A3B requires SuperLoadHybridConnector, TP2, hybrid cache management and a separate aligned prefix store. Append superload to VLLM_PLUGINS if set.",
@@ -777,7 +776,7 @@ vllm serve /path/to/Qwen2.5-3B-Instruct \
   --block-size 128 --max-model-len 6144 --max-num-batched-tokens 6144 \
   --disable-hybrid-kv-cache-manager --no-enable-prefix-caching \
   --kv-transfer-config "$(cat kv-transfer.json)"`
-    },
+    }))("7f4f6b8d32b2d4ea4d0a65b74748337b13478f6c"), // pragma: allowlist secret - plugin 0.3.0
     muxpd: {
       title_en: "Install and explicitly enable MuxPD",
       title_zh: "安装并显式启用 MuxPD",
