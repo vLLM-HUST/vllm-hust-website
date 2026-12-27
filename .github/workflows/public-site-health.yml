@@ -35,6 +35,8 @@ jobs:
         run: python scripts/check_site.py --live --output "$RUNNER_TEMP/site-health"
       - name: Verify published downloads
         if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/check_downloads.py --output "$RUNNER_TEMP/site-health/downloads.json"
       - name: Save isolated public inventory
         if: always()
