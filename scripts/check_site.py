@@ -29,7 +29,15 @@ CAPTURE = """() => ({
 })"""
 
 
+class PreviewServer(ThreadingHTTPServer):
+    # Four browser tabs can open more concurrent sockets than the default
+    # listen queue on Windows. Refusing these looks like broken static assets.
+    request_queue_size = 128
+
+
 class Quiet(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, *args):
         pass
 
@@ -43,7 +51,7 @@ def server(root):
         yield policy.ORIGIN
         return
     handler = partial(Quiet, directory=str(root))
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as httpd:
+    with PreviewServer(("127.0.0.1", 0), handler) as httpd:
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
