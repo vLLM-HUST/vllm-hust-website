@@ -11,7 +11,7 @@
   const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const n = v => Number.isFinite(v) ? v.toFixed(2) : '—';
   const {
-    controllerFixedProfilesPath,controllerComputePath,controllerNativeComputePath,controllerStreamingPath,controllerC8Path,
+    controllerPaths,validateControllerRelease,
     readPublishedJson,loadControllerFixedProfiles,loadControllerCompute,loadControllerNativeCompute,
     controllerNativeComputeDetails,loadControllerTimingSupplement
   }=window.vllmHustControllerEvidence;
@@ -241,7 +241,7 @@
     ];
     const source = `https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/${controllerProgressCommit}/${d.report_path}`;
     return {title:t('限流层实验结果与更新记录', 'Request Throttling Controller results and changelog'),body:`
-      <p><a href="./controlplane/">${t('查看第八版控制面完整结果','View the r8 control-plane results')} ↗</a></p><p>${t('以下为第六版历史配对，不代表第八版。','The following is the historical r6 pair, not r8.')}</p><p>${esc(d.updated)} · ${esc(d.model)} · ${esc(d.platform)}</p><p>${esc(d.engine_release)} · max_num_seqs=${d.max_num_seqs} · state_resident_seats=${d.state_resident_seats}</p>
+      <p><a href="./controlplane/?release=r8">${t('查看第八版控制面完整结果','View the r8 control-plane results')} ↗</a></p><p>${t('以下为第六版历史配对，不代表第八版。','The following is the historical r6 pair, not r8.')}</p><p>${esc(d.updated)} · ${esc(d.model)} · ${esc(d.platform)}</p><p>${esc(d.engine_release)} · max_num_seqs=${d.max_num_seqs} · state_resident_seats=${d.state_resident_seats}</p>
       <p>${t('SWE-smith 三轮长度/等待微基准：整批耗时缩短 ', 'SWE-smith three-turn length/wait microbenchmark: batch time reduced by ')}<strong>${n(r.time_reduction_percent)}%</strong></p>
       ${table(t(['指标','直连 B1','B1 加原版 ThunderAgent'], ['Metric','B1 direct','B1 with original ThunderAgent']), metrics)}
       <p>${t('112 个任务同时到达，每组 336 次请求全部成功。两组各自冷启动和预热，执行上限 24、任务状态驻留数 80；KV 缓存占用峰值均为 99.83%。', '112 simultaneous tasks, all 336 requests successful in each arm. Both arms cold-started and warmed up independently, with execution limit 24 and 80 resident states; peak KV usage was 99.83% in both arms.')}</p>
@@ -2187,9 +2187,7 @@
   }
   const controllerResultsPath = 'data/controller-product-results-v1.json';
   const controllerLatencyPath = 'data/controller-r8-latency-v1.json';
-  const controllerContextPath = 'data/controller-r8-context-tenant-v1.json';
   const controllerHeavyLoadRepeatPath = 'data/controller-r8-heavy-load-repeat-v1.json';
-  const controllerUtilizationPath = 'data/controller-r8-ai-core-utilization-v1.json';
   const controllerName = () => t('请求限流控制器','Request Throttling Controller');
   let controllerResults;
 
@@ -2204,48 +2202,31 @@
     const results=new Map();
     for(const entry of value.releases){
       if(!/^r[1-9][0-9]*$/.test(entry.id)||results.has(entry.id))throw Error('Ambiguous controller engine version');
+      validateControllerRelease(entry);
       validateControllerPair(entry);
       results.set(entry.id,{entry,commit:publication.commit,latency:null,context:null,repeat:null,fixed:null,compute:null,streaming:null,c8:null,utilization:null});
     }
-    const r8=results.get('r8');
-    if(r8)[r8.latency,r8.context,r8.repeat,r8.fixed,r8.compute,r8.nativeCompute,r8.streaming,r8.c8,r8.utilization]=await Promise.all([
-      loadControllerLatency(publication,r8.entry).catch(error=>{
-        console.warn('Controller latency supplement rejected',error);
+    await Promise.all(['r8','r11'].map(async id=>{
+      const pair=results.get(id);
+      if(!pair)return;
+      const {entry}=pair;
+      const {controllerStreamingPath,controllerC8Path}=controllerPaths(id);
+      const optional=(label,promise)=>promise.catch(error=>{
+        console.warn('Controller '+id+' '+label+' supplement rejected',error);
         return null;
-      }),
-      loadControllerContext(publication,r8.entry).catch(error=>{
-        console.warn('Controller context supplement rejected',error);
-        return null;
-      }),
-      loadControllerHeavyLoadRepeat(publication,r8.entry).catch(error=>{
-        console.warn('Controller repeat supplement rejected',error);
-        return null;
-      }),
-      loadControllerFixedProfiles(publication,r8.entry).catch(error=>{
-        console.warn('Controller fixed-profile supplement rejected',error);
-        return null;
-      }),
-      loadControllerCompute(publication,r8.entry).catch(error=>{
-        console.warn('Controller service compute supplement rejected',error);
-        return null;
-      }),
-      loadControllerNativeCompute(publication,r8.entry).catch(error=>{
-        console.warn('Controller native compute supplement rejected',error);
-        return null;
-      }),
-      loadControllerTimingSupplement(publication,r8.entry,controllerStreamingPath).catch(error=>{
-        console.warn('Controller streamed heavy-load supplement rejected',error);
-        return null;
-      }),
-      loadControllerTimingSupplement(publication,r8.entry,controllerC8Path).catch(error=>{
-        console.warn('Controller C8 supplement rejected',error);
-        return null;
-      }),
-      loadControllerUtilization(publication,r8.entry).catch(error=>{
-        console.warn('Controller utilization supplement rejected',error);
-        return null;
-      })
-    ]);
+      });
+      [pair.latency,pair.context,pair.repeat,pair.fixed,pair.compute,pair.nativeCompute,pair.streaming,pair.c8,pair.utilization]=await Promise.all([
+        id==='r8'?optional('latency',loadControllerLatency(publication,entry)):null,
+        optional('context',loadControllerContext(publication,entry)),
+        id==='r8'?optional('repeat',loadControllerHeavyLoadRepeat(publication,entry)):null,
+        optional('fixed profiles',loadControllerFixedProfiles(publication,entry)),
+        optional('service compute',loadControllerCompute(publication,entry)),
+        optional('native compute',loadControllerNativeCompute(publication,entry)),
+        optional('streaming',loadControllerTimingSupplement(publication,entry,controllerStreamingPath)),
+        optional('C8',loadControllerTimingSupplement(publication,entry,controllerC8Path)),
+        optional('utilization',loadControllerUtilization(publication,entry))
+      ]);
+    }));
     controllerResults=results;
   }
 
@@ -2262,7 +2243,7 @@
       if(p.status==='deferred'||p.status==='not_run')continue;
       if(p.status!=='complete'||!p.same_client_request_bodies||!p.same_per_case_engine_prompt_tokens
          ||[p.direct,p.controller].some(arm=>!positive(arm.elapsed_seconds)||!positive(arm.planned)||arm.successful!==arm.planned
-           ||arm.release_errors!==0||!positive(arm.time_to_first_content_seconds?.mean)||!close(arm.output_tokens/arm.elapsed_seconds,arm.output_tokens_per_second))
+           ||arm.release_errors!==0||!positive((entry.id==='r11'?arm.time_to_first_output_seconds:arm.time_to_first_content_seconds)?.mean)||!close(arm.output_tokens/arm.elapsed_seconds,arm.output_tokens_per_second))
          ||p.direct.planned!==p.controller.planned
          ||!close(p.time_reduction_percent,100*(1-p.controller.elapsed_seconds/p.direct.elapsed_seconds))
          ||!close(p.output_token_change_percent,100*(p.controller.output_tokens/p.direct.output_tokens-1)))throw Error('Invalid controller profile pair');
@@ -2290,6 +2271,7 @@
   }
 
   async function loadControllerContext(publication,entry) {
+    const {controllerContextPath}=controllerPaths(entry.id);
     if(!publication.files.some(file=>file.website_path===controllerContextPath))return null;
     const response=await fetch('./'+controllerContextPath,{cache:'no-cache'});
     const value=await readPublishedJson(publication,controllerContextPath,response);
@@ -2341,12 +2323,15 @@
   }
 
   async function loadControllerUtilization(publication,entry) {
+    const {controllerUtilizationPath}=controllerPaths(entry.id);
     if(!publication.files.some(file=>file.website_path===controllerUtilizationPath))return null;
     const response=await fetch('./'+controllerUtilizationPath,{cache:'no-cache'});
     const value=await readPublishedJson(publication,controllerUtilizationPath,response);
-    const expected=[...fixedProfiles.map(([id])=>id),'swe-heavy','4096-formal','16384-formal'].sort().join();
-    if(value.schema!=='controller-r8-ai-core-utilization/v1'||value.engine_release!==entry.engine_release||
-      value.state_resident_seats!==entry.state_resident_seats||Object.keys(value.rows||{}).sort().join()!==expected)
+    const expected=[...fixedProfiles.map(([id])=>id),'swe-heavy','4096-formal','16384-formal'].sort();
+    const observed=Object.keys(value.rows||{}).sort();
+    if(value.schema!==`controller-${entry.id}-ai-core-utilization/v1`||value.engine_release!==entry.engine_release||
+      value.state_resident_seats!==entry.state_resident_seats||!observed.length||
+      observed.some(id=>!expected.includes(id))||(entry.id==='r8'&&observed.join()!==expected.join()))
       throw Error('Invalid accelerator utilization scope');
     const bounded=percent=>Number.isFinite(percent)&&percent>=0&&percent<=100;
     for(const pair of Object.values(value.rows)){
@@ -2382,7 +2367,10 @@
       return;
     }
     const {entry,commit,latency,context,repeat,fixed,compute,nativeCompute,streaming,c8,utilization}=pair;
+    const {controllerFixedProfilesPath,controllerComputePath,controllerNativeComputePath,controllerStreamingPath,
+      controllerC8Path,controllerContextPath,controllerUtilizationPath}=controllerPaths(entry.id);
     const profiles=fixed?fixed.profiles.map((row,index)=>({...row,label:entry.profiles[index].label})):entry.profiles;
+    const outputTiming=fixed||entry.id==='r11';
     const a=entry.result.direct,b=entry.result.request_throttling_controller;
     const roles={B0:t(`B1 ${entry.id} 直连`,`B1 ${entry.id} direct`),B1:controllerName()};
     const pairedMetrics=(direct,controller)=>{
@@ -2398,8 +2386,8 @@
       const metrics=['direct','controller'].map(role=>{
         const arm=p[role];
         return {output_tokens_per_second:arm.output_tokens_per_second,
-          mean_ttft_ms:1000*(fixed?arm.time_to_first_output_seconds:arm.time_to_first_content_seconds).mean,
-          ...(fixed?{mean_tpot_ms:arm.time_per_output_token_ms.mean}
+          mean_ttft_ms:1000*(outputTiming?arm.time_to_first_output_seconds:arm.time_to_first_content_seconds).mean,
+          ...(outputTiming?{mean_tpot_ms:arm.time_per_output_token_ms.mean}
             :latency?{mean_tpot_ms:latency.fixed_profiles_client[role][p.id].mean_tpot_ms}:{})
         };
       });
@@ -2419,7 +2407,8 @@
       return {id:phase.id,label:labels[phase.id]+' · '+contextDataset,...pairedMetrics(...metrics)};
     });
     const contextSection=()=>{
-      if(!contextRows.length)return '';
+      if(!contextRows.length)return entry.id==='r11'?`<section><h3>${t('上下文与四租户补测','Context and four-tenant supplement')}</h3>
+        <p>— ${t('本版尚无可核验的限流层配对数据。','No verified control-plane pairs for this release.')}</p></section>`:'';
       const labels=contextRows.map(row=>row.label);
       const charts=[
         ['output_tokens_per_second',t('输出吞吐 ↑','Output throughput ↑'),'token/s'],
@@ -2522,7 +2511,7 @@
     const settings=t(`两组共同配置 · 执行上限 ${entry.max_num_seqs} · 状态驻留数 ${entry.state_resident_seats} · 跨轮缓存复用 · TP2`,`Shared settings · execution limit ${entry.max_num_seqs} · resident states ${entry.state_resident_seats} · cross-turn cache reuse · TP2`);
     const metricChart=(key,title,unit,divisor,reason)=>{
       const scopedLatency=key==='mean_ttft_ms'||key==='mean_tpot_ms';
-      const missing=reason||t('多轮回放使用非流式接口，未记录客户端首内容 token 到达时间','The non-streaming multi-turn replay has no client first content-token arrival timestamp');
+      const missing=entry.id==='r11'?t('本版尚无可核验的客户端时延补充数据','No verified client latency supplement for this release'):reason||t('多轮回放使用非流式接口，未记录客户端首内容 token 到达时间','The non-streaming multi-turn replay has no client first content-token arrival timestamp');
       const metricRows=chartRows.map(row=>Number.isFinite(row.arms?.B0?.[key])&&Number.isFinite(row.arms?.B1?.[key])
         ?{...row,metricScope:scopedLatency&&row.id===trajectoryId&&!streaming?t('引擎侧','Engine-side'):null}
         :{...row,arms:null,missingReason:row.missingReason||(key==='mean_tpot_ms'&&row.id!==trajectoryId
@@ -2536,7 +2525,8 @@
       [trajectoryLabel,n(latestDirect.elapsed_seconds),n(latestController.elapsed_seconds),n(timeReduction)+'%',n(100*(latestController.output_tokens/latestDirect.output_tokens-1))+'%']);
     const tailDetails=()=>{
       const measurements=[];
-      if(fixed)for(const row of profiles){
+      if(outputTiming)for(const row of profiles){
+        if(row.status!=='complete')continue;
         for(const side of ['direct','controller']){
           const arm=row[side];
           if(!arm.latency_seconds)continue;
@@ -2598,10 +2588,12 @@
         ${table([t('负载（元/百万输出 token）','Profile (CNY/million output tokens)'),roles.B0,roles.B1],values)}${tenantDetails}`;
     };
     const utilizationChart=()=>{
-      if(!utilization)return '';
+      if(!utilization)return entry.id==='r11'?`<article class="metric-chart" data-metric="ai_core_utilization_percent"><h3>${t('AI Core 利用率','AI Core utilization')}</h3>
+        <p>— ${t('本版尚无可核验的双卡采样。','No verified two-card samples for this release.')}</p></article>`:'';
       const results=chartRows.map(row=>{
         const observation=utilization.rows[row.id===trajectoryId?'swe-heavy':row.id];
-        if(!observation)return '';
+        if(!observation)return `<div class="chart-row" data-profile="${esc(row.id)}"><div class="chart-row-heading">
+          <strong>${esc(row.label)}</strong><span>— ${t('未收录采样','No published samples')}</span></div></div>`;
         const sides=['direct','controller'];
         const complete=sides.every(side=>observation[side].coverage_complete);
         const delta=observation.controller.mean_percent-observation.direct.mean_percent;
@@ -2624,17 +2616,20 @@
       <p class="release-coverage-summary">${fixedPairSummary(rows)}</p>
       <div class="goal-grid">${summaryNames.map((name,i)=>`<article class="result-card"><span>${name}</span><strong>${values[i]}</strong><small>${esc(notes[i])}</small></article>`).join('')}</div>
       ${nativeCompute?`<p class="comparison-meta" data-controller-native-efficiency>
-        <span>${t('两臂均已证明达到 50%。现有下界不足以证明 90%。','Both paths establish the 50% milestone. The bounds do not establish 90%.')}</span>
+        <span>${entry.id==='r11'?t('各组的 50% 和 90% 判定见原生计时详情。','See native timing details for each path’s 50% and 90% verdicts.'):t('两臂均已证明达到 50%。现有下界不足以证明 90%。','Both paths establish the 50% milestone. The bounds do not establish 90%.')}</span>
         <button type="button" data-detail="native-compute">${t('直连与限流层原生参考效率','Direct and controller native reference efficiency')} ↗</button></p>`:
         compute?`<p class="comparison-meta" data-controller-native-efficiency>${t('服务侧矩阵算力见耗时详情。','Service-side matrix compute is available in the timing details.')}</p>`:''}
       <p class="comparison-meta" id="controller-trajectory-result"><strong>${trajectoryLabel}</strong>
         <span>${t('整批耗时','Batch time')} ${batchTime} · ${t('缩短','Reduction')} <strong>${n(timeReduction)}%</strong></span>
         <span>${t('输入 token 缓存命中率','Cached input tokens')} ${cacheHit}</span></p>
+      ${entry.id==='r11'&&entry.changelog?.length?`<section class="frozen-profile" data-controller-pairs><h3>${t('重载配对吞吐','Heavy-load throughput by pair')}</h3>
+        <p>${t('每组与本组直连比较，吞吐包含排空时间。图表只用主配对。','Each pair uses its own direct baseline and includes drain time. Charts show the primary pair only.')} <a href="${esc(source)}">${t('配对报告与证据','Paired results and evidence')} ↗</a></p>
+        <ul>${entry.changelog.map(v=>`<li><p>${esc(t(v.zh,v.en))} <small style="white-space:nowrap">· ${esc(v.date)}</small></p></li>`).join('')}</ul></section>`:''}
       <section class="frozen-profile"><div class="section-heading"><h3>${t('控制面实验配置','Control plane experiment configuration')}</h3><button type="button" data-detail="configuration">${t('版本与配置详情','Versions and configuration')} ↗</button></div>
-      <p>${esc(entry.engine_release)}</p><p class="frozen-settings">${esc(settings)}</p></section>
+      <p>${esc(entry.engine_release)}</p>${entry.id==='r11'?`<p>${esc(t(entry.scope_zh,entry.scope_en))}</p><p>${esc(t(entry.limitations_zh,entry.limitations_en))}</p>`:''}<p class="frozen-settings">${esc(settings)}</p></section>
       ${coverageView(rows,false,null,'controller-coverage-title')}
       <div class="section-heading"><h2>${t('性能与成本','Performance and cost')}</h2><button type="button" data-detail="metrics">${t('耗时与请求时延','Batch and request latency')} ↗</button></div>
-      <p class="chart-scale-note">${t(`以同配置的引擎直连为基准。SWE trace64 是固定公开轨迹请求回放，这轮按请求隔离缓存，无法验证跨轮复用。${trajectoryLabel} 按多轮程序回放，保留工具等待，续轮继承模型真实输出。`,`Bars use direct access to the same engine as the reference. SWE trace64 replays fixed public requests with isolated caches, so it cannot test cross-turn reuse in this run. ${trajectoryLabel} replays multi-turn programs, preserves tool waits, and uses actual model outputs in later turns.`)}</p>
+      <p class="chart-scale-note">${entry.id==='r11'?t('基准为同配置的引擎直连。SWE Trace Heavy Load 保留工具等待，续轮继承真实输出。它与 SWE trace64 是独立负载。','The reference is the same engine accessed directly. SWE Trace Heavy Load retains tool waits and previous model outputs. SWE trace64 is a separate workload.'):t(`以同配置的引擎直连为基准。SWE trace64 是固定公开轨迹请求回放，这轮按请求隔离缓存，无法验证跨轮复用。${trajectoryLabel} 按多轮程序回放，保留工具等待，续轮继承模型真实输出。`,`Bars use direct access to the same engine as the reference. SWE trace64 replays fixed public requests with isolated caches, so it cannot test cross-turn reuse in this run. ${trajectoryLabel} replays multi-turn programs, preserves tool waits, and uses actual model outputs in later turns.`)}</p>
       <p class="chart-scale-note" id="controller-metric-scopes">${t('时延默认从客户端测量。标记「引擎侧」的数值从请求进入引擎开始计时。成本按相同加速卡费率估算，未计入控制器与宿主机。','Latencies are client-side unless marked Engine-side, where timing starts at engine admission. Cost estimates assume the same accelerator rate and exclude the controller and host.')}</p>
       <div class="metric-grid">
       ${metricChart('output_tokens_per_second',t('输出吞吐 ↑','Output throughput ↑'),'token/s',1)}
@@ -2651,7 +2646,7 @@
         `<p>${trajectoryLabel} · ${esc(latestDirect.requests??latestDirect.successful_requests)} ${t('请求 / 组','requests per arm')} · ${esc(latestDirect.output_tokens)} ${t('输出 token / 组','output tokens per arm')} ${trajectorySource}</p>
         <p>${t('输入 token 缓存命中','Cached input tokens')} ${cacheHit}</p>${table(t(['负载','直连（秒）','加控制器（秒）','耗时缩短','输出 token 变化'],['Profile','Direct (s)','Controller (s)','Time reduction','Output token change']),summaryRows)}${tailDetails()}${engineLatency()}${repeatDetails()}${computeDetails()}`};
       if(key==='configuration')return {title:t('运行配置','Run configuration'),body:`<p>${esc(entry.engine_release)}</p><ul>${entry.overrides.map(v=>`<li>${esc(t(v.zh,v.en))}</li>`).join('')}</ul>`};
-      if(key==='methods')return {title:t('公式与比较方式','Formulas and comparison'),body:`<p>${t('客户端逐 token 时延为响应结束减首个模型输出 token 到达，再除以输出 token 数减一，逐请求等权平均。多轮回放的引擎侧时延来自覆盖整批业务请求的引擎计数器增量。','Client time per output token is the response end minus the first model output token arrival, divided by the output token count minus one and averaged equally across requests. Multi-turn engine latencies come from engine counter deltas over the full batch.')}</p><p>${t('相同卡数和费率下，加速卡单位成本比 = 直连输出吞吐 ÷ 加控制器后的输出吞吐。两组均为两张 Ascend 910B2。','With the same accelerator count and rate, accelerator unit-cost ratio equals direct output throughput divided by controller output throughput. Both arms used two Ascend 910B2 cards.')}</p>${costDetails()}<p><a href="${esc(source)}">${t('原始报告','Original report')} ↗</a></p>`};
+      if(key==='methods')return {title:t('公式与比较方式','Formulas and comparison'),body:`<p>${entry.id==='r11'?t('客户端首 token 时延包含限流等待。每条输出超过一个 token 的请求，按响应结束时间减首个输出 token 到达时间，再除以输出 token 数减一，最后逐请求等权平均。','Client time to first token includes controller waiting. For responses with more than one output token, divide the interval from the first output token to the response end by the output token count minus one. Average across eligible requests with equal weight.'):t('客户端逐 token 时延为响应结束减首个模型输出 token 到达，再除以输出 token 数减一，逐请求等权平均。多轮回放的引擎侧时延来自覆盖整批业务请求的引擎计数器增量。','Client time per output token is the response end minus the first model output token arrival, divided by the output token count minus one and averaged equally across requests. Multi-turn engine latencies come from engine counter deltas over the full batch.')}</p><p>${t('相同卡数和费率下，加速卡单位成本比 = 直连输出吞吐 ÷ 加控制器后的输出吞吐。两组均为两张 Ascend 910B2。','With the same accelerator count and rate, accelerator unit-cost ratio equals direct output throughput divided by controller output throughput. Both arms used two Ascend 910B2 cards.')}</p>${costDetails()}<p><a href="${esc(source)}">${t('原始报告','Original report')} ↗</a></p>`};
       if(key==='quality'){
         let rows=entry.quality_rows.map(row=>[t(row.label_zh,row.label_en),row.direct,row.controller]);
         let breakdown='';
@@ -2678,7 +2673,7 @@
             ['Group','Path','Correct / total','Unresolved grade','Solver length stops']),groupRows)}`;
         }
         return {title:t('质量与评分明细','Quality and grading'),
-          body:table([t('指标','Metric'),roles.B0,roles.B1],rows)+breakdown+`<p>${esc(fixed?t('SWE trace64、SWE Trace Heavy Load 和 Terminal trace48 统计回放性能。','SWE trace64, SWE Trace Heavy Load and Terminal trace48 report replay performance.'):t(entry.quality_note_zh,entry.quality_note_en))}</p>`};
+          body:(entry.id==='r11'&&!rows.length?`<p data-controller-no-scores>— ${t('本阶段暂无已核验的配对评分。','No verified paired scores for this stage.')}</p>`:table([t('指标','Metric'),roles.B0,roles.B1],rows)+breakdown)+`<p>${esc(fixed?t('SWE trace64、SWE Trace Heavy Load 和 Terminal trace48 统计回放性能。','SWE trace64, SWE Trace Heavy Load and Terminal trace48 report replay performance.'):t(entry.quality_note_zh,entry.quality_note_en))}</p>`};
       }
       if(key==='supplement'&&context)return {title:t('上下文与四租户补测','Context and four-tenant supplement'),body:
         table([...t(['工况','路径','完成请求','输出 token/s'],['Scenario','Path','Completed requests','Output token/s']),
@@ -2690,7 +2685,7 @@
         contextWindowsDetails()+`<p><a href="./${controllerContextPath}">${t('逐阶段、逐窗口与租户数据','Source data by phase, window and tenant')} ↗</a></p>`};
       const pairedSources=[
         [fixed,controllerFixedProfilesPath,t('五项固定负载与评分','Five fixed profiles and grades')],
-        [streaming,controllerStreamingPath,t('SWE Trace Heavy Load 流式补测','SWE Trace Heavy Load streaming pair')],
+        [streaming,controllerStreamingPath,entry.id==='r11'?t('SWE Trace Heavy Load 流式主配对','SWE Trace Heavy Load primary streaming pair'):t('SWE Trace Heavy Load 流式补测','SWE Trace Heavy Load streaming pair')],
         [c8,controllerC8Path,t('4K / 16K 闭环并发 8','4K / 16K closed-loop concurrency 8')],
         [context,controllerContextPath,t('三档上下文和四租户','Three context ranges and four tenants')],
         [nativeCompute,controllerNativeComputePath,t('V2 4.1 双卡原生参考效率','V2 4.1 Two-card native reference efficiency')],
@@ -2698,8 +2693,8 @@
         [utilization,controllerUtilizationPath,t('双卡 AI Core 采样区间','Two-card AI Core sampling interval')]
       ].filter(([available])=>available);
       return {title:t('测量范围与证据','Measurement scope and evidence'),body:`<p>${esc(t(entry.scope_zh,entry.scope_en))}</p>
-        ${c8?`<p>${t('独立闭环 C8 的公开记录未列出输入摘要或数据集身份。','The published independent closed-loop C8 record does not identify the workload input digest or dataset.')}</p>`:''}
-        ${pairedSources.length?`<ul>${pairedSources.map(([,path,label])=>`<li><a href="./${path}">${esc(label)} ↗</a></li>`).join('')}</ul>`:''}<p><a href="${esc(source)}">${t('历史原始报告','Historical report')} ↗</a> · ${resultLink}</p>`};
+        ${c8&&!c8.input_sha256?`<p>${t('独立闭环 C8 的公开记录未列出输入摘要或数据集身份。','The published independent closed-loop C8 record does not identify the workload input digest or dataset.')}</p>`:''}
+        ${pairedSources.length?`<ul>${pairedSources.map(([,path,label])=>`<li><a href="./${path}">${esc(label)} ↗</a></li>`).join('')}</ul>`:''}<p><a href="${esc(source)}">${entry.id==='r11'?t('主配对报告','Primary pair report'):t('历史原始报告','Historical report')} ↗</a> · ${resultLink}</p>`};
     },panel);
     panel.dataset.engineRelease=entry.id;
   }

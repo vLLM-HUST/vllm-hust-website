@@ -10,10 +10,10 @@
     'control-release-title':'决定请求放行','control-release-copy':'结合程序身份与引擎状态，决定等待中的请求何时执行。',
     'control-wait-title':'管理等待','control-wait-copy':'让部分程序暂时等待，其他程序继续运行。端到端结果包含限流层里的等待时间。',
     'control-cache-title':'保留有用状态','control-cache-copy':'协调程序续轮、结束释放与引擎状态管理。对照两组都必须开启跨轮缓存复用。',
-    'control-results-title':'实测结果','control-results-intro':'在同一个优化引擎上，对比直连与加入原版 ThunderAgent 调度的结果。引擎自身 B0/B1 收益单独报告。',
-    'control-deploy-title':'限流组件与模型分别启动','control-deploy-copy':'先用引擎入口启动模型并预热；再以 RIDE local 启动独立的请求限流控制器 CPU 服务，指定模型地址；最后把带程序身份的请求发送到限流层。',
+    'control-results-title':'实测结果','control-results-intro':'在同一个优化引擎上，对比直连与加入请求限流层的结果。引擎自身 B0/B1 收益单独报告。',
+    'control-deploy-title':'限流组件与模型分别启动','control-deploy-copy':'先用引擎入口启动模型并预热；再以 RIDE 启动独立的请求限流控制器 CPU 服务，指定模型地址；最后把带程序身份的请求发送到限流层。',
     'control-model-step':'1. 模型服务','control-model-copy':'固定引擎版本、模型、设备编号与缓存设置，为目标负载配置任务状态和 KV 容量。','control-engine-link':'引擎版本与启动入口 ↗',
-    'control-service-step':'2. 限流组件','control-service-copy':'请求限流控制器与引擎分别管理生命周期。本次实测使用 RIDE local，无需以 Ray 接入为前提。','control-guide-link':'部署指南 ↗',
+    'control-service-step':'2. 限流组件','control-service-copy':'请求限流控制器与引擎分别管理生命周期。R8 使用 RIDE local。其他版本的部署方式见各自的实测报告。','control-guide-link':'部署指南 ↗',
     'control-benchmark-step':'3. 匹配实验','control-benchmark-copy':'两组使用同一冻结输入和引擎配置，完整保留输出量、质量、等待时间与失败。','control-protocol-link':'实验规范 ↗',
     'control-build-title':'基于限流组件继续开发','control-build-copy':'沿现有接口开发调度策略；在相同负载下与原版请求限流控制器对比，同时保留收益与退化。',
     'control-development-link':'仓库与接口 ↗','control-track-link':'实验跟踪与开放问题 ↗','control-engine-results-link':'引擎 B0/B1 结果 ↗',
@@ -23,13 +23,16 @@
   en.title = 'Request Throttling Controller | vLLM-HUST';
   zh.title = `${zh['control-title']} · 引擎控制面 | vLLM-HUST`;
   window.vllmHustPageDict = {en, zh};
-  let publication, selected, data, latest, distributedPair, budgetStudy;
+  let publication, selected, data, distributedPair, budgetStudy;
+  const supplements=new Map();
   const {
-    controllerFixedProfilesPath,controllerComputePath,controllerStreamingPath,
+    controllerPaths,validateControllerRelease,
     readPublishedJson,loadControllerFixedProfiles,loadControllerCompute,loadControllerNativeCompute,
     controllerNativeComputeDetails,loadControllerTimingSupplement
   }=window.vllmHustControllerEvidence;
   const root = document.getElementById('control-results');
+  const protocolLink=document.getElementById('control-protocol-link');
+  const originalProtocol=protocolLink.getAttribute('href');
   const t = (cn, english) => document.documentElement.lang === 'zh' ? cn : english;
   const esc = value => String(value ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = (value, digits=2) => Number.isFinite(value) ? value.toLocaleString('en-US',{maximumFractionDigits:digits,minimumFractionDigits:digits}) : '—';
@@ -40,6 +43,7 @@
     const ids=new Set();
     for(const entry of value.releases) {
       if(ids.has(entry.id) || entry.repetitions_per_arm!==1 || !entry.result.completed_pair || !Array.isArray(entry.profiles) || !Array.isArray(entry.changelog)) throw Error('Invalid paired scope');
+      validateControllerRelease(entry);
       ids.add(entry.id);
       const r=entry.result,a=r.direct,b=r.request_throttling_controller;
       for(const arm of [a,b]) if(arm.completed_tasks!==arm.tasks || arm.successful_requests<=0 || arm.failed_requests!==0 || arm.elapsed_seconds<=0) throw Error('Incomplete primary pair');
@@ -56,16 +60,18 @@
   function render() {
     if(!data || selected == null) return;
     const e=data.releases.find(row=>row.id===selected),r=e.result;
-    const {fixed,streaming,compute,nativeCompute}=selected===latest?.id?latest:{};
+    const {fixed,streaming,compute,nativeCompute}=supplements.get(selected)||{};
+    const {controllerFixedProfilesPath,controllerComputePath,controllerStreamingPath}=controllerPaths(selected);
     const a=streaming?.direct||r.direct,b=streaming?.controller||r.request_throttling_controller;
     const profileLabels=new Map(e.profiles.map(row=>[row.id,row.label]));
     const profiles=fixed?.profiles||e.profiles;
     const reduction=100*(1-b.elapsed_seconds/a.elapsed_seconds);
     const source=`https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/${publication.commit}/${e.report_path}`;
-    const comparisonLink=fixed?`<a href="./b0-b1.html?release=${esc(e.id)}&amp;controlplane=request-throttling">${t('本次复测的完整数据与图表','Full measurements and charts from the repeat')} ↗</a>`:'';
+    protocolLink.setAttribute('href',e.id==='r11'?source:originalProtocol);
+    const comparisonLink=fixed||e.id==='r11'?`<a href="./b0-b1.html?release=${esc(e.id)}&amp;controlplane=request-throttling">${e.id==='r11'?t('本版配对图表','Paired measurements and charts'):t('本次复测的完整数据与图表','Full measurements and charts from the repeat')} ↗</a>`:'';
     const streamingLink=streaming?`<a href="./${controllerStreamingPath}">${t('流式重负载来源','Streaming heavy-load source')} ↗</a>`:'';
     document.getElementById('control-highlight').textContent = 'SWE Trace Heavy Load · '+
-      (streaming?t('流式复测整批耗时缩短 ', 'Streaming batch time reduction '):t('首轮整批耗时缩短 ', 'Initial batch time reduction '))+
+      (e.id==='r11'?t('流式整批耗时缩短 ', 'Streaming batch time reduction '):streaming?t('流式复测整批耗时缩短 ', 'Streaming batch time reduction '):t('首轮整批耗时缩短 ', 'Initial batch time reduction '))+
       num(reduction)+'% · '+e.id;
     const cards=[
       [t('完整批次耗时缩短','Batch time reduction'),`${num(reduction)}%`,`${num(a.elapsed_seconds)} → ${num(b.elapsed_seconds)} s`],
@@ -87,7 +93,7 @@
       [t('续轮零命中次数','Zero-hit continuations'),r.direct.zero_hit_continuations,r.request_throttling_controller.zero_hit_continuations],
       [t('输出 token','Output tokens'),a.output_tokens,b.output_tokens],
       streaming?[t('端到端 P99（秒）','End-to-end P99 (s)'),num(a.end_to_end_p99_ms/1000),num(b.end_to_end_p99_ms/1000)]:
-        [t('请求平均时延（秒）','Mean request latency (s)'),num(a.request_latency_seconds.mean),num(b.request_latency_seconds.mean)]
+        [t('请求平均时延（秒）','Mean request latency (s)'),num(a.request_latency_seconds?.mean),num(b.request_latency_seconds?.mean)]
     ];
     const serviceCompute=compute?`<h3>${t('服务侧矩阵算力下界','Service-side matrix compute lower bound')}</h3>
       <p class="control-scope">MMLU-Pro 200 · ${t('输出上限 256 · 各三轮','256 output token limit · three rounds per arm')}</p>
@@ -97,24 +103,26 @@
       <p class="control-scope">${t('服务侧记录覆盖整批服务和双卡同步。','Service-side records cover the entire service batch and the two-card fence.')}
         <a href="./${controllerComputePath}">${t('逐轮记录','Per-round records')} ↗</a>
         <a href="./test-plan.html">${t('V2 核验口径','V2 verification protocol')} ↗</a></p>`:'';
-    root.innerHTML=`<div class="control-toolbar"><label for="control-release">${t('版本与历史记录','Version and history')}</label><select id="control-release">${data.releases.map(v=>`<option value="${esc(v.id)}" ${v.id===selected?'selected':''}>${esc(t(v.label.replace(en['control-title'], zh['control-title']),v.label))}</option>`).join('')}</select><a href="${esc(source)}">${t('首轮报告与证据','Initial report and evidence')} ↗</a>${comparisonLink}${streamingLink}</div>
+    root.innerHTML=`<div class="control-toolbar"><label for="control-release">${t('版本与历史记录','Version and history')}</label><select id="control-release">${data.releases.map(v=>`<option value="${esc(v.id)}" ${v.id===selected?'selected':''}>${esc(t(v.label.replace(en['control-title'], zh['control-title']),v.label))}</option>`).join('')}</select><a href="${esc(source)}">${e.id==='r11'?t('主配对报告与证据','Primary pair and evidence'):t('首轮报告与证据','Initial report and evidence')} ↗</a>${comparisonLink}${streamingLink}</div>
       <p class="control-scope">${esc(e.engine_release)} · Qwen3.5-35B-A3B BF16 · 2 × Ascend 910B2 · ${t('执行上限','Execution limit')} ${esc(e.max_num_seqs)} · ${t('状态驻留','Resident states')} ${esc(e.state_resident_seats)}</p>
       <div class="control-summary">${cards.map(([label,value,note])=>`<article><span>${esc(label)}</span><strong>${esc(value)}</strong><p>${esc(note)}</p></article>`).join('')}</div>
       <h3>SWE Trace Heavy Load</h3>
       <p class="control-scope">${esc(t(e.scope_zh,e.scope_en))}</p>
       <figure class="control-chart"><figcaption>${t('整批完成时间，包含限流等待；越短越好','Full batch completion, including controller waiting; lower is better')}</figcaption>${[[t('直连引擎','Direct engine'),a.elapsed_seconds,'direct'],[t('加限流层','With controller'),b.elapsed_seconds,'']].map(([name,value,cls])=>`<div class="control-bar-line"><span>${esc(name)}</span><div><div class="control-bar ${cls}" style="width:${100*value/Math.max(a.elapsed_seconds,b.elapsed_seconds)}%"></div></div><output>${num(value)} s</output></div>`).join('')}</figure>
-      <details class="control-details"><summary>${t('配置覆盖与机制证据','Configuration overrides and mechanism evidence')}</summary><ul>${e.overrides.map(v=>`<li>${esc(t(v.zh,v.en))}</li>`).join('')}</ul>${streaming?`<p>${t('零命中次数来自首轮非流式封存。','Zero-hit counts come from the initial non-streaming run.')}</p>`:''}
+      ${e.id==='r11'&&e.changelog.length?`<section data-controller-pairs><h3>${t('重载配对吞吐','Heavy-load throughput by pair')}</h3>
+        <p class="control-scope">${t('每组与本组直连比较，吞吐包含排空时间。图表只用主配对。','Each pair uses its own direct baseline and includes drain time. Charts show the primary pair only.')}</p><ul>${e.changelog.map(v=>`<li><p>${esc(t(v.zh,v.en))} <small style="white-space:nowrap">· ${esc(v.date)}</small></p></li>`).join('')}</ul></section>`:''}
+      <details class="control-details"><summary>${t('配置覆盖与机制证据','Configuration overrides and mechanism evidence')}</summary><ul>${e.overrides.map(v=>`<li>${esc(t(v.zh,v.en))}</li>`).join('')}</ul>${streaming&&e.id==='r8'?`<p>${t('零命中次数来自首轮非流式封存。','Zero-hit counts come from the initial non-streaming run.')}</p>`:''}
       ${table(t(['指标','直连引擎','加限流层'],['Metric','Direct engine','With controller']),mechanismRows)}<p>${esc(t(e.limitations_zh,e.limitations_en))}</p></details>
-      <h3>${fixed?t('五项固定数据集复测','Repeat across five fixed datasets'):t('首轮固定数据集对照','Initial fixed dataset comparison')}</h3><p class="control-scope">${t('耗时缩短的负值表示变慢。输出量可能不同，请结合输出 token 数与评分解读耗时变化。','A negative time reduction means slower. Interpret timing changes together with output token counts and grades.')}
-        ${fixed?`<a href="./${controllerFixedProfilesPath}">${t('五项复测与评分来源','Fixed repeat and grading source')} ↗</a>`:''}</p>
+      <h3>${e.id==='r11'?t('固定数据集配对实测','Paired fixed dataset measurements'):fixed?t('五项固定数据集复测','Repeat across five fixed datasets'):t('首轮固定数据集对照','Initial fixed dataset comparison')}</h3><p class="control-scope">${t('耗时缩短的负值表示变慢。输出量可能不同，请结合输出 token 数与评分解读耗时变化。','A negative time reduction means slower. Interpret timing changes together with output token counts and grades.')}
+        ${fixed?`<a href="./${controllerFixedProfilesPath}">${e.id==='r11'?t('固定数据集与评分来源','Fixed datasets and grading source'):t('五项复测与评分来源','Fixed repeat and grading source')} ↗</a>`:''}</p>
       ${table(t(['数据集','直连秒','限流秒','耗时缩短','输出 token 变化'],['Dataset','Direct (s)','Controller (s)','Time reduction','Output token change']),rows,'fixed-datasets')}
-      <details class="control-details"><summary>${t('质量、截断与时延','Quality, truncation and latency')}</summary>${table(t(['指标','直连引擎','加限流层'],['Metric','Direct engine','With controller']),qualityRows)}<p>${esc(fixed?t('公开轨迹只统计回放性能。','Public traces report replay performance.'):t(e.quality_note_zh,e.quality_note_en))}</p>${table(t(['数据集','直连 HTTP P95 / P99 秒','限流 HTTP P95 / P99 秒'],['Dataset','Direct HTTP P95 / P99 (s)','Controller HTTP P95 / P99 (s)']),profiles.filter(p=>p.status==='complete').map(p=>[profileLabels.get(p.id),`${num(p.direct.latency_seconds.p95)} / ${num(p.direct.latency_seconds.p99)}`,`${num(p.controller.latency_seconds.p95)} / ${num(p.controller.latency_seconds.p99)}`]))}</details>
-      ${e.id==='r8'?`<h3 id="native-reference">${t('V2 4.1 双卡原生参考效率','V2 4.1 Two-card native reference efficiency')}</h3>
+      <details class="control-details"><summary>${t('质量、截断与时延','Quality, truncation and latency')}</summary>${e.id==='r11'&&!qualityRows.length?`<p data-controller-no-scores>— ${t('本阶段暂无已核验的配对评分。','No verified paired scores for this stage.')}</p>`:table(t(['指标','直连引擎','加限流层'],['Metric','Direct engine','With controller']),qualityRows)}<p>${esc(fixed?t('公开轨迹只统计回放性能。','Public traces report replay performance.'):t(e.quality_note_zh,e.quality_note_en))}</p>${table(t(['数据集','直连 HTTP P95 / P99 秒','限流 HTTP P95 / P99 秒'],['Dataset','Direct HTTP P95 / P99 (s)','Controller HTTP P95 / P99 (s)']),profiles.filter(p=>p.status==='complete').map(p=>[profileLabels.get(p.id),`${num(p.direct.latency_seconds.p95)} / ${num(p.direct.latency_seconds.p99)}`,`${num(p.controller.latency_seconds.p95)} / ${num(p.controller.latency_seconds.p99)}`]))}</details>
+      ${['r8','r11'].includes(e.id)?`<h3 id="native-reference">${t('V2 4.1 双卡原生参考效率','V2 4.1 Two-card native reference efficiency')}</h3>
         ${nativeCompute?controllerNativeComputeDetails(nativeCompute,publication.commit,t,table):
           `<p class="control-scope">${t('当前发布源的原生参考效率待核验。','Native reference efficiency is awaiting verification in the current publication.')}</p>`}`:''}
       ${serviceCompute}
-      <details class="control-details"><summary>${t('变更记录与适用边界','Changelog and boundaries')}</summary><ul>${e.changelog.map(v=>`<li><strong>${esc(v.date)}</strong> ${esc(t(v.zh,v.en))}</li>`).join('')}</ul></details>`;
-    if(budgetStudy){
+      ${e.id==='r11'?'':`<details class="control-details"><summary>${t('变更记录与适用边界','Changelog and boundaries')}</summary><ul>${e.changelog.map(v=>`<li><strong>${esc(v.date)}</strong> ${esc(t(v.zh,v.en))}</li>`).join('')}</ul></details>`}`;
+    if(budgetStudy&&e.id!=='r11'){
       const batch=budgetStudy.batch, windowArms=budgetStudy.window;
       const speedup=batch.direct.makespan_s/batch.limited.makespan_s;
       const stepRatio=windowArms.limited.request_success_total/windowArms.direct.request_success_total;
@@ -135,7 +143,7 @@
         <p>${t('限时组各自续接真实输出。候选在窗口内让 18/48 个 program 完成首轮，11 个跑完 16 轮。','In the windowed run, each arm continued its own outputs. With the tuned budget, 18/48 programs finished a first turn and 11 finished all 16 turns.')}
         <a href="${report}">${t('查看报告与逐请求证据','Report and per-request evidence')} ↗</a></p></section>`);
     }
-    if(distributedPair){
+    if(distributedPair&&e.id!=='r11'){
       const {direct,controller}=distributedPair.arms;
       const change=100*(controller.makespan_seconds/direct.makespan_seconds-1);
       const report=`https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/${publication.commit}/reports/controller-35b-two-devbox-20261125/README.md`;
@@ -171,8 +179,8 @@
         budgetStudy=v;
       } catch(error){console.warn('Scheduler budget evidence rejected',error);}
     }
-    const entry=data.releases.find(row=>row.id==='r8');
-    if(entry){
+    await Promise.all(data.releases.filter(row=>['r8','r11'].includes(row.id)).map(async entry=>{
+      const {controllerStreamingPath}=controllerPaths(entry.id);
       const optional=(label,promise)=>promise.catch(error=>{
         console.warn('Controller '+label+' supplement rejected',error);
         return null;
@@ -183,8 +191,8 @@
         optional('service compute',loadControllerCompute(publication,entry)),
         optional('native compute',loadControllerNativeCompute(publication,entry))
       ]);
-      latest={id:entry.id,fixed,streaming,compute,nativeCompute};
-    }
+      supplements.set(entry.id,{fixed,streaming,compute,nativeCompute});
+    }));
     const requested=new URLSearchParams(location.search).get('release');
     selected=data.releases.some(entry=>entry.id===requested)?requested:data.default_release;
     render();
