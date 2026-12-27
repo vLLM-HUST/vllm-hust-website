@@ -1,11 +1,33 @@
 (() => {
   'use strict';
-  const controllerFixedProfilesPath = 'data/controller-r8-fixed-profiles-repeat-v1.json';
-  const controllerComputePath = 'data/controller-r8-mmlu256-service-compute-v1.json';
-  const controllerNativeComputePath = 'data/controller-r8-mmlu256-native-compute-v1.json';
-  const controllerNativeReportPath = 'reports/controller-r8-native-efficiency-20261123/README.md';
-  const controllerStreamingPath = 'data/controller-r8-streamed-heavy-load-v1.json';
-  const controllerC8Path = 'data/controller-r8-closed-loop-c8-v1.json';
+  function controllerPaths(id) {
+    if(!/^r[1-9][0-9]*$/.test(id))throw Error('Invalid controller release');
+    const prefix='data/controller-'+id+'-';
+    return {
+      controllerFixedProfilesPath:prefix+'fixed-profiles-repeat-v1.json',
+      controllerComputePath:prefix+'mmlu256-service-compute-v1.json',
+      controllerNativeComputePath:prefix+'mmlu256-native-compute-v1.json',
+      controllerStreamingPath:prefix+'streamed-heavy-load-v1.json',
+      controllerC8Path:prefix+'closed-loop-c8-v1.json',
+      controllerContextPath:prefix+'context-tenant-v1.json',
+      controllerUtilizationPath:prefix+'ai-core-utilization-v1.json'
+    };
+  }
+
+  function validateControllerRelease(entry) {
+    if(entry.id!=='r11')return;
+    const {direct,request_throttling_controller:controller}=entry.result;
+    if(entry.engine_release!=='full-answer-b1-20261126-r11'||
+       !/^reports\/controller-r11-[a-z0-9-]+\/README[.]md$/.test(entry.report_path)||
+       ![entry.max_num_seqs,entry.state_resident_seats].every(v=>Number.isInteger(v)&&v>0)||
+       [direct,controller].some(arm=>arm.tasks!==112||arm.completed_tasks!==112||
+         arm.successful_requests!==336||arm.failed_requests!==0||arm.input_tokens!==5992408||
+         arm.output_tokens!==43516||!Number.isFinite(arm.cached_input_percent)||
+         arm.cached_input_percent<0||arm.cached_input_percent>100))
+      throw Error('Unmatched R11 controller release or heavy-load census');
+    validateFixedRows(entry.profiles.filter(row=>row.status==='complete'));
+  }
+
   const close = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a-b) <= 1e-8 * Math.max(1, Math.abs(b));
 
   async function readPublishedJson(publication,path,response) {
@@ -17,17 +39,23 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
+  const counts={mmlu:200,hle:200,frontier:160,swe:64,terminal:48};
   async function loadControllerFixedProfiles(publication,entry) {
-    const counts={mmlu:200,hle:200,frontier:160,swe:64,terminal:48};
+    const {controllerFixedProfilesPath}=controllerPaths(entry.id);
     if(!publication.files.some(file=>file.website_path===controllerFixedProfilesPath))return null;
     const response=await fetch('./'+controllerFixedProfilesPath,{cache:'no-cache'});
     const value=await readPublishedJson(publication,controllerFixedProfilesPath,response);
-    if(value.schema!=='controller-r8-fixed-profiles-repeat/v1'||value.engine_release!==entry.engine_release||
+    if(value.schema!==`controller-${entry.id}-fixed-profiles-repeat/v1`||value.engine_release!==entry.engine_release||
       value.state_resident_seats!==entry.state_resident_seats||
       value.profiles?.map(row=>row.id).join()!==Object.keys(counts).join())
       throw Error('Unmatched fixed profile repeat');
+    validateFixedRows(value.profiles);
+    return value;
+  }
+
+  function validateFixedRows(profiles) {
     const positive=value=>Number.isFinite(value)&&value>0;
-    for(const row of value.profiles){
+    for(const row of profiles){
       const expected=counts[row.id];
       if(row.status!=='complete'||row.same_client_request_bodies!==true||row.same_per_case_engine_prompt_tokens!==true)
         throw Error('Incomplete fixed-profile pair');
@@ -58,14 +86,14 @@
          !close(row.output_token_change_percent,100*(row.controller.output_tokens/row.direct.output_tokens-1)))
         throw Error('Fixed-profile summary does not match the measured arms');
     }
-    return value;
   }
 
   async function loadControllerCompute(publication,entry) {
+    const {controllerComputePath}=controllerPaths(entry.id);
     if(!publication.files.some(file=>file.website_path===controllerComputePath))return null;
     const response=await fetch('./'+controllerComputePath,{cache:'no-cache'});
     const value=await readPublishedJson(publication,controllerComputePath,response);
-    if(value.schema!=='controller-r8-mmlu256-service-compute/v1'||value.engine_release!==entry.engine_release||
+    if(value.schema!==`controller-${entry.id}-mmlu256-service-compute/v1`||value.engine_release!==entry.engine_release||
        value.state_resident_seats!==entry.state_resident_seats||value.accelerators!==2||value.native_efficiency_certified!==false||
        !/^[a-f0-9]{64}$/.test(value.source_formula_sha256)||!/^[a-f0-9]{64}$/.test(value.model_config_sha256))
       throw Error('Unmatched service compute measurement');
@@ -84,7 +112,8 @@
   }
 
   async function loadControllerNativeCompute(publication,entry) {
-    if(entry.id!=='r8'||!publication.files.some(file=>file.website_path===controllerNativeComputePath))return null;
+    const {controllerNativeComputePath}=controllerPaths(entry.id);
+    if(!publication.files.some(file=>file.website_path===controllerNativeComputePath))return null;
     const response=await fetch('./'+controllerNativeComputePath,{cache:'no-cache'});
     const value=await readPublishedJson(publication,controllerNativeComputePath,response);
     const {scope,handoff,independent_reference:reference}=value;
@@ -92,7 +121,7 @@
     const positive=value=>Number.isFinite(value)&&value>0;
     const decimal=value=>typeof value==='string'&&/^\d+\.\d+$/.test(value)&&positive(Number(value));
     const work=value=>Number.isSafeInteger(value)&&value>0;
-    if(value.schema!=='controller-r8-mmlu256-native-compute/v1'||value.native_efficiency_certified!==true||
+    if(value.schema!==`controller-${entry.id}-mmlu256-native-compute/v1`||value.native_efficiency_certified!==true||
        value.release!==entry.id||value.engine_release!==entry.engine_release||value.model!=='Qwen3.5-35B-A3B'||
        value.max_num_seqs!==entry.max_num_seqs||value.state_resident_seats!==entry.state_resident_seats||
        scope?.profile!=='mmlu-fixed200-v1'||scope.requests!==200||scope.input_tokens!==282265||
@@ -100,7 +129,8 @@
        scope.repetitions_per_arm!==3||scope.dtype!=='BF16'||scope.tp!==2||scope.accelerator!=='Ascend 910B2'||
        scope.clock!=='EngineCoreProc monotonic_ns: first admission to post-drain TP2 fence'||
        scope.routing_before_first_admission_included!==false||scope.idle_after_first_admission_included!==true||
-       handoff?.report_path!==controllerNativeReportPath||handoff.timed_rounds_verified!==6||
+       (entry.id==='r8'?handoff?.report_path!=='reports/controller-r8-native-efficiency-20261123/README.md':
+         !/^reports\/controller-r11-[a-z0-9-]+\/README[.]md$/.test(handoff?.report_path))||handoff.timed_rounds_verified!==6||
        handoff.arithmetic_rounds_verified!==6||handoff.controller_releases_verified!==600||
        ![handoff.paired_certificate_sha256,handoff.clean_native_clocks_sha256,handoff.observed_arithmetic_sha256,
          handoff.arithmetic_audits_sha256].every(sha))throw Error('Unmatched native compute evidence');
@@ -138,9 +168,10 @@
     const verdict=passed=>passed?t('已证明','Proven'):t('下界不足以证明','Lower bound does not establish it');
     const bound=value=>'≥'+(Math.floor(Number(value)*10000)/10000).toFixed(4);
     const reference=(Math.ceil(Number(value.independent_reference.tflops_per_card_upper)*10000)/10000).toFixed(4);
-    const report='https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/'+commit+'/'+controllerNativeReportPath;
+    const {controllerNativeComputePath}=controllerPaths(value.release);
+    const report='https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/'+commit+'/'+value.handoff.report_path;
     return `<div data-controller-native-compute>
-      <p>R8 E36/R80 · Qwen3.5-35B-A3B BF16 · TP2 · 2 × Ascend 910B2 · MMLU-Pro 200 · ${t('输出上限 256 · 各三轮','256 output token limit · Three rounds per arm')}</p>
+      <p>${value.release.toUpperCase()} E${value.max_num_seqs}/R${value.state_resident_seats} · Qwen3.5-35B-A3B BF16 · TP2 · 2 × Ascend 910B2 · MMLU-Pro 200 · ${t('输出上限 256 · 各三轮','256 output token limit · Three rounds per arm')}</p>
       <p>${t('从首个请求进入引擎计时，到排空后的双卡同步结束。首次准入前的路由和等待不计入。','Timing runs from first engine admission through the post-drain two-card fence. Routing and waits before the first admission are outside this interval.')}</p>
       ${table(t(['指标','直连','经请求限流控制器'],['Metric','Direct engine','Via Request Throttling Controller']),[
         [t('参考效率下界','Reference efficiency lower bound'),...sides.map(side=>'≥'+value.arms[side].efficiency_percent_lower+'%')],
@@ -156,11 +187,13 @@
   }
 
   async function loadControllerTimingSupplement(publication,entry,path) {
+    const {controllerStreamingPath,controllerC8Path}=controllerPaths(entry.id);
+    if(path!==controllerStreamingPath&&path!==controllerC8Path)throw Error('Timing source from another release');
     if(!publication.files.some(file=>file.website_path===path))return null;
     const response=await fetch('./'+path,{cache:'no-cache'});
     const value=await readPublishedJson(publication,path,response);
     const streaming=path===controllerStreamingPath;
-    const schema=streaming?'controller-r8-streamed-heavy-load/v1':'controller-r8-closed-loop-c8/v1';
+    const schema=streaming?`controller-${entry.id}-streamed-heavy-load/v1`:`controller-${entry.id}-closed-loop-c8/v1`;
     if(value.schema!==schema||value.engine_release!==entry.engine_release||value.state_resident_seats!==entry.state_resident_seats)
       throw Error('Unmatched timing supplement');
     const positive=value=>Number.isFinite(value)&&value>0;
@@ -176,6 +209,16 @@
           arm.tpot_requests<1||arm.tpot_requests>arm.requests||
           (arm.cached_input_percent!==null&&(!Number.isFinite(arm.cached_input_percent)||arm.cached_input_percent<0||arm.cached_input_percent>100))))
           throw Error('Unmatched streamed heavy-load census');
+        if(entry.id==='r11'){
+          const primary=arm===row.direct?entry.result.direct:entry.result.request_throttling_controller;
+          if(['ttft','tpot','end_to_end'].some(key=>{
+            const p95=arm[key+'_p95_ms'],p99=arm[key+'_p99_ms'];
+            return !positive(p95)||!positive(p99)||p95>p99;
+          })||(streaming&&(!close(arm.elapsed_seconds,primary.elapsed_seconds)||
+            !close(arm.cached_input_percent,primary.cached_input_percent)||arm.input_tokens!==primary.input_tokens||
+            !Number.isInteger(arm.tpot_requests))))
+            throw Error('Incomplete timing or mismatched R11 batch');
+        }
         if(!streaming&&(arm.phase!==row.id||time<300||arm.seconds!==300||arm.output_tokens!==256*arm.requests))
           throw Error('Unmatched standardized C8 window or output budget');
       }
@@ -184,7 +227,7 @@
   }
 
   window.vllmHustControllerEvidence=Object.freeze({
-    controllerFixedProfilesPath,controllerComputePath,controllerNativeComputePath,controllerStreamingPath,controllerC8Path,
+    ...controllerPaths("r8"),controllerPaths,validateControllerRelease,
     readPublishedJson,loadControllerFixedProfiles,loadControllerCompute,loadControllerNativeCompute,
     controllerNativeComputeDetails,loadControllerTimingSupplement
   });

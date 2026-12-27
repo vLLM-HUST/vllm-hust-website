@@ -60,6 +60,18 @@ def verify(args):
         fixed, streaming, compute, native = map(
             published_result, (fixed_path, streaming_path, compute_path, native_path)
         )
+        paths = (fixed_path, streaming_path, compute_path, native_path)
+        by_release = {
+            release: {
+                path.replace("-r8-", f"-{release}-"): published_result(
+                    path.replace("-r8-", f"-{release}-")
+                )
+                for path in paths
+            }
+            for release in ("r8", "r11")
+        }
+        product = published_result("data/controller-product-results-v1.json")
+        paired_rows = {item["id"]: item["changelog"] for item in product["releases"]}
         budget, distributed = map(
             published_result,
             (
@@ -159,7 +171,44 @@ def verify(args):
                             detail.locator("summary").focus()
                             page.keyboard.press("Enter")
                             assert detail.get_attribute("open") is not None
-                        if identity == options[0]:
+                        pairs = root.locator("[data-controller-pairs] li")
+                        if identity == "r11" and paired_rows[identity]:
+                            expect(pairs).to_have_text(
+                                [
+                                    f"{item[language]} · {item['date']}"
+                                    for item in paired_rows[identity]
+                                ]
+                            )
+                            expect(pairs.first).to_be_visible()
+                            expect(pairs.last).to_be_visible()
+                        else:
+                            expect(pairs).to_have_count(0)
+                        if identity == "r11":
+                            expect(
+                                page.locator("#control-protocol-link")
+                            ).to_have_attribute(
+                                "href",
+                                root.locator(".control-toolbar a").first.get_attribute(
+                                    "href"
+                                ),
+                            )
+                            expect(
+                                root.locator(
+                                    "[data-controller-budget-study], [data-controller-distributed-pair]"
+                                )
+                            ).to_have_count(0)
+                            expect(
+                                root.locator('a[href*="controller-r8-"]')
+                            ).to_have_count(0)
+                            expect(page.locator("#control-highlight")).to_contain_text(
+                                "r11"
+                            )
+                            expect(
+                                root.locator(
+                                    'a[href="./b0-b1.html?release=r11&controlplane=request-throttling"]'
+                                )
+                            ).to_have_count(1)
+                        if identity == "r8":
                             budget_section = root.locator(
                                 "[data-controller-budget-study]"
                             )
@@ -193,6 +242,7 @@ def verify(args):
                                         'a[href$="/reports/controller-35b-two-devbox-20261125/README.md"]'
                                     )
                                 ).to_have_count(1)
+                        if identity in ("r8", "r11"):
                             rows = (
                                 root.locator('[data-controller-table="fixed-datasets"]')
                                 .locator("tbody tr th")
@@ -205,10 +255,32 @@ def verify(args):
                                 "SWE-bench Pro public trace",
                                 "Terminal-Bench public trace",
                             ], rows
-                            if fixed and identity == "r8":
+                            release_files = by_release[identity]
+                            (
+                                release_fixed,
+                                release_streaming,
+                                release_compute,
+                                release_native,
+                            ) = release_files.values()
+                            for source, measured in release_files.items():
+                                expect(
+                                    root.locator(f'a[href="./{source}"]')
+                                ).to_have_count(1 if measured else 0)
+                            if identity == "r11":
+                                current = next(
+                                    item
+                                    for item in product["releases"]
+                                    if item["id"] == identity
+                                )
+                                expect(
+                                    root.locator("[data-controller-no-scores]")
+                                ).to_have_count(
+                                    0 if release_fixed or current["quality_rows"] else 1
+                                )
+                            if release_fixed:
                                 hle = next(
                                     row
-                                    for row in fixed["profiles"]
+                                    for row in release_fixed["profiles"]
                                     if row["id"] == "hle"
                                 )
                                 row = (
@@ -226,22 +298,21 @@ def verify(args):
                                     )
                                     total = sum(group["total"] for group in groups)
                                     assert f"{correct} / {total}" in root.text_content()
-                            else:
+                            elif identity == "r8":
                                 assert (
                                     "暂缓" if language == "zh" else "Deferred"
                                 ) in text
-                        if streaming and identity == "r8":
+                        else:
+                            release_streaming = release_compute = release_native = None
+                        if release_streaming:
                             values = [
-                                f"{streaming[side]['elapsed_seconds']:,.2f} s"
+                                f"{release_streaming[side]['elapsed_seconds']:,.2f} s"
                                 for side in ("direct", "controller")
                             ]
                             expect(
                                 root.locator(".control-bar-line output")
                             ).to_have_text(values)
-                            expect(
-                                root.locator(f'a[href="./{streaming_path}"]')
-                            ).to_have_count(1)
-                        if compute and identity == "r8":
+                        if release_compute:
                             expect(
                                 root.get_by_role(
                                     "heading",
@@ -254,23 +325,29 @@ def verify(args):
                             ).to_be_visible()
                             expect(root).to_contain_text("V2 4.1")
                             expect(
-                                root.locator(f'a[href="./{compute_path}"]')
+                                root.locator(
+                                    f'a[href="./{compute_path.replace("-r8-", f"-{identity}-")}"]'
+                                )
                             ).to_have_count(1)
                         else:
                             expect(
-                                root.locator(f'a[href="./{compute_path}"]')
+                                root.locator(
+                                    f'a[href="./{compute_path.replace("-r8-", f"-{identity}-")}"]'
+                                )
                             ).to_have_count(0)
                         native_result = root.locator("[data-controller-native-compute]")
-                        if native and identity == "r8":
+                        if release_native:
                             expect(native_result).to_be_visible()
-                            for arm in native["arms"].values():
+                            for arm in release_native["arms"].values():
                                 expect(native_result).to_contain_text(
                                     f"≥{arm['efficiency_percent_lower']}%"
                                 )
                             expect(native_result).to_contain_text("50%")
                             expect(native_result).to_contain_text("90%")
                             expect(
-                                native_result.locator(f'a[href="./{native_path}"]')
+                                native_result.locator(
+                                    f'a[href="./{native_path.replace("-r8-", f"-{identity}-")}"]'
+                                )
                             ).to_have_count(1)
                         else:
                             expect(native_result).to_have_count(0)

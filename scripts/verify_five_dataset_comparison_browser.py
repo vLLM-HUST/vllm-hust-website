@@ -197,6 +197,104 @@ def assert_sr(page, root, entry, layout, lang):
     page.keyboard.press("Escape")
 
 
+def assert_r11_controller(page, root, entry, supplements):
+    page.goto(
+        page.url.split("?")[0].split("#")[0]
+        + "?controlplane=request-throttling&release=r11"
+    )
+    panel = root.locator("#controller-comparison")
+    if not entry:
+        expect(panel).to_contain_text("B1 r11")
+        expect(panel.locator(".metric-chart")).to_have_count(0)
+        return
+    expect(panel).to_have_attribute("data-engine-release", "r11")
+    base = page.url.split("?")[0]
+    page.goto(base + "?release=r11")
+    control = root.locator("#comparison-controlplane-select")
+    expect(control).to_have_value("")
+    options = root.locator(".comparison-options")
+    if options.get_attribute("open") is None:
+        options.locator("summary").press("Enter")
+    control.select_option("request-throttling")
+    expect(page).to_have_url(base + "?release=r11&controlplane=request-throttling")
+    expect(panel).to_have_attribute("data-engine-release", "r11")
+    expect(panel).to_contain_text(entry["engine_release"])
+    expect(panel.locator(".result-card")).to_have_count(4)
+    expect(panel.locator(".dataset-coverage [data-dataset]")).to_have_count(5)
+    expect(panel.locator('a[href*="controller-r8-"]')).to_have_count(0)
+    assert all(
+        word not in panel.inner_text()
+        for word in ("undefined", "NaN", "[object Object]")
+    )
+    pairs = panel.locator("[data-controller-pairs] li")
+    if entry["changelog"]:
+        language = page.locator("html").get_attribute("lang")
+        expect(pairs).to_have_text(
+            [f"{item[language]} · {item['date']}" for item in entry["changelog"]]
+        )
+        expect(pairs.first).to_be_visible()
+        expect(pairs.last).to_be_visible()
+        assert pairs.evaluate_all(
+            "items => items.every(item => item.scrollWidth <= item.clientWidth + 1)"
+        )
+    else:
+        expect(pairs).to_have_count(0)
+    primary = entry["result"]
+    arms = primary["direct"], primary["request_throttling_controller"]
+    amounts = [a["output_tokens"] / a["elapsed_seconds"] for a in arms]
+    grid = panel.locator(":scope > .metric-grid")
+
+    def bars(key):
+        return grid.locator(
+            f'[data-metric="{key}"] [data-profile="swe-smith-trajectory"] .bar-value'
+        )
+
+    expect(bars("output_tokens_per_second")).to_have_text([f"{v:.2f}" for v in amounts])
+    expect(bars("relative_cost_per_token")).to_have_text(
+        ["1.00", f"{amounts[0] / amounts[1]:.2f}"]
+    )
+    streaming = supplements.get("streaming")
+    for key, divisor in [("mean_ttft_ms", 1000), ("mean_tpot_ms", 1)]:
+        if streaming:
+            expect(bars(key)).to_have_text(
+                [
+                    f"{streaming[side][key] / divisor:.2f}"
+                    for side in ("direct", "controller")
+                ]
+            )
+        else:
+            expect(bars(key)).to_have_count(0)
+    profiles = supplements.get("fixed", entry)["profiles"]
+    for profile in profiles:
+        available = profile["status"] == "complete"
+        expect(panel.locator(f'[data-dataset="{profile["id"]}"]')).to_have_attribute(
+            "data-available", str(available).lower()
+        )
+        expect(
+            grid.locator(
+                f'[data-metric="output_tokens_per_second"] [data-profile="{profile["id"]}"] .bar-value'
+            )
+        ).to_have_count(2 if available else 0)
+    panel.locator('[data-detail="quality"]').press("Enter")
+    scores = panel.locator("dialog")
+    expect(scores.locator("[data-controller-no-scores]")).to_have_count(
+        0 if supplements.get("fixed") or entry["quality_rows"] else 1
+    )
+    scores.locator(".dialog-close").click()
+    button = panel.locator('[data-detail="evidence"]')
+    button.press("Enter")
+    dialog = panel.locator("dialog")
+    expect(dialog).to_be_visible()
+    expect(dialog.locator('a[href*="controller-r8-"]')).to_have_count(0)
+    for key, path in CONTROLLER_SUPPLEMENTS.items():
+        source = path.replace("-r8-", "-r11-")
+        expect(dialog.locator(f'a[href="./{source}"]')).to_have_count(
+            1 if key in supplements else 0
+        )
+    dialog.locator(".dialog-close").click()
+    expect(button).to_be_focused()
+
+
 def assert_controller_special(page, root, entry, layout, lang, latency, supplements):
     base = page.url.split("?")[0].split("#")[0]
     canonical = base + "?release=r8&controlplane=request-throttling"
@@ -991,6 +1089,17 @@ def verify(url, output):
             response = context.request.get(url + "/" + path)
             if response.ok:
                 controller_supplements[label] = response.json()
+        r11_controller = next(
+            (row for row in controller_catalog["releases"] if row["id"] == "r11"), None
+        )
+        r11_supplements = {}
+        if r11_controller:
+            for label, path in CONTROLLER_SUPPLEMENTS.items():
+                response = context.request.get(
+                    url + "/" + path.replace("-r8-", "-r11-")
+                )
+                if response.ok:
+                    r11_supplements[label] = response.json()
         controller_special = next(
             row for row in controller_catalog["releases"] if row["id"] == "r8"
         )
@@ -1242,6 +1351,7 @@ def verify(url, output):
                     )
                     for entry in sr["entries"]:
                         assert_sr(page, root, entry, r8_layout, lang)
+                    assert_r11_controller(page, root, r11_controller, r11_supplements)
                     assert_controller_special(
                         page,
                         root,
