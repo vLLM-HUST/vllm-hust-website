@@ -8,6 +8,7 @@
   const empty = root.querySelector('[data-member-empty]');
   const more = root.querySelector('[data-member-more]');
   let members = [];
+  let verified = "";
   let expanded = false;
   const pageSize = 24;
 
@@ -66,6 +67,7 @@
     const visible = term || expanded ? filtered : filtered.slice(0, visibleLimit);
     grid.replaceChildren(...visible.map(card));
     status.textContent = `${visible.length} / ${filtered.length} ${copy().visible}`;
+    if (verified) status.textContent += (isChinese() ? ' · 核验快照 ' : ' · Verified snapshot ') + verified;
     if (more) {
       more.hidden = Boolean(term) || expanded || filtered.length <= visibleLimit;
       more.textContent = `${copy().more} (${filtered.length})`;
@@ -80,6 +82,7 @@
       return response.json();
     })
     .then((payload) => {
+      verified = payload.verified_at || '';
       members = Array.isArray(payload.members) ? payload.members : [];
       root.dataset.ready = 'true';
       render();

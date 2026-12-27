@@ -2669,6 +2669,14 @@
             const grade=hle[side].quality.groups[id];
             return grade?[[label,index?roles.B1:roles.B0,`${grade.successes} / ${grade.total}`,grade.unresolved,grade.solver_truncated??'—']]:[];
           }));
+          for (const profile of fixed.profiles) {
+            if (profile.status !== 'complete') continue;
+            const label = entry.profiles.find(p=>p.id===profile.id)?.label || profile.id;
+            rows.push([label+' · '+t('达到输出上限 / 计划请求','Length stops / planned requests'), ...sides.map(side=>{
+              const {finish_length:n,planned:count}=profile[side];
+              return Number.isInteger(n)&&n>=0&&Number.isInteger(count)&&count>0&&n<=count ? `${n} / ${count}` : '—';
+            })]);
+          }
           if(groupRows.length)breakdown=`<h3>Humanity’s Last Exam</h3>${table(t(['题组','路径','正确 / 总数','评分未判定','答题达到输出上限'],
             ['Group','Path','Correct / total','Unresolved grade','Solver length stops']),groupRows)}`;
         }

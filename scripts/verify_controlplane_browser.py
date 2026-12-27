@@ -278,6 +278,16 @@ def verify(args):
                                     0 if release_fixed or current["quality_rows"] else 1
                                 )
                             if release_fixed:
+                                stops = root.locator('[data-controller-table="length-stops"] tbody tr')
+                                profiles = [p for p in release_fixed["profiles"] if p["status"] == "complete"]
+                                expect(stops).to_have_count(len(profiles))
+                                for idx, profile in enumerate(profiles):
+                                    expected = [
+                                        f"{arm['finish_length']} / {arm['planned']}"
+                                        if arm.get("finish_length") is not None else "—"
+                                        for arm in (profile["direct"], profile["controller"])
+                                    ]
+                                    expect(stops.nth(idx).locator("td")).to_have_text(expected)
                                 hle = next(
                                     row
                                     for row in release_fixed["profiles"]

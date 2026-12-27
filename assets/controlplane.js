@@ -89,6 +89,11 @@
       };
       return [profileLabels.get(profile.id),correct(profile.direct),correct(profile.controller)];
     }):e.quality_rows.map(v=>[t(v.label_zh,v.label_en),v.direct,v.controller]);
+    const stops = arm => Number.isInteger(arm?.finish_length) && arm.finish_length >= 0 &&
+      Number.isInteger(arm.planned) && arm.planned > 0 && arm.finish_length <= arm.planned
+      ? `${arm.finish_length} / ${arm.planned}` : '—';
+    const lengthRows = profiles.filter(p=>p.status==='complete').map(p=>
+      [profileLabels.get(p.id),stops(p.direct),stops(p.controller)]);
     const mechanismRows=[
       [t('续轮零命中次数','Zero-hit continuations'),r.direct.zero_hit_continuations,r.request_throttling_controller.zero_hit_continuations],
       [t('输出 token','Output tokens'),a.output_tokens,b.output_tokens],
@@ -116,7 +121,7 @@
       <h3>${e.id==='r11'?t('固定数据集配对实测','Paired fixed dataset measurements'):fixed?t('五项固定数据集复测','Repeat across five fixed datasets'):t('首轮固定数据集对照','Initial fixed dataset comparison')}</h3><p class="control-scope">${t('耗时缩短的负值表示变慢。输出量可能不同，请结合输出 token 数与评分解读耗时变化。','A negative time reduction means slower. Interpret timing changes together with output token counts and grades.')}
         ${fixed?`<a href="./${controllerFixedProfilesPath}">${e.id==='r11'?t('固定数据集与评分来源','Fixed datasets and grading source'):t('五项复测与评分来源','Fixed repeat and grading source')} ↗</a>`:''}</p>
       ${table(t(['数据集','直连秒','限流秒','耗时缩短','输出 token 变化'],['Dataset','Direct (s)','Controller (s)','Time reduction','Output token change']),rows,'fixed-datasets')}
-      <details class="control-details"><summary>${t('质量、截断与时延','Quality, truncation and latency')}</summary>${e.id==='r11'&&!qualityRows.length?`<p data-controller-no-scores>— ${t('本阶段暂无已核验的配对评分。','No verified paired scores for this stage.')}</p>`:table(t(['指标','直连引擎','加限流层'],['Metric','Direct engine','With controller']),qualityRows)}<p>${esc(fixed?t('公开轨迹只统计回放性能。','Public traces report replay performance.'):t(e.quality_note_zh,e.quality_note_en))}</p>${table(t(['数据集','直连 HTTP P95 / P99 秒','限流 HTTP P95 / P99 秒'],['Dataset','Direct HTTP P95 / P99 (s)','Controller HTTP P95 / P99 (s)']),profiles.filter(p=>p.status==='complete').map(p=>[profileLabels.get(p.id),`${num(p.direct.latency_seconds.p95)} / ${num(p.direct.latency_seconds.p99)}`,`${num(p.controller.latency_seconds.p95)} / ${num(p.controller.latency_seconds.p99)}`]))}</details>
+      <details class="control-details"><summary>${t('质量、截断与时延','Quality, truncation and latency')}</summary>${e.id==='r11'&&!qualityRows.length?`<p data-controller-no-scores>— ${t('本阶段暂无已核验的配对评分。','No verified paired scores for this stage.')}</p>`:table(t(['指标','直连引擎','加限流层'],['Metric','Direct engine','With controller']),qualityRows)}<p>${esc(fixed?t('公开轨迹只统计回放性能。','Public traces report replay performance.'):t(e.quality_note_zh,e.quality_note_en))}</p>${lengthRows.length ? table(t(['达到输出上限 / 计划请求','直连引擎','加限流层'],['Length stops / planned requests','Direct engine','With controller']),lengthRows,'length-stops') : ''}${table(t(['数据集','直连 HTTP P95 / P99 秒','限流 HTTP P95 / P99 秒'],['Dataset','Direct HTTP P95 / P99 (s)','Controller HTTP P95 / P99 (s)']),profiles.filter(p=>p.status==='complete').map(p=>[profileLabels.get(p.id),`${num(p.direct.latency_seconds.p95)} / ${num(p.direct.latency_seconds.p99)}`,`${num(p.controller.latency_seconds.p95)} / ${num(p.controller.latency_seconds.p99)}`]))}</details>
       ${['r8','r11'].includes(e.id)?`<h3 id="native-reference">${t('V2 4.1 双卡原生参考效率','V2 4.1 Two-card native reference efficiency')}</h3>
         ${nativeCompute?controllerNativeComputeDetails(nativeCompute,publication.commit,t,table):
           `<p class="control-scope">${t('当前发布源的原生参考效率待核验。','Native reference efficiency is awaiting verification in the current publication.')}</p>`}`:''}

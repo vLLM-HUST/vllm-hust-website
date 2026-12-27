@@ -1,9 +1,9 @@
 (function () {
   'use strict';
   const REV = '07628b9b5b32d0de37dd3b6fa3bc48d350d8ed71'; // pragma: allowlist secret - public source revision
-  const BASE = `https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/${REV}/`;
+  const BASE = `https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/${REV}/`;
   const AGENT_REV = '43c756c6f1f39c680e4ce35c3490eb0efeccdae5'; // pragma: allowlist secret - reviewed public source revision // pragma: allowlist secret
-  const AGENT_BASE = `https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/${AGENT_REV}/`;
+  const AGENT_BASE = `https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/${AGENT_REV}/`;
   const OPS = 'https://github.com/yancanmao/npu-private-cloud-ops-skill/blob/02b8fea242d5fcf49e43344b2a6c0db4e03418d2/'; // pragma: allowlist secret - reviewed public skill revision
   let catalog;
   let terminalEvidence;
@@ -38,7 +38,7 @@
     text('entry-install-note',
       'Use Python 3.10+, Git and a virtual environment. The shared package indexes, verifies and reads source files; each task uses its own evaluation client. Store data outside the repository.',
       '准备 Python 3.10+、Git 和虚拟环境。共用组件负责索引、校验与读取原文件，各任务使用对应评测客户端。数据存放在仓库外。');
-    document.getElementById('entry-install').textContent = `git clone https://github.com/vLLM-HUST/vllm-hust-benchmark.git\ncd vllm-hust-benchmark\ngit checkout --detach ${REV}\npython3 -m venv .venv\n. .venv/bin/activate\npython -m pip install -e .\npython -m pip install -e "./workload-preparation[data]"\npython -m vllm_hust_benchmark.workload_data source-plan GSM8K\npython -m vllm_hust_workload_data.catalog download-plan GSM8K`;
+    document.getElementById('entry-install').textContent = `git clone https://github.com/vLLM-HUST/llm-workloads-and-benchmarks.git\ncd llm-workloads-and-benchmarks\ngit checkout --detach ${REV}\npython3 -m venv .venv\n. .venv/bin/activate\npython -m pip install -e .\npython -m pip install -e "./workload-preparation[data]"\npython -m vllm_hust_benchmark.workload_data source-plan GSM8K\npython -m vllm_hust_workload_data.catalog download-plan GSM8K`;
     text('entry-install-output',
       'Output: source entrypoints and a download plan with pinned files, URLs and SHA hashes. Windows: use py -3 -m venv .venv and .venv\\Scripts\\Activate.ps1; use the Python download example below instead of POSIX shell syntax.',
       '输出：来源入口及含固定文件、URL、SHA 的下载计划。Windows 使用 py -3 -m venv .venv 和 .venv\\Scripts\\Activate.ps1；下载可用下方跨平台 Python 示例。');
@@ -193,7 +193,7 @@ python3 bootstrap_terminal_arm64.py status --directory "$RUN_DIR"`,
       "批次方案使用 linux/amd64 镜像，请选择对应架构的后端。扩展 ARM64 任务时，逐题检查镜像、依赖、参考解和评分器。")));
     const preparation = section('terminal-preparation', t('2. Fetch, verify and prepare (operator commands)', '2. 获取、校验与准备（运维命令）'), t('Prepare the task environment in a new private workspace; model execution follows in the next step.', '在新的私有工作目录准备任务环境，下一步运行模型任务。'), advanced);
     appendStep(preparation, t('Install the pinned client', '安装固定客户端'),
-      `git clone https://github.com/vLLM-HUST/vllm-hust-benchmark.git\ncd vllm-hust-benchmark\ngit checkout --detach ${AGENT_REV}\npython3.12 -m venv "$HOME/terminal-client"\n. "$HOME/terminal-client/bin/activate"\npython -m pip install harbor==0.24.0\npython -m pip freeze > "$HOME/terminal-client-requirements.txt"\nharbor run --help\ndocker version\ndocker compose version`,
+      `git clone https://github.com/vLLM-HUST/llm-workloads-and-benchmarks.git\ncd llm-workloads-and-benchmarks\ngit checkout --detach ${AGENT_REV}\npython3.12 -m venv "$HOME/terminal-client"\n. "$HOME/terminal-client/bin/activate"\npython -m pip install harbor==0.24.0\npython -m pip freeze > "$HOME/terminal-client-requirements.txt"\nharbor run --help\ndocker version\ndocker compose version`,
       t("Create a separate client environment and record its resolved dependencies and execution image.", "创建独立客户端环境，记录安装的依赖版本和执行环境镜像。"));
     appendStep(preparation, t('Retrieve the fixed task and image metadata, then generate jobs', '获取固定任务与镜像元数据，再生成 job'),
       `python scripts/fetch_pyramidkv_terminal.py --assets "$HOME/terminal-assets"\npython scripts/prepare_pyramidkv_terminal.py --assets "$HOME/terminal-assets" --output "$HOME/terminal-plan" --api-base https://MODEL_HOST/v1 --validate-harbor`,
