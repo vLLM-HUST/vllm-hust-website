@@ -224,6 +224,37 @@ class TestExternalLinks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit.request(url, api="private")
 
+    def test_public_download_credential_never_follows_a_redirect(self):
+        module = importlib.util.spec_from_file_location(
+            "pinned_files", SCRIPT.with_name("check_downloads.py")
+        )
+        pinned = importlib.util.module_from_spec(module)
+        module.loader.exec_module(pinned)
+        url = next(
+            u for u, _, _ in pinned.FILES if u.startswith("https://api.github.com/")
+        )
+        req = pinned.download_request(url, "example")
+        self.assertEqual(req.get_header("Authorization"), "Bearer example")
+        for other in [
+            url + "0",
+            url.replace("https:", "http:"),
+            url.replace("api.github.com", "example.org"),
+            pinned.FILES[0][0],
+        ]:
+            self.assertFalse(
+                pinned.download_request(other, "example").has_header("Authorization")
+            )
+        redirect = pinned.ReleaseRedirect().redirect_request(
+            req,
+            None,
+            302,
+            "Found",
+            {},
+            "https://release-assets.githubusercontent.com/archive",
+        )
+        self.assertFalse(redirect.has_header("Authorization"))
+        self.assertFalse(pinned.download_request(url).has_header("Authorization"))
+
     def test_exact_download_receipt_supersedes_redundant_request(self):
         url = PAGE + "/report.zip?ref=fixed"
         pins = [(url, 12, "a" * 64)]

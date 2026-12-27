@@ -46,16 +46,28 @@ class ReleaseRedirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def verify(url, size, digest):
+def download_request(url, token=None):
+    parts = urlsplit(url)
+    use_api = (
+        parts.scheme == "https"
+        and parts.netloc == "api.github.com"
+        and any(url == pinned for pinned, _, _ in FILES)
+    )
     req = Request(
         url,
         headers={
-            "Accept": "application/vnd.github.raw+json"
-            if "api.github.com/" in url
-            else "*/*",
+            "Accept": "application/vnd.github.raw+json" if use_api else "*/*",
             "User-Agent": "Site-release-verifier",
         },
     )
+    # This is the ephemeral read-only workflow credential, never a cross-repository secret.
+    if use_api and token:
+        req.add_unredirected_header("Authorization", "Bearer " + token)
+    return req
+
+
+def verify(url, size, digest):
+    req = download_request(url, os.getenv("GITHUB_TOKEN"))
     with build_opener(ReleaseRedirect()).open(req, timeout=45) as resp:
         if resp.status != 200:
             return "retry", f"HTTP {resp.status}"
