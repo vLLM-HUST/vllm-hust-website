@@ -85,6 +85,12 @@ def test_coder_guide_has_one_user_workflow_without_unrelated_api_warning():
     assert "请 ops 准备 CPU 执行工作区" not in js
     assert "1. 创建自己的 Coder CPU 工作区" in js
     assert "平台助手（可选）" in js
+    assert "coder.sage.org.ai:" not in js and "swe-bench-pro-artifacts" not in js
+    assert "https://coder-9443.sage.org.ai/" in js
+    assert "BASE=https://vllm-hust.sage.org.ai/downloads/swe-bench-pro" in js
+    assert "Accept: application/vnd.github.raw+json" in js
+    assert "bootstrap_terminal_arm64.py?ref=$REF" in js
+    assert "sha256sum --check &&" in js
 
 
 def test_swe_self_service_commands_resolve_to_verified_published_assets():

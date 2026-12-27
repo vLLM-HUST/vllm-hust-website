@@ -86,7 +86,7 @@
     // aliases, so check the linked path before GitHub redirects it.
     const SIGN_IN_REQUIRED = new Set([
         'ride-lab/sage',
-        'vllm-hust/cccf-domestic-inference-engine-survey',
+        'intellistream/cccf-domestic-inference-engine-survey',
         'vllm-hust/extension-manager',
         'vllm-hust/pegaflow-hust',
         'vllm-hust/superload',
@@ -108,7 +108,12 @@
             const target = new URL(link.href, location.href);
             const parts = target.pathname.split('/').filter(Boolean);
             if (target.hostname === 'github.com') {
-                const repo = parts.slice(0, 2).join('/').toLowerCase();
+                let repo = parts.slice(0, 2).join('/').toLowerCase();
+                if (repo === 'vllm-hust/cccf-domestic-inference-engine-survey') {
+                    target.pathname = target.pathname.replace(/^\/vllm-hust\//i, '/intellistream/');
+                    repo = 'intellistream/cccf-domestic-inference-engine-survey';
+                    if (link.href !== target.href) link.href = target.href;
+                }
                 if (repo === 'vllm-hust/vllm-hust-benchmark' && parts[2] === 'issues') {
                     target.pathname = target.pathname.replace('/vllm-hust-benchmark/', '/llm-workloads-and-benchmarks/');
                     if (link.href !== target.href) link.href = target.href;

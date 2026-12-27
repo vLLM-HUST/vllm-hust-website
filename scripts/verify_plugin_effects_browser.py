@@ -796,7 +796,14 @@ def main():
                         expect(card.locator(".plugin-launch-tooltip")).to_contain_text(
                             "SuperLoadHybridConnector"
                         )
-                        guide = card.locator('a[href$="/docs/qwen35-tp2.md"]')
+                        commit = "7f4f6b8d32b2d4ea4d0a65b74748337b13478f6c"  # pragma: allowlist secret
+                        expect(
+                            card.locator(".plugin-launch-tooltip code")
+                        ).to_contain_text(f"SuperLoad.git@{commit}")
+                        guide = card.locator(f'a[href$="/{commit}/docs/qwen35-tp2.md"]')
+                        expect(
+                            card.locator(f'a[href*="/{commit}/README.md#"]')
+                        ).to_be_visible()
                         expect(guide).to_be_visible()
                         expect(guide).to_contain_text(
                             "双卡配置与限制" if lang == "zh" else "TP2 configuration"

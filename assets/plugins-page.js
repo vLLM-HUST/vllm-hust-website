@@ -756,18 +756,18 @@
     preview: { en: "Preview", zh: "能力预览" }
   };
   const quickStarts = {
-    superload: {
+    superload: ((superLoadCommit) => ({
       title_en: "Install and start SuperLoad",
       title_zh: "安装并启动 SuperLoad",
-      note_en: "The command above uses single-device dense KV. Qwen3.5-35B-A3B requires SuperLoadHybridConnector, TP2, hybrid cache management and a separate aligned prefix store. The optional host_cache_mib budget applies per rank. Append superload to VLLM_PLUGINS if set.",
-      note_zh: "上方命令适用于单卡标准 KV。Qwen3.5-35B-A3B 请使用 SuperLoadHybridConnector、TP2 和混合缓存管理，单独生成对齐的前缀库。可选的 host_cache_mib 按每个 rank 计。若已设置 VLLM_PLUGINS，请追加 superload。",
-      guide: "https://github.com/vLLM-HUST/SuperLoad#安装与启动",
+      note_en: "Use the pinned 0.3.0 plugin in a separate environment. The research package uses the same Python name. Prepare kv-transfer.json from the guide. Use the install command here for both configurations. The command above uses single-device dense KV. Qwen3.5-35B-A3B requires SuperLoadHybridConnector, TP2, hybrid cache management and a separate aligned prefix store. Append superload to VLLM_PLUGINS if set.",
+      note_zh: "请在独立环境安装指定的 0.3.0 插件，避免与同名研究包混装。按指南准备 kv-transfer.json，单卡和双卡都用本页的固定版本安装命令。上方命令适用于单卡标准 KV。Qwen3.5-35B-A3B 请使用 SuperLoadHybridConnector、TP2 和混合缓存管理，单独生成对齐的前缀库。若已设置 VLLM_PLUGINS，请追加 superload。",
+      guide: `https://github.com/vLLM-HUST/SuperLoad/blob/${superLoadCommit}/README.md#安装与启动`,
       guide_en: "Configuration and rollback guide →",
       guide_zh: "配置与回滚指南 →",
-      release: "https://github.com/vLLM-HUST/SuperLoad/blob/main/docs/qwen35-tp2.md",
+      release: `https://github.com/vLLM-HUST/SuperLoad/blob/${superLoadCommit}/docs/qwen35-tp2.md`,
       release_en: "Qwen3.5-35B-A3B · TP2 configuration and limitations →",
       release_zh: "Qwen3.5-35B-A3B 双卡配置与限制 →",
-      command: String.raw`python -m pip install --no-deps "git+https://github.com/vLLM-HUST/SuperLoad.git"
+      command: String.raw`python -m pip install --no-deps "git+https://github.com/vLLM-HUST/SuperLoad.git@${superLoadCommit}"
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 export VLLM_WORKER_MULTIPROC_METHOD=spawn
 export VLLM_HUST_SUPERLOAD_ENABLE=1
@@ -776,7 +776,7 @@ vllm serve /path/to/Qwen2.5-3B-Instruct \
   --block-size 128 --max-model-len 6144 --max-num-batched-tokens 6144 \
   --disable-hybrid-kv-cache-manager --no-enable-prefix-caching \
   --kv-transfer-config "$(cat kv-transfer.json)"`
-    },
+    }))("7f4f6b8d32b2d4ea4d0a65b74748337b13478f6c"), // pragma: allowlist secret - plugin 0.3.0
     muxpd: {
       title_en: "Install and explicitly enable MuxPD",
       title_zh: "安装并显式启用 MuxPD",
