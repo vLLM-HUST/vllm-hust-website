@@ -1835,6 +1835,9 @@ def test_research_output_excludes_unpublished_artifacts() -> None:
     assert js_text.count("status: { en: 'Published · SC 2026'") == 2
     assert "10.12142/ZTETJ.202604002" in js_text
     assert "pap547.html" in js_text and "pap1108.html" in js_text
+    assert "https://github.com/CGCL-codes/BidKV" in js_text
+    for paper in ("pap547", "pap1108"):
+        assert f"conference-program.com/presentation/?id={paper}&" in js_text
     assert js_text.count("category: 'publication'") == 3
     assert "adaptive-selector-plugin" not in js_text
     assert "fcs-domestic-chip-llm-recsys" not in js_text

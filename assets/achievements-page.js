@@ -103,7 +103,11 @@
                     href: 'https://sc26.supercomputing.org/proceedings/papers/paper_pages/pap547.html',
                 },
                 {
-                    label: { en: 'Repository', zh: '成果仓库' },
+                    label: { en: 'Conference program', zh: '会议议程' },
+                    href: 'https://sc26.conference-program.com/presentation/?id=pap547&sess=sess230',
+                },
+                {
+                    label: { en: 'Ascend integration', zh: '昇腾适配' },
                     href: 'https://github.com/vLLM-HUST/vllm-ascend-hust-diffspec',
                 },
             ],
@@ -133,12 +137,16 @@
                     href: 'https://sc26.supercomputing.org/proceedings/papers/paper_pages/pap1108.html',
                 },
                 {
+                    label: { en: 'Conference program', zh: '会议议程' },
+                    href: 'https://sc26.conference-program.com/presentation/?id=pap1108&sess=sess210',
+                },
+                {
                     label: { en: 'Open PDF', zh: '查看 PDF' },
                     href: './assets/papers/bidkv-sc2026.pdf',
                 },
                 {
-                    label: { en: 'Repository', zh: '成果仓库' },
-                    href: 'https://github.com/vLLM-HUST/vllm-hust-bidkv',
+                    label: { en: 'Public artifact', zh: '公开成果仓库' },
+                    href: 'https://github.com/CGCL-codes/BidKV',
                 },
             ],
         },

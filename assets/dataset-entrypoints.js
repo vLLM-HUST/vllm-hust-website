@@ -104,6 +104,7 @@
       "在 Coder 中选择模板创建 CPU 工作区，连接模型 API，即可在独立 Docker 沙箱中运行 Agent。"), root);
     const sweLinks = el('p', undefined, 'entry-links');
     sweLinks.append(link(t('Coder workspace instructions', 'Coder 工作区操作说明'), AGENT_BASE + 'docs/SWE_BENCH_PRO.zh-CN.md#coder-上的执行结构docker-in-docker-沙箱'), link(t('Complete run and grading guide', '完整运行与评分指南'), AGENT_BASE + 'docs/SWE_BENCH_PRO.zh-CN.md'), link(t('Platform assistant (optional)', '平台助手（可选）'), OPS + 'references/swe-bench-pro.md'));
+    sweLinks.append(link(t('Open Coder', '打开 Coder'), 'https://coder-9443.sage.org.ai/'));
     swe.append(sweLinks);
     swe.append(el('p', t("Status · 2026-10-31: workspace creation and environment preparation passed with a fresh ordinary-user workspace. Agent and official grading results are recorded in the complete guide.",
       "状态 · 2026-10-31：普通用户新建工作区与环境准备已通过验证。Agent 运行结果和官方评分见完整指南。")));
@@ -114,18 +115,18 @@
       `MODEL_API=https://MODEL_HOST/v1
 MODEL_NAME=openai/SERVED_MODEL_NAME
 export PIP_INDEX_URL="\${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"
-BASE=https://coder.sage.org.ai:9443/swe-bench-pro-artifacts
+BASE=https://vllm-hust.sage.org.ai/downloads/swe-bench-pro
 REV=33efa2a4ce065bcd6d25ab387ddffd85b3826a3f # pragma: allowlist secret
 BUNDLE_SHA=fcf21b81bc91e569ab57ebb43791a0a4b7b1b8678dd5dc3487ad931c57e5e7b8 # pragma: allowlist secret
-curl --fail --location "$BASE/$REV/bootstrap_swe_bench_pro.py" --output bootstrap_swe_bench_pro.py
-echo 'f4700673883af8447442c89193881efa314649cb949b2fdca00bf8ea88fecea9  bootstrap_swe_bench_pro.py' | sha256sum --check # pragma: allowlist secret
+curl --fail --location "$BASE/$REV/bootstrap_swe_bench_pro.py" --output bootstrap_swe_bench_pro.py &&
+echo 'f4700673883af8447442c89193881efa314649cb949b2fdca00bf8ea88fecea9  bootstrap_swe_bench_pro.py' | sha256sum --check && # pragma: allowlist secret
 python3 bootstrap_swe_bench_pro.py --source-revision "$REV" \\
   --source-bundle-url "$BASE/$REV/runtime.tar.gz" \\
   --source-bundle-sha256 "$BUNDLE_SHA" \\
   --crane-archive-url "$BASE/crane-v0.20.3-linux-arm64.tar.gz" \\
   --work "$HOME/swe-pro-first" --model-api "$MODEL_API" --model-name "$MODEL_NAME" --run`,
-      t("The template supplies Linux ARM64, Python and isolated Docker. Choose a new absolute work path. Omit --run to prepare the environment only; use --resume with matching settings to continue in an existing directory.",
-        "模板提供 Linux ARM64、Python 和独立 Docker。使用新的绝对工作路径；省略 --run 可仅准备环境，继续已有目录时使用相同配置并加上 --resume。"));
+      t("Use the download URLs below in place of legacy Coder artifact URLs in the archived guide. The template supplies Linux ARM64, Python and isolated Docker. Choose a new absolute work path. Omit --run to prepare the environment only; use --resume with matching settings to continue in an existing directory.",
+        "旧版指南中的 Coder 制品地址已停用，下载请使用本页命令。模板提供 Linux ARM64、Python 和独立 Docker。使用新的绝对工作路径；省略 --run 可仅准备环境，继续已有目录时使用相同配置并加上 --resume。"));
     appendStep(swe, t('3. Inspect the Agent result, then grade the saved patch', '3. 检查 Agent 结果，再对保存的补丁独立评分'), `WORK="$HOME/swe-pro-first"
 "$WORK/client/bin/python" -m vllm_hust_benchmark.swe_bench_pro grade \\
   --settings "$WORK/settings-private.json" --inputs "$WORK/inputs" \\
@@ -155,16 +156,18 @@ python3 bootstrap_swe_bench_pro.py --source-revision "$REV" \\
     appendStep(terminal, t('1. Create a Coder workspace', '1. 创建 Coder 工作区'), null,
       t('Select Agent Benchmark · CPU in Coder, choose at least 20 GiB of home storage, and open the terminal. This CPU template also supports the Terminal task and supplies isolated Docker and Python 3.12.',
         '在 Coder 中选择 Agent Benchmark · CPU 模板，家目录选择至少 20 GiB，创建后打开终端。这个 CPU 模板也支持 Terminal 单题，提供独立 Docker 和 Python 3.12。'));
-    terminal.append(link(t('Open Coder', '打开 Coder'), 'https://coder.sage.org.ai:9443'));
-    const download = section('terminal-arm64-download', t('2. Download the entry script', '2. 下载入口脚本'), t('Download the pinned script and verify its SHA256.', '下载固定脚本并核对 SHA256。'), terminal);
+    terminal.append(link(t('Open Coder', '打开 Coder'), 'https://coder-9443.sage.org.ai/'));
+    const download = section('terminal-arm64-download', t('2. Download the entry script', '2. 下载入口脚本'), t('Download the pinned script from GitHub. Continue only if the SHA-256 check succeeds.', '从 GitHub 下载固定版本脚本，SHA-256 校验通过后再继续。'), terminal);
     download.append(code(`SHA=5b468a8a20750148c59f0a112f4bded579bd28abcd0908bea5356c2da6a21871 # pragma: allowlist secret
-BASE=https://coder.sage.org.ai:9443/swe-bench-pro-artifacts/terminal
-curl --fail --location "$BASE/$SHA/bootstrap_terminal_arm64.py" --output bootstrap_terminal_arm64.py
+BASE=https://api.github.com/repos/vLLM-HUST/llm-workloads-and-benchmarks/contents/scripts
+REF=980f89884a7036526adca2c5811fd69189c8187d # pragma: allowlist secret
+curl --fail --location -H 'Accept: application/vnd.github.raw+json' "$BASE/bootstrap_terminal_arm64.py?ref=$REF" --output bootstrap_terminal_arm64.py &&
 echo "$SHA  bootstrap_terminal_arm64.py" | sha256sum --check`));
     appendStep(terminal, t('3. Prepare the environment and check the grader', '3. 准备环境并检查评分器'),
       `RUN_DIR="$HOME/terminal-first"
 BASE_IMAGE=docker.m.daocloud.io/library/python@sha256:608b27b2db85abf38d81685085cd1166a5ed7ada66549f0dfe53a75bb830cd5d # pragma: allowlist secret
-python3 bootstrap_terminal_arm64.py prepare --directory "$RUN_DIR" --base-image-ref "$BASE_IMAGE"
+echo "$SHA  bootstrap_terminal_arm64.py" | sha256sum --check &&
+python3 bootstrap_terminal_arm64.py prepare --directory "$RUN_DIR" --base-image-ref "$BASE_IMAGE" &&
 python3 bootstrap_terminal_arm64.py controls --directory "$RUN_DIR"`,
       t('The script installs Harbor and Compose, verifies the fixed inputs, and builds the ARM64 task image through a pinned registry mirror. After READY, the controls check an empty answer and the reference solution in separate sandboxes.',
         '脚本安装 Harbor 和 Compose，校验固定输入，通过镜像源下载基础镜像并构建 ARM64 任务。出现 READY 后，正负控制会分别在新沙箱检查空答案和参考解。'));

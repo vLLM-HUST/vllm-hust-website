@@ -106,12 +106,13 @@ def test_resources_navigation_lists_two_distinct_verified_cluster_frontends() ->
     assert "4 台 RDMA 互联的 8 卡机器，合计 32 张昇腾 910B2" in page
     assert "48 张昇腾 910B2" in page
     assert "数十张" not in page
-    for port in (9443, 9450):
-        url = (
-            f"https://coder.sage.org.ai:{port}/login?redirect=%2Fworkspaces%3Ffilter%3D"
+    for cluster in (9443, 9450):
+        assert (
+            f"https://coder-{cluster}.sage.org.ai/login?redirect=%2Fworkspaces%3Ffilter%3D"
+            in page
         )
-        assert url in page
-    assert "https://coder.sage.org.ai:9450/https://" not in page
+    assert "coder.sage.org.ai:" not in page
+    assert "· port " not in page and "端口" not in page
 
 
 def test_current_results_and_guide_are_in_shared_navigation() -> None:
