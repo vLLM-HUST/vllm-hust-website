@@ -81,6 +81,8 @@ jobs:
           python publication-policy/scripts/build_public_site.py \
             --website website --output public-site \
             --policy-revision 08a41eb21c22ec356f96f63e14275c9725921663
+      - name: Build a responsive view of the frozen R10 report
+        run: python website/scripts/build_r10_view.py public-site
       - name: Attach verified deployment provenance
         run: cp "$RUNNER_TEMP/release-sources.json" public-site/deployment-provenance.json
       - name: Verify the final public comparison page

@@ -82,6 +82,8 @@ jobs:
             --website . --output "$RUNNER_TEMP/public-site" \
             --policy-revision 08a41eb21c22ec356f96f63e14275c9725921663
 
+      - name: Build a responsive view of the frozen R10 report
+        run: python scripts/build_r10_view.py "$RUNNER_TEMP/public-site"
       - name: Check release boundaries and site regressions
         run: |
           python scripts/check_site_freshness.py
@@ -138,6 +140,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/assemble_dataset_entrypoints.py
+      - name: Assemble the report reader for browser checks
+        run: python scripts/build_r10_view.py .
       - name: Verify rendered desktop and mobile pages
         env:
           GH_TOKEN: ${{ github.token }}

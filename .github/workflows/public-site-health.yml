@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  production:
+  inventory:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -36,13 +36,44 @@ jobs:
       - name: Verify published downloads
         if: ${{ !cancelled() }}
         run: python scripts/check_downloads.py --output "$RUNNER_TEMP/site-health/downloads.json"
+      - name: Save isolated public inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: health-input
+          path: ${{ runner.temp }}/site-health/
+          if-no-files-found: error
+          retention-days: 1
+
+  production:
+    needs: inventory
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: site-link-audit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            assets/site.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: health-input
+          path: ${{ runner.temp }}/site-health/
       - name: Check external targets
-        if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          EXTERNAL_GITHUB_TOKEN: ${{ secrets.SITE_AUDIT_READ_TOKEN }}
+          SITE_VLLM_CONTENTS: ${{ secrets.SITE_VLLM_CONTENTS }}
+          SITE_VLLM_METADATA: ${{ secrets.SITE_VLLM_METADATA }}
+          SITE_VLLM_ISSUES: ${{ secrets.SITE_VLLM_ISSUES }}
+          SITE_INTELLISTREAM_METADATA: ${{ secrets.SITE_INTELLISTREAM_METADATA }}
+          SITE_RIDE_METADATA: ${{ secrets.SITE_RIDE_METADATA }}
+          SITE_AUDIT_REQUIRED: ${{ vars.SITE_AUDIT_REQUIRED }}
         run: |
-          python scripts/check_external_links.py \
+          python3 -ES scripts/check_external_links.py \
             --input "$RUNNER_TEMP/site-health/links.json" \
             --downloads "$RUNNER_TEMP/site-health/downloads.json" \
             --output "$RUNNER_TEMP/site-health/external.json"

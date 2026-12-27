@@ -5,7 +5,7 @@ import copy
 import hashlib
 import json
 import os
-from decimal import Decimal, ROUND_FLOOR
+from decimal import ROUND_FLOOR, Decimal
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -1048,9 +1048,13 @@ def assert_submission_assessment(page, root, entry, url, lang):
         expect(row).to_contain_text(f"{float(evidence['reduction_percent']):.2f}%")
     panel.locator("summary").click()
     if entry.get("submission_report"):
-        expect(
-            assessment.locator('[href="./' + entry["submission_report"]["path"] + '"]')
-        ).to_be_visible()
+        original = assessment.locator(
+            '[href="./' + entry["submission_report"]["path"] + '"]'
+        )
+        expect(original).to_be_visible()
+        if entry["id"] == "r10":
+            expect(original).to_have_attribute("download", "report.html")
+            expect(assessment.locator('a[href="./archive/r10.html"]')).to_be_visible()
     assert_current_compute_reference(root, entry, lang)
 
 

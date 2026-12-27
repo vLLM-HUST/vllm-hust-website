@@ -2,6 +2,7 @@
 
 import hashlib
 import importlib.util
+import os
 import sys
 import tempfile
 import unittest
@@ -106,11 +107,28 @@ class InventoryTests(unittest.TestCase):
         ):
             self.assertNotEqual(digest(changed, live=True), expected)
 
-    def test_frozen_r10_warning_cannot_mask_changes_or_other_pages(self):
-        check = site.policy.historical_overflow
-        name, digest = site.policy.R10_PATH, site.policy.R10_HASH
-        self.assertTrue(check(name, 390, 14, digest))
-        self.assertFalse(check(name, 390, 15, digest))
-        self.assertFalse(check(name, 1440, 14, digest))
-        self.assertFalse(check(name, 390, 14, "changed"))
-        self.assertFalse(check("/index.html", 390, 14, digest))
+    def test_reader_uses_frozen_input_and_preserves_relative_evidence(self):
+        root = Path(os.environ.get("BENCHMARK_ROOT", site.BASE))
+        path = root / site.policy.R10_PATH.lstrip("/")
+        if not path.is_file():
+            self.skipTest("run with the pinned benchmark projection")
+        original = path.read_bytes()
+        result = site.render_r10(original)
+        with self.assertRaisesRegex(ValueError, "digest"):
+            site.render_r10(original + b"!")
+        directory = (".." + site.policy.R10_PATH.rsplit("/", 1)[0]).encode()
+        self.assertIn(directory + b"/fixed-five.svg", result)
+        self.assertIn(directory + b"/summary.json", result)
+        self.assertIn(b'download="report.html"', result)
+        self.assertEqual(original.count(b"<table"), result.count(b"<table"))
+        record, view = site.verify_archive_bytes(original, original, False)
+        self.assertEqual(record["source_sha256"], record["download_sha256"])
+        self.assertEqual(view, result)
+
+    def test_original_and_download_are_both_required(self):
+        root = Path(os.environ.get("BENCHMARK_ROOT", site.BASE))
+        path = root / site.policy.R10_PATH.lstrip("/")
+        original = path.read_bytes() if path.is_file() else b"<style></style>"
+        for left, right in [(original + b"!", original), (original, original + b"!")]:
+            with self.assertRaisesRegex(ValueError, "digest"):
+                site.verify_archive_bytes(left, right, False)

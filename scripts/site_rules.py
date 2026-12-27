@@ -18,8 +18,9 @@ ALIASES = {
 }
 
 
-# Byte-identical historical evidence. Linux Chromium renders the second table
-# 14 px past the viewport. This is a warning only for the published original.
+# The published HTML is an immutable evidence asset. Readers use R10_VIEW.
+R10_VIEW = "/archive/r10.html"
+R10_DOWNLOAD = "/archive/r10-original.bin"
 R10_PATH = "/data/r10-35b-paired-full-20261125/report.html"
 R10_HASH = "bf1d5a821e6cbdbf15191ac0e5b2d6d0c51ec9326858234e39e70a4ba47464a9"  # pragma: allowlist secret - frozen HTML
 
@@ -36,14 +37,10 @@ EDGE_SUFFIX = re.compile(
 )
 
 
-def report_digest(body, *, live):
-    if live and EDGE_SUFFIX.fullmatch(body, R10_BYTES):
-        return hashlib.sha256(body[:R10_BYTES]).hexdigest()
+def report_digest(body, *, live, size=R10_BYTES):
+    if live and EDGE_SUFFIX.fullmatch(body, size):
+        return hashlib.sha256(body[:size]).hexdigest()
     return hashlib.sha256(body).hexdigest()
-
-
-def historical_overflow(name, width, pixels, digest):
-    return name == R10_PATH and width == 390 and 1 < pixels <= 14 and digest == R10_HASH
 
 
 def entries(root):
@@ -69,6 +66,8 @@ async def live_pages(client):
 
 
 def language_ok(name, actual, expected):
+    if name == R10_VIEW:
+        return actual == "zh-CN"
     return name.startswith("/data/") or actual.startswith(
         "en" if name == "/wheels/r8.html" else expected
     )
@@ -78,6 +77,24 @@ async def ready(page, name, lang):
     if name in ALIASES:
         await page.wait_for_url("**" + ALIASES[name], timeout=12000)
         await page.wait_for_load_state("networkidle")
+    if name == R10_VIEW:
+        await page.locator(
+            'a[download="report.html"][href="./r10-original.bin"]'
+        ).wait_for(state="visible", timeout=5000)
+        if page.viewport_size["width"] == 320:
+            await page.locator("details").evaluate_all(
+                "nodes => nodes.forEach(n => n.open = true)"
+            )
+        if not await page.evaluate("""() => {
+            const tables = [...document.querySelectorAll('table')];
+            return tables.length === 2 && tables.every(table => {
+                const bounds = table.getBoundingClientRect();
+                return bounds.left >= 0 && bounds.right <= innerWidth && bounds.width > 0 &&
+                  [...table.querySelectorAll('th,td')].every(cell =>
+                    cell.scrollWidth <= cell.clientWidth + 1 && cell.clientHeight > 0);
+            });
+        }"""):
+            raise ValueError("R10 table missing, clipped or outside the viewport")
     path = urlsplit(page.url).path
     selector = {
         "/plugins.html": "#superload .plugin-launch-icon",
