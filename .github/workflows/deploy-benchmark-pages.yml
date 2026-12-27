@@ -108,6 +108,20 @@ jobs:
           python website/scripts/verify_controlplane_browser.py --url http://127.0.0.1:8771 --output website/output/controlplane
           python website/scripts/verify_dataset_standard_browser.py http://127.0.0.1:8771/dataset-standard.html --output website/output/dataset-standard
           GH_TOKEN="${{ github.token }}" python website/scripts/verify_public_site_browser.py --root public-site --url http://127.0.0.1:8771 --output website/output/public-site-audit
+      - name: Check release boundaries and site regressions
+        run: |
+          python website/scripts/check_site_freshness.py
+      - name: Render every public page before publication
+        timeout-minutes: 10
+        run: |
+          python website/scripts/check_site.py --root public-site --output "$RUNNER_TEMP/build-health"
+      - name: Save public page and link inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-site-health
+          path: ${{ runner.temp }}/build-health/
+          retention-days: 14
       - name: Upload public comparison verification
         if: always()
         uses: actions/upload-artifact@v4

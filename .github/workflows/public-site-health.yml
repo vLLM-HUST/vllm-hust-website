@@ -1,0 +1,55 @@
+name: Public site health
+
+on:
+  schedule:
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-site-health
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Check reviewed content and versions
+        run: python scripts/check_site_freshness.py
+      - name: Render production pages and collect links
+        if: ${{ !cancelled() }}
+        run: python scripts/check_site.py --live --output "$RUNNER_TEMP/site-health"
+      - name: Verify published downloads
+        if: ${{ !cancelled() }}
+        run: python scripts/check_downloads.py --output "$RUNNER_TEMP/site-health/downloads.json"
+      - name: Check external targets
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EXTERNAL_GITHUB_TOKEN: ${{ secrets.SITE_AUDIT_READ_TOKEN }}
+        run: |
+          python scripts/check_external_links.py \
+            --input "$RUNNER_TEMP/site-health/links.json" \
+            --output "$RUNNER_TEMP/site-health/external.json"
+      - name: Save findings including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-site-health
+          path: ${{ runner.temp }}/site-health/
+          if-no-files-found: error
+          retention-days: 30
