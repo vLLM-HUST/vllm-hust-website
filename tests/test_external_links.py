@@ -1,0 +1,163 @@
+"""Deterministic regression cases for the scheduled external URL checker."""
+
+import importlib.util
+import json
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_external_links.py"
+spec = importlib.util.spec_from_file_location("external", SCRIPT)
+audit = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(audit)
+
+PAGE = "https://example.org/guide"
+OK = (200, None, "text/html", b"<html>")
+MISSING = (404, None, "", b"")
+
+
+def reply(response):
+    return lambda *_args, **_kwargs: response
+
+
+class TestExternalLinks(unittest.TestCase):
+    def test_retries_and_get_fallback(self):
+        methods = []
+        responses = iter([(405, None, "", b""), MISSING, OK])
+
+        def send(_url, method):
+            methods.append(method)
+            return next(responses)
+
+        pauses = []
+        self.assertEqual(audit.check(PAGE, send, pauses.append)[0], "ok")
+        self.assertEqual(methods, ["HEAD", "GET", "HEAD"])
+        self.assertEqual(len(pauses), 1)
+
+    def test_statuses_are_distinct(self):
+        for code, expected in [
+            (401, "blocked"),
+            (403, "blocked"),
+            (404, "broken"),
+            (410, "broken"),
+            (429, "retry"),
+            (503, "retry"),
+            (202, "retry"),
+        ]:
+            with self.subTest(code=code):
+                result = audit.check(PAGE, reply((code, None, "", b"")), lambda _: None)
+                self.assertEqual(result[0], expected)
+
+    def test_network_error_does_not_reveal_secrets(self):
+        def fail(*_args):
+            raise TimeoutError("not-for-output")
+
+        result = audit.check(PAGE, fail, lambda _: None)
+        self.assertEqual(result, ("retry", "TimeoutError"))
+        self.assertEqual(audit.display(PAGE + "?sig=not-for-output#section"), PAGE)
+        self.assertNotIn("user", audit.display("https://user@example.org/"))
+
+    def test_unsafe_redirects_and_internal_networks(self):
+        for location in (
+            "http://example.net/",
+            "file:///etc/hosts",
+            "https://user@example.net/",
+        ):
+            with self.subTest(location=location):
+                result = audit.check(
+                    PAGE, reply((302, location, "", b"")), lambda _: None
+                )
+                self.assertEqual(result[0], "broken")
+        for host in ("127.0.0.1", "::1", "169.254.169.254", "10.0.1.1"):
+            with self.assertRaises(ValueError):
+                audit.public_socket((host, 443), 0.1, None)
+
+    def test_downloads_reject_login_html_and_bad_signatures(self):
+        for path in [
+            "/a.pdf",
+            "/a.whl",
+            "/a.zip",
+            "/releases/download/v1/asset",
+            "/bootstrap_terminal_arm64.py",
+        ]:
+            with self.subTest(path=path):
+                self.assertEqual(audit.probe(PAGE + path, reply(OK))[0], "broken")
+        raw = (206, None, "application/octet-stream", b"%PDF-1.7")
+        self.assertEqual(audit.probe(PAGE + "/x.pdf", reply(raw))[0], "ok")
+        self.assertEqual(audit.probe(PAGE + "/x.zip", reply(raw))[0], "broken")
+        self.assertEqual(
+            audit.probe("https://github.com/example/repo/blob/main/a.pdf", reply(OK))[
+                0
+            ],
+            "ok",
+        )
+
+    def test_repo_access_and_missing_file_are_separate(self):
+        repo = "example/project"
+        target = audit.parse(f"https://github.com/{repo}/blob/main/docs/guide.md")
+        self.assertEqual(
+            audit.private_target(target, repo, reply(MISSING))[0], "restricted"
+        )
+
+        def send(url, api):
+            self.assertEqual(api, "private")
+            self.assertTrue(
+                url.startswith("https://api.github.com/repos/example/project")
+            )
+            return MISSING if "/contents/" in url else OK
+
+        self.assertEqual(audit.private_target(target, repo, send)[0], "broken")
+        self.assertEqual(
+            audit.probe("https://github.com/example/unknown", reply(MISSING))[0],
+            "broken",
+        )
+
+    def test_release_tag_without_the_requested_attachment_is_not_enough(self):
+        repo = "example/project"
+        target = audit.parse(
+            f"https://github.com/{repo}/releases/download/v1/engine.zip"
+        )
+        for name, status in [("engine.zip", "ok"), ("other.zip", "broken")]:
+            data = json.dumps(
+                {"assets": [{"name": name, "state": "uploaded"}]}
+            ).encode()
+            self.assertEqual(
+                audit.private_target(target, repo, reply((200, None, "", data)))[0],
+                status,
+            )
+
+    def test_single_tree_query_for_pinned_blobs_and_partial_fallback(self):
+        urls = [
+            f"https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/{'a' * 40}/{i}.md"
+            for i in range(9)
+        ]
+        for partial in [False, True]:
+            calls = []
+
+            def send(url, api, calls=calls, partial=partial):
+                calls.append(url)
+                self.assertEqual(api, "tree")
+                payload = {
+                    "truncated": partial,
+                    "tree": [{"path": "0.md", "type": "blob"}],
+                }
+                return 200, None, "application/json", json.dumps(payload).encode()
+
+            results = audit.tree_checks(urls, send)
+            self.assertEqual(len(calls), 1)
+            self.assertIn("/llm-workloads-and-benchmarks/git/trees/", calls[0])
+            self.assertEqual(results[urls[0]][0], "ok")
+            if partial:
+                self.assertNotIn(urls[1], results)
+            else:
+                self.assertEqual(results[urls[1]][0], "broken")
+
+    def test_no_credentials_sent_to_untrusted_hosts(self):
+        for url in ("https://example.org/", "http://api.github.com/"):
+            with self.assertRaises(ValueError):
+                audit.request(url, api="private")
+
+    def test_inventory_must_include_sources(self):
+        with self.assertRaises(ValueError):
+            audit.audit({PAGE: []})
+        with self.assertRaises(TypeError):
+            audit.audit([])
