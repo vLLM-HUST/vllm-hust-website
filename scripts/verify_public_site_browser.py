@@ -227,7 +227,7 @@ async def verify(args):
                             assert [
                                 "git",
                                 "clone",
-                                "https://github.com/DeepLinkNext/DeepLinkEngine.git",
+                                "https://github.com/DeepLinkNext/DLEngine.git",
                             ] in commands
                             install = next(
                                 args
