@@ -44,6 +44,7 @@ jobs:
         run: |
           python scripts/check_external_links.py \
             --input "$RUNNER_TEMP/site-health/links.json" \
+            --downloads "$RUNNER_TEMP/site-health/downloads.json" \
             --output "$RUNNER_TEMP/site-health/external.json"
       - name: Save findings including failures
         if: always()

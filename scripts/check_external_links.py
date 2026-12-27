@@ -270,7 +270,26 @@ def check(url, send=request, pause=time.sleep):
         pause(2 if status == "retry" else 0.5)
 
 
-def audit(links):
+def download_results(receipts, files):
+    """Only use exact, pinned URLs checked by this run's download step."""
+    pins = {url: digest for url, _, digest in files}
+    verified = {}
+    for row in receipts:
+        url = row["url"]
+        if url not in pins:
+            continue
+        if url in verified:
+            raise ValueError("duplicate download receipt")
+        if row["status"] == "ok" and row["result"] == pins[url]:
+            verified[url] = ("ok", "SHA-256 matched pinned download")
+        elif row["status"] == "retry":
+            verified[url] = ("retry", "download verification pending")
+        else:
+            verified[url] = ("broken", "pinned download verification failed")
+    return verified
+
+
+def audit(links, downloads=None):
     normalized = defaultdict(set)
     if not isinstance(links, dict):
         raise TypeError("missing inventory")
@@ -285,7 +304,10 @@ def audit(links):
             display(s) if "://" in s else s.split("?", 1)[0].split("#", 1)[0]
             for s in sources
         )
-    checked = tree_checks(normalized)
+    checked = {
+        url: result for url, result in (downloads or {}).items() if url in normalized
+    }
+    checked.update(tree_checks(normalized.keys() - checked.keys()))
     remaining = sorted(normalized.keys() - checked.keys())
     with ThreadPoolExecutor(max_workers=5) as pool:
         checked.update(zip(remaining, pool.map(check, remaining)))
@@ -307,13 +329,23 @@ def audit(links):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument(
+        "--downloads", type=Path, help="Fresh download report from this job"
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     results = []
     error = None
     try:
         links = json.loads(args.input.read_text(encoding="utf-8"))["links"]
-        results = audit(links)
+        downloads = {}
+        if args.downloads:
+            from check_downloads import FILES
+
+            downloads = download_results(
+                json.loads(args.downloads.read_text(encoding="utf-8")), FILES
+            )
+        results = audit(links, downloads)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         error = type(exc).__name__
     counts = Counter(r["status"] for r in results)

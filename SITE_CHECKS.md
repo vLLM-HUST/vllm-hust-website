@@ -17,7 +17,8 @@ Cloudflare 追加的单个统计脚本，严格限制域名、属性和位置。
 
 [Public site health](https://github.com/vLLM-HUST/vllm-hust-website/actions/workflows/public-site-health.yml)
 每日北京时间 05:17 运行，也可以在 Actions 选择默认分支后点击 Run workflow。巡检只读，不能部署。检查线上页面、发布附件的 SHA-256 和从实际页面提取的外链。按固定
-Git 提交合并核对文件树，对下载站只取必要的文件头。重定向逐跳校验。重要下载文件按固定清单核对完整摘要。
+Git 提交合并核对文件树，对下载站只取必要的文件头。重定向逐跳校验。重要下载文件按固定清单核对完整摘要。对本轮已校验的下载，按完整地址（含版本参数）和预置 SHA-256
+匹配并复用结果。失败项不会因重复探测而转为成功。
 
 - 打开 Actions 运行摘要，下载 `production-site-health` 查看 `pages.json`、`external.json` 和
   `downloads.json`。构建阶段的 `build-site-health` 保存本次页面结果和链接清单。线上报告保留 30 天，构建报告保留 14 天。
@@ -40,5 +41,5 @@ python scripts/check_site_freshness.py
 python scripts/check_site.py --root PUBLIC --output ../audit-build
 python scripts/check_site.py --live --output ../audit-live
 python scripts/check_downloads.py --output ../audit-live/downloads.json
-python scripts/check_external_links.py --input ../audit-live/links.json --output ../audit-live/external.json
+python scripts/check_external_links.py --input ../audit-live/links.json --downloads ../audit-live/downloads.json --output ../audit-live/external.json
 ```
