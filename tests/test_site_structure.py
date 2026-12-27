@@ -1973,9 +1973,12 @@ def test_leaderboard_renders_interactive_trend_chart() -> None:
 
     chart = "assets/vendor/chart-4.4.9/chart.umd.js"
     assert f'src="./{chart}"' in html_text
-    assert (root / chart).with_name("LICENSE.md").is_file()
-    assert hashlib.sha256((root / chart).read_bytes()).hexdigest() == (
-        "098bbb8f630036bab0a65cc57a05967cd73b41702b23b634c634ab2bb1dd4e47"  # pragma: allowlist secret
+    assert (root / chart).with_name("LICENSE.txt").is_file()
+    assert (
+        hashlib.sha256((root / chart).read_bytes()).hexdigest()
+        == (
+            "098bbb8f630036bab0a65cc57a05967cd73b41702b23b634c634ab2bb1dd4e47"  # pragma: allowlist secret
+        )
     )
     assert 'id="leaderboard-trend-panel"' in html_text
     assert 'id="leaderboard-trend-chart"' in html_text

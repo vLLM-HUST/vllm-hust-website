@@ -7,7 +7,7 @@
   <meta name="description" content="Instance Controller responsibilities, measured results and deployment on RIDE.">
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/controlplane/instance/">
   <link rel="icon" href="./assets/brand/vllm-hust-icon.png">
-  <link rel="stylesheet" href="./assets/site.css?v=controlplane-20261118&amp;ia=archive-20261217&amp;layout=20261217">
+  <link rel="stylesheet" href="./assets/site.css?v=controlplane-20261118&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227">
   <link rel="stylesheet" href="./assets/engine.css?v=controlplane-20261118">
   <link rel="stylesheet" href="./assets/controlplane.css?v=controller-pages-20261120">
   <title>Instance Controller | vLLM-HUST</title>
@@ -26,7 +26,7 @@
             <a href="./control-plane.html" class="engine-button"><span class="lang-zh">控制面总览</span><span class="lang-en">Control Plane overview</span></a>
             <a href="./controlplane/instance/#results" class="engine-button engine-button-primary"><span class="lang-zh">组件实测</span><span class="lang-en">Measured results</span></a>
             <a href="./controlplane/instance/#deploy" class="engine-button"><span class="lang-zh">部署</span><span class="lang-en">Deployment</span></a>
-            <a href="https://github.com/yancanmao/instance-controller" class="engine-button"><span class="lang-zh">源代码</span><span class="lang-en">Source code</span></a>
+            <a href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/08a41eb21c22ec356f96f63e14275c9725921663/reports/instance-controller-scaling-20261120/README.md" class="engine-button"><span class="lang-zh">实测报告</span><span class="lang-en">Benchmark report</span></a>
           </div>
         </div>
         <aside class="engine-profile">
@@ -57,7 +57,8 @@
       <section id="deploy" class="engine-section" aria-labelledby="deploy-title">
         <h2 id="deploy-title"><span class="lang-zh">部署与复现</span><span class="lang-en">Deployment and reproduction</span></h2>
         <p><span class="lang-zh">已验证的部署使用 RIDE 管理作业、Ray 执行作业。部署前核对副本的就绪和排空接口。</span><span class="lang-en">The measured deployment uses RIDE to manage jobs and Ray to execute them. Verify replica readiness and drain interfaces before deployment.</span></p>
-        <a href="https://github.com/vLLM-HUST/ride/blob/main/docs/guides/INSTALL_AND_DEPLOY.md"><span class="lang-zh">RIDE 安装与部署</span><span class="lang-en">Install and deploy RIDE</span></a> · <a href="https://github.com/yancanmao/instance-controller"><span class="lang-zh">组件实现</span><span class="lang-en">Implementation</span></a>
+        <a href="https://github.com/vLLM-HUST/ride/blob/main/docs/guides/INSTALL_AND_DEPLOY.md"><span class="lang-zh">RIDE 安装与部署</span><span class="lang-en">Install and deploy RIDE</span></a> · <a href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/08a41eb21c22ec356f96f63e14275c9725921663/reports/instance-controller-scaling-20261120/README.md"><span class="lang-zh">实测报告与配置</span><span class="lang-en">Report and configuration</span></a>
+        <p class="engine-note"><span class="lang-zh">组件源码的公开下载地址尚未确认。</span><span class="lang-en">Public access to the component source is unconfirmed.</span></p>
       </section>
       <details class="engine-section"><summary><span class="lang-zh">历史验证</span><span class="lang-en">Earlier verification</span></summary>
           <h3 id="historical-verification"><span class="lang-zh">历史验证：Ray 双模型实例部署</span><span class="lang-en">Earlier verification: two model instances on Ray</span></h3>
@@ -77,7 +78,7 @@
       en: { title: 'Instance Controller · vLLM-HUST' }
     };
   </script>
-  <script src="./assets/site.js?v=controlplane-20261119-nav&amp;ui=product-workspace-20261118-r1&amp;ia=archive-20261217"></script>
+  <script src="./assets/site.js?v=controlplane-20261119-nav&amp;ui=product-workspace-20261118-r1&amp;ia=archive-20261217&amp;access=20261227"></script>
   <script src="./assets/instance-scaling-results.js" defer></script>
 </body>
 </html>

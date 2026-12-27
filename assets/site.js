@@ -82,11 +82,47 @@
         'vllm-hust-dla', 'vllm-hust-maintenance', 'vllm-hust-opfuse', 'vllm-hust-internlumina-u2',
     ]);
 
+    // Keep direct links usable for signed-in readers. Some historic links are
+    // aliases, so check the linked path before GitHub redirects it.
+    const SIGN_IN_REQUIRED = new Set([
+        'ride-lab/sage',
+        'vllm-hust/cccf-domestic-inference-engine-survey',
+        'vllm-hust/extension-manager',
+        'vllm-hust/pegaflow-hust',
+        'vllm-hust/superload',
+        'vllm-hust/vllm-ascend-mapped-kv-offload-hust',
+        'vllm-hust/vllm-hust-bidkv',
+        'vllm-hust/vllm-hust-colonels-moe',
+        'vllm-hust/vllm-hust-engine',
+        'vllm-hust/vllm-hust-kv-materialization-arrival-control',
+        'vllm-hust/vllm-hust-kv-transfer-observability',
+        'vllm-hust/vllm-hust-opset',
+        'vllm-hust/vllm-hust-prefill-microflow',
+        'vllm-hust/vllm-hust-request-lifecycle-profiler',
+        'vllm-hust/vllm-hust-scheduler-policy-lab',
+    ]);
+
     function updateRepositoryAccess() {
         const label = getCurrentLang() === 'zh' ? '需仓库权限' : 'Repository access required';
         document.querySelectorAll('a[href]').forEach((link) => {
             const target = new URL(link.href, location.href);
             const parts = target.pathname.split('/').filter(Boolean);
+            if (target.hostname === 'github.com') {
+                const repo = parts.slice(0, 2).join('/').toLowerCase();
+                if (repo === 'vllm-hust/vllm-hust-benchmark' && parts[2] === 'issues') {
+                    target.pathname = target.pathname.replace('/vllm-hust-benchmark/', '/llm-workloads-and-benchmarks/');
+                    if (link.href !== target.href) link.href = target.href;
+                }
+                if (SIGN_IN_REQUIRED.has(repo)) {
+                    if (!/需仓库权限|repository access required|requires repository access/i.test(link.textContent)) {
+                        link.dataset.signInNote = label;
+                    }
+                    if (link.title !== label) link.title = label;
+                } else if (link.dataset.signInNote) {
+                    delete link.dataset.signInNote;
+                    if (['需仓库权限', 'Repository access required'].includes(link.title)) link.removeAttribute('title');
+                }
+            }
             if (target.hostname !== 'github.com' || parts[0]?.toLowerCase() !== 'vllm-hust'
                 || !RESTRICTED_REPOSITORIES.has(parts[1])) return;
             link.dataset.repositoryUrl = link.getAttribute('href');
