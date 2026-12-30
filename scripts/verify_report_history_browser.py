@@ -1,12 +1,93 @@
 """Verify current/archive separation, dates, source integrity and old bookmarks."""
 
 import argparse
+import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from verify_five_dataset_comparison_browser import latest_official_release
+
+
+RECHECK = "data/hle-judge-recheck-20261230-v1.json"
+ARCHIVE = '[data-report-id="five-datasets-standard-20261113"]'
+
+
+def verify_recheck(page, evidence, lang):
+    section = page.locator(ARCHIVE + " [data-r4-hle-recheck]")
+    if evidence is None:
+        expect(section).to_have_count(0)
+        return
+    expect(section).to_have_count(1)
+    expect(section.locator("h4")).to_contain_text(
+        "原判" if lang == "zh" else "original"
+    )
+    expect(section.locator("[data-hle-json]")).to_have_attribute("href", "./" + RECHECK)
+    expect(section.locator("[data-hle-report]")).to_have_attribute(
+        "href",
+        re.compile(
+            r"^https://github\.com/vLLM-HUST/vllm-hust-benchmark/blob/[a-f0-9]{40}/reports/hle-judge-recheck-20261230/README\.md$"
+        ),
+    )
+    expect(section).to_contain_text("R8")
+    for arm, record in evidence["historical_r4"]["arms"].items():
+        row = section.locator(f'[data-r4-arm="{arm}"]')
+        tracks = list(record["tracks"].values())
+        for field in ("correct", "unresolved"):
+            nums = [
+                sum(t[side][field] for t in tracks) for side in ("original", "rejudged")
+            ]
+            suffix = "/200" if field == "correct" else ""
+            expect(row).to_contain_text(" → ".join(f"{i}{suffix}" for i in nums))
+            if field == "correct":
+                expect(row).to_contain_text(" → ".join(f"{n / 2:.1f}%" for n in nums))
+        expect(row).to_contain_text(
+            f"{record['old_structural_tails']} → {record['new_structural_tails']}"
+        )
+    expect(page.locator('a[href="#r4-hle-recheck"]')).to_have_count(1)
+
+
+def verify_rejection(context, base, manifest, evidence):
+    for mismatch in ("digest", "solver", "seal", "request", "transition", "protocol"):
+        altered = json.loads(json.dumps(evidence))
+        arm = altered["historical_r4"]["arms"]["B1"]
+        if mismatch == "solver":
+            arm["solver_index_sha256"] = altered["historical_r4"]["arms"]["B0"][
+                "solver_index_sha256"
+            ]
+        elif mismatch == "seal":
+            arm["source_seal_sha256"] = altered["historical_r4"]["arms"]["B0"][
+                "source_seal_sha256"
+            ]
+        elif mismatch == "request":
+            arm["request_comparison"] = "exclude_cache_salt_only"
+        elif mismatch == "transition":
+            arm["tracks"]["gold"]["transitions"][1][0] += 1
+        elif mismatch == "protocol":
+            altered["formal_pair"] = True
+        raw = json.dumps(altered).encode() + b"\n "
+        fake = json.loads(json.dumps(manifest))
+        if mismatch != "digest":
+            entry = next(f for f in fake["files"] if f["website_path"] == RECHECK)
+            entry.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+        page = context.new_page()
+        page.route(
+            "**/data/benchmark-source-manifest.json",
+            lambda route, _request, payload=fake: route.fulfill(json=payload),
+        )
+        page.route(
+            "**/" + RECHECK,
+            lambda route, _request, content=raw: route.fulfill(
+                body=content, content_type="application/json"
+            ),
+        )
+        page.goto(base + "/report-history.html#r4-hle-recheck")
+        expect(page.locator(ARCHIVE)).to_have_count(1)
+        expect(page.locator("[data-r4-hle-recheck]")).to_have_count(0)
+        expect(page.locator('a[href="#r4-hle-recheck"]')).to_have_count(0)
+        page.close()
 
 
 def main():
@@ -26,6 +107,16 @@ def main():
             args.url + "/data/engine-release-history-v1.json"
         ).json()
         latest = latest_official_release(catalog)
+        manifest = context.request.get(
+            args.url + "/data/benchmark-source-manifest.json"
+        ).json()
+        published = any(f["website_path"] == RECHECK for f in manifest["files"])
+        evidence = (
+            context.request.get(args.url + "/" + RECHECK).json() if published else None
+        )
+        if evidence:
+            verify_rejection(context, args.url, manifest, evidence)
+            checks.append({"recheck_invalid_sources_rejected": 4})
         for lang in ("zh", "en"):
             for width in (390, 1440):
                 page = context.new_page()
@@ -44,6 +135,7 @@ def main():
                 expect(root.locator(".report-history-entry")).to_have_count(
                     len(data["entries"])
                 )
+                verify_recheck(page, evidence, lang)
                 days = root.locator("h2 time").all_text_contents()
                 assert days == sorted(
                     set(r["date"] for r in data["entries"]), reverse=True
@@ -91,6 +183,11 @@ def main():
                 expect(page.locator("#history-title")).to_have_text(
                     "Report archive" if lang == "zh" else "历史报告"
                 )
+                verify_recheck(page, evidence, "en" if lang == "zh" else "zh")
+                if evidence:
+                    page.locator('a[href="#r4-hle-recheck"]').click()
+                    expect(page.locator("[data-r4-hle-recheck]")).to_be_in_viewport()
+                    page.screenshot(path=str(args.output / f"r4-{lang}-{width}.png"))
                 page.goto(args.url + "/b0-b1.html#method-1")
                 expect(page).to_have_url(args.url + "/b0-b1.html#method-1")
                 catalog = context.request.get(
