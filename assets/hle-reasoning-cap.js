@@ -71,8 +71,83 @@
       target.same_B === target.n && target.repeated_at_limit === sum(target.hits));
   }
 
+  const followPath = 'data/hle-blind-review-20261231-v1.json';
+  function validateFollowup(next, cap) {
+    const {rows, added, combined} = next;
+    check(next.schema === 'hle-blind-review/v1' && next.date === '2026-12-31' &&
+      next.scope === cap.review.scope && next.passes === cap.review.passes &&
+      next.formal_pair === false && next.score_updates === 0 &&
+      next.ledger_sha256 === cap.ledger_sha256 && next.decisions_sha256 === cap.decisions_sha256 &&
+      digest(next.review_sha256) && Array.isArray(rows) && rows.length === cap.target.n);
+    const valid = x => x === 'correct' || x === 'incorrect';
+    const yes = x => x === 'correct';
+    const countIf = (list, test) => list.filter(test).length;
+    for (const row of rows) {
+      check(runs.includes(row.run) && count(row.probe) && row.probe > 0 &&
+        typeof row.hit === 'boolean' && valid(row.capped) &&
+        Array.isArray(row.reviews) && row.reviews.length === next.passes && row.reviews.every(valid));
+    }
+    for (const id of runs) {
+      const ref = cap.runs[id];
+      const group = rows.filter(r => r.run === id);
+      check(group.length === ref.n && new Set(group.map(r => r.probe)).size === ref.n &&
+        group.every(r => r.probe <= ref.n) && countIf(group, r => r.hit) === ref.any_hit &&
+        countIf(group, r => yes(r.capped)) === ref.B1[0] && ref.B1[0] === ref.B2[0]);
+    }
+    const earlier = rows.filter(r => !r.hit);
+    check(earlier.length === cap.review.checked && earlier.every(r => r.reviews.every(v => !yes(v))) &&
+      countIf(earlier, r => yes(r.capped)) === cap.review.disagreements &&
+      earlier.every(r => !yes(r.capped) || r.run === baselines[0]));
+    for (const [summary, group] of [[added, rows.filter(r => r.hit)], [combined, rows]]) {
+      check(summary.n === group.length && summary.capped_correct === countIf(group, r => yes(r.capped)) &&
+        counts(summary.review_correct, 2) && counts(summary.differences, 2) &&
+        summary.split === countIf(group, r => r.reviews[0] !== r.reviews[1]) &&
+        summary.to_correct === countIf(group, r => !yes(r.capped) && r.reviews.every(yes)) &&
+        summary.to_incorrect === countIf(group, r => yes(r.capped) && r.reviews.every(v => !yes(v))));
+      for (const j of [0, 1]) {
+        check(summary.review_correct[j] === countIf(group, r => yes(r.reviews[j])) &&
+          summary.differences[j] === countIf(group, r => r.reviews[j] !== r.capped));
+      }
+    }
+  }
+
+  function renderFollowup(next, commit, labels, t) {
+    if (!next) return '';
+    const {added: batch, combined: all} = next;
+    const report = `https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/${commit}/reports/hle-blind-review-20261231/README.md`;
+    const grade = v => v === 'correct' ? t('对', 'Correct') : t('错', 'Incorrect');
+    const heads = t(['限长裁判', '盲审 1', '盲审 2'], ['Capped judge', 'Review 1', 'Review 2']);
+    const differences = ({differences: [a, b], n}) => a === b
+      ? t(`两轮与限长裁判的分歧均为 ${a}/${n}。`, `Each review differed from the capped judge on ${a}/${n} answers.`)
+      : t(`两轮与限长裁判的分歧分别为 ${a}/${n} 和 ${b}/${n}。`, `Disagreements with the capped judge were ${a}/${n} and ${b}/${n}.`);
+    const outcome = group => group.review_correct.map(n => t(`${n} 对、${group.n-n} 错`, `${n} correct and ${group.n-n} incorrect`));
+    const [first, second] = outcome(batch);
+    const verdicts = first === second
+      ? t(`两轮均判 ${first}。`, `Both reviews recorded ${first}.`)
+      : t(`第一轮判 ${first}，第二轮判 ${second}。`, `The first review recorded ${first}, the second ${second}.`);
+    const title = t(`逐份对照（本次 ${batch.n} 份，首批 ${all.n-batch.n} 份）`, `Compare individual answers (${batch.n} new, ${all.n-batch.n} earlier)`);
+    const rows = [...next.rows].sort((a, b) => Number(b.hit) - Number(a.hit)).map(r => {
+      const diff = r.reviews.some(v => v !== r.capped);
+      const cells = [r.capped, ...r.reviews].map((v, i) => `<td data-column="${heads[i]}">${grade(v)}</td>`).join('');
+      return `<tr data-blind-row="${r.run}-${r.probe}"><th scope="row">${r.hit ? t('本次', 'New') : t('首批', 'Earlier')} · ${labels[runs.indexOf(r.run)]} #${r.probe}${diff ? t('（有分歧）', ' (differs)') : ''}</th>${cells}</tr>`;
+    }).join('');
+    return `<section data-blind-followup>
+      <p data-blind-batch><strong>${t('触顶答卷补充盲审', 'Follow-up blind review')} · ${next.date}</strong><br>${t(
+        `对至少一次触顶的 ${batch.n} 份原答卷，同一模型在两个隔离上下文中分别盲审，未看到自动判词或另一轮结论。${verdicts}${differences(batch)}裁判解释仍有大段重复，不能据此排除评分偏差。`,
+        `For the ${batch.n} answers that reached the cap, the same model reviewed each answer in two isolated sessions without seeing prior grades or the other review. ${verdicts} ${differences(batch)} The judge still repeated itself. Agreement here cannot rule out grading bias.`)}</p>
+      <p data-blind-total>${t(
+        `含首批在内，合计 ${all.n} 份。两轮盲审对 ${all.n-all.split} 份的判定相同。${differences(all)}复核只用于分析，不改分。`,
+        `Across all ${all.n} answers including the first batch, both reviews agreed with each other on ${all.n-all.split}. ${differences(all)} These reviews are diagnostic only. Scores remain unchanged.`)}</p>
+      <details><summary>${title}</summary><div class="focus-table" role="region" tabindex="0" aria-label="${title}">
+        <table data-stack-on-mobile><thead><tr><th scope="col">${t('批次、来源与编号', 'Batch, source and number')}</th>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+      </div></details>
+      <p><a data-blind-report href="${report}">${t('逐份复核依据', 'Review findings by answer')}</a> ·
+        <a data-blind-json href="./${followPath}">${t('盲审数据', 'Blind review data')} (JSON)</a></p>
+    </section>`;
+  }
+
   const title = t => t('限长复判与盲审', 'Reasoning cap and blind review');
-  function render(data, commit, id, t) {
+  function render(data, commit, id, t, next) {
     const {target, main, extra, stress, review} = data;
     const report = `https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/${commit}/reports/hle-reasoning-cap-20261230/README.md`;
     const heads = t(['原规则 1', '限长 1', '原规则 2', '限长 2'], ['Original 1', 'Capped 1', 'Original 2', 'Capped 2']);
@@ -93,9 +168,10 @@
         <table data-stack-on-mobile><thead><tr><th scope="col">${t('判对 / 判错 / 未决', 'Correct / incorrect / unresolved')}</th>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
         <tbody>${rows.map(row).join('')}</tbody></table>
       </div>
-      <p data-cap-review><strong>${t('独立复核。', 'Independent review.')} </strong>${t(
+      <p data-cap-review><strong>${t('首批独立复核。', 'First blind review.')} </strong>${t(
         `对两次均未触顶的 ${review.checked} 份答卷，同一个复核模型在隔离上下文中盲审 ${review.passes} 次，只核对最终答案与参考答案。两次均判 ${review.unmatched} 份不匹配。与限长裁判有分歧的 ${review.disagreements} 份来自 0.23。裁判接受了一般公式，盲审发现最终答案遗漏了推导中提到的特殊情形。`,
         `A single review model checked the ${review.checked} answers that stayed below the cap on both passes. In ${review.passes} isolated, blinded reviews comparing final answers to references, each found ${review.unmatched} mismatches. The reviews differed from the capped judge on ${review.disagreements} answer from 0.23. The judge accepted a general formula, but the final answer omitted a required special case that appeared earlier in the response.`)}</p>
+      ${renderFollowup(next, commit, labels, t)}
       <p data-cap-controls><strong>${t('判分偏差。', 'Grading differences.')} </strong>${t(
         `对照去重后共 ${main.n+extra.n} 份。主要对照两轮共 ${sum(main.flips)} 次对错翻转。长解释对照覆盖此前解释超过 ${data.stress_min_exclusive} 字符的 ${stress.n} 份，其中 ${data.overlap} 份也在主要对照中。限长后第一、二轮由错转对分别为 ${stress.flips[0]}、${stress.flips[2]} 份，由对转错分别为 ${stress.flips[1]}、${stress.flips[3]} 份。两轮之间，原规则自身翻转 ${stress.repeat_flips[0]} 份，限长自身翻转 ${stress.repeat_flips[1]} 份。样本有限，尚不能排除偏差，也不能将变化全归因于限长。`,
         `There were ${main.n+extra.n} distinct controls. Main controls showed ${sum(main.flips)} correct/incorrect flips across both comparisons. The ${stress.n} controls with earlier explanations over ${data.stress_min_exclusive} characters include ${data.overlap} main controls. Capping changed incorrect to correct on ${stress.flips[0]} and ${stress.flips[2]} answers in the two passes, and correct to incorrect on ${stress.flips[1]} and ${stress.flips[3]}. Repeating the original rule alone yielded ${stress.repeat_flips[0]} flips, and repeating the cap yielded ${stress.repeat_flips[1]}. The sample cannot rule out bias or isolate the cap as the cause.`)}</p>
@@ -110,7 +186,17 @@
     try {
       const data = await read(path);
       validate(data, previous);
-      return (id, t) => ({title: title(t), body: render(data, manifest.commit, id, t)});
+      let next = null;
+      if (manifest.files.some(f => f.website_path === followPath)) {
+        try {
+          const addition = await read(followPath);
+          validateFollowup(addition, data);
+          next = addition;
+        } catch (error) {
+          console.warn('HLE blind review rejected', error);
+        }
+      }
+      return (id, t) => ({title: title(t), body: render(data, manifest.commit, id, t, next)});
     } catch (error) {
       console.warn('HLE reasoning cap diagnostic rejected', error);
       return null;

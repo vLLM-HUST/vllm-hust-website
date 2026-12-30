@@ -13,8 +13,10 @@ from playwright.sync_api import expect, sync_playwright
 
 from verify_report_history_browser import (
     CAP_FAULTS,
-    open_invalid_cap,
-    read_cap,
+    HLE_BLIND,
+    HLE_CAP,
+    open_invalid_diagnostic,
+    read_diagnostics,
     verify_cap_section,
 )
 
@@ -29,6 +31,7 @@ export_events = {}
 R11_SUPPLEMENT = "data/r11-35b-synthetic-c8-20261230-v1.json"
 COVERAGE = "data/r11-comparison-coverage-v1.json"
 OFFICIAL_030 = "official-0.30.0"
+B0_BLIND_FAULTS = ("missing", "digest", "ledger")
 HLE_RECHECK = "data/hle-judge-recheck-20261230-v1.json"
 HLE_BASELINES = ("official-0.23.0", "candidate-0.28.0rc1-source", OFFICIAL_030)
 DRAFT_AUDIT = "data/b0-030-draft-envelope-audit-v1.json"
@@ -265,7 +268,7 @@ def hle_recheck_tables(record):
     )
 
 
-def verify_cap_dialog(page, report, baseline, commit, linked=False):
+def verify_cap_dialog(page, report, baseline, commit, linked=False, blind=None):
     title = (
         "限长复判与盲审" if args.language == "zh" else "Reasoning cap and blind review"
     )
@@ -283,6 +286,7 @@ def verify_cap_dialog(page, report, baseline, commit, linked=False):
         commit,
         args.language,
         baseline,
+        blind=blind,
     )
     assert dialog.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
     page.keyboard.press("Escape")
@@ -292,6 +296,7 @@ def verify_cap_dialog(page, report, baseline, commit, linked=False):
 
 
 def verify_hle_absent(page, payload):
+    expect(page.locator("[data-blind-followup]")).to_have_count(0)
     expect(page.locator('[data-detail="hle-cap"], [data-hle-cap]')).to_have_count(0)
     expect(page.locator("[data-hle-recheck-overview]")).to_have_count(0)
     expect(page.locator('[data-detail="hle-recheck"]')).to_have_count(0)
@@ -408,14 +413,21 @@ def verify_original_hle_grades(page, result, baselines, has_recheck):
     page.keyboard.press("Escape")
 
 
-def verify_cap_rejections(page, publication, cap, report, descriptor, baselines):
+def verify_cap_rejections(page, publication, cap, blind, report, descriptor, baselines):
     """A rejected follow-up must leave both the archived score and the first regrade intact."""
     base = args.base_url.rstrip("/")
     commit = publication["commit"]
-    for index, fault in enumerate(CAP_FAULTS):
+    cases = [(HLE_CAP, cap, fault) for fault in CAP_FAULTS]
+    if blind is not None:
+        cases.extend((HLE_BLIND, blind, fault) for fault in B0_BLIND_FAULTS)
+    for index, (source, diagnostic, fault) in enumerate(cases):
         baseline = HLE_BASELINES[index % len(HLE_BASELINES)]
         path = f"b0-b1.html?release=r10&b0={baseline}#hle-cap"
-        open_invalid_cap(page, base, path, publication, cap, fault)
+        open_invalid_diagnostic(
+            page, base, path, publication, source, diagnostic, fault
+        )
+        if source == HLE_BLIND:
+            verify_cap_dialog(page, cap, baseline, commit, linked=True)
         expect(page.locator("#comparison-detail-dialog[open]")).to_have_count(0)
         result = read_export_blob(page)
         assert (result["baseline"], result["candidate"]) == (baseline, "r10")
@@ -1407,7 +1419,7 @@ with sync_playwright() as playwright:
         if recheck_report is not None:
             assert set(recheck_report["baselines"]) == set(HLE_BASELINES)
         recheck_verified = set()
-        cap = read_cap(page.request, args.base_url, publication)
+        cap, blind = read_diagnostics(page.request, args.base_url, publication)
         if cap is not None:
             assert (
                 recheck_report
@@ -2097,7 +2109,7 @@ with sync_playwright() as playwright:
                     if recheck_report is not None:
                         recheck_verified.add(baseline)
                     if cap is not None:
-                        verify_cap_dialog(page, cap, baseline, commit)
+                        verify_cap_dialog(page, cap, baseline, commit, blind=blind)
                         cap_verified.add(baseline)
                     titles = []
                     for detail in ("configuration", "methods", "evidence"):
@@ -2170,7 +2182,7 @@ with sync_playwright() as playwright:
                 args.base_url.rstrip("/")
                 + f"/b0-b1.html?release=r10&b0={OFFICIAL_030}#hle-cap"
             )
-            verify_cap_dialog(page, cap, OFFICIAL_030, commit, linked=True)
+            verify_cap_dialog(page, cap, OFFICIAL_030, commit, linked=True, blind=blind)
         verify_stable_default(page, catalog)
         if coverage_descriptor:
             verify_coverage(
@@ -2210,6 +2222,7 @@ with sync_playwright() as playwright:
                     page,
                     publication,
                     cap,
+                    blind,
                     recheck_report,
                     recheck_descriptor,
                     independent_baselines,
@@ -2247,6 +2260,10 @@ assert len(checked_matrix) == len(expected_matrix)
             hle_recheck_baselines=sorted(recheck_verified),
             hle_cap_baselines=sorted(cap_verified),
             hle_cap_invalid_sources_rejected=CAP_FAULTS if cap is not None else [],
+            hle_blind_baselines=sorted(cap_verified) if blind is not None else [],
+            hle_blind_invalid_sources_rejected=B0_BLIND_FAULTS
+            if blind is not None
+            else [],
             r11_coverage_verified=coverage_descriptor is not None,
             independent_r11_supplement_verified=r11_descriptor is not None,
             baseline_quality_and_scope_export_verified=True,
