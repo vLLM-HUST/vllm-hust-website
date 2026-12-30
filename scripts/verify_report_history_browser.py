@@ -14,6 +14,17 @@ from verify_five_dataset_comparison_browser import latest_official_release
 
 RECHECK = "data/hle-judge-recheck-20261230-v1.json"
 HLE_CAP = "data/hle-reasoning-cap-20261230-v1.json"
+HLE_BLIND = "data/hle-blind-review-20261231-v1.json"
+R4_BLIND_FAULTS = (
+    "unpublished",
+    "missing",
+    "digest",
+    "decisions",
+    "scores",
+    "batch",
+    "duplicate",
+    "passes",
+)
 CAP_FAULTS = (
     "unpublished",
     "missing",
@@ -26,12 +37,12 @@ CAP_FAULTS = (
 ARCHIVE = '[data-report-id="five-datasets-standard-20261113"]'
 
 
-def read_cap(request, base, manifest):
-    entries = [f for f in manifest["files"] if f["website_path"] == HLE_CAP]
+def read_diagnostic(request, base, manifest, source):
+    entries = [f for f in manifest["files"] if f["website_path"] == source]
     if not entries:
         return None
     (entry,) = entries
-    response = request.get(base.rstrip("/") + "/" + HLE_CAP)
+    response = request.get(base.rstrip("/") + "/" + source)
     body = response.body()
     assert response.ok and len(body) == entry["bytes"]
     assert hashlib.sha256(body).hexdigest() == entry["sha256"]
@@ -40,11 +51,138 @@ def read_cap(request, base, manifest):
     return report
 
 
-def verify_cap_section(section, report, commit, lang, *runs):
+def blind_totals(rows):
+    """Recount both review passes from the public labels, independently of the UI."""
+    return {
+        "n": len(rows),
+        "capped_correct": sum(r["capped"] == "correct" for r in rows),
+        "review_correct": [
+            sum(r["reviews"][i] == "correct" for r in rows) for i in range(2)
+        ],
+        "differences": [
+            sum(r["reviews"][i] != r["capped"] for r in rows) for i in range(2)
+        ],
+        "split": sum(r["reviews"][0] != r["reviews"][1] for r in rows),
+        "to_correct": sum(
+            r["capped"] == "incorrect" and r["reviews"] == ["correct"] * 2 for r in rows
+        ),
+        "to_incorrect": sum(
+            r["capped"] == "correct" and r["reviews"] == ["incorrect"] * 2 for r in rows
+        ),
+    }
+
+
+def read_diagnostics(request, base, manifest):
+    cap = read_diagnostic(request, base, manifest, HLE_CAP)
+    blind = read_diagnostic(request, base, manifest, HLE_BLIND)
+    if blind is not None:
+        assert cap and blind["passes"] == 2 and blind["scope"] == "final_answer_only"
+        assert (
+            blind["schema"] == "hle-blind-review/v1" and blind["date"] == "2026-12-31"
+        )
+        assert re.fullmatch(r"[0-9a-f]{64}", blind["review_sha256"])
+        for key in ("ledger_sha256", "decisions_sha256"):
+            assert blind[key] == cap[key]
+        rows = blind["rows"]
+        assert (
+            len({(r["run"], r["probe"]) for r in rows})
+            == len(rows)
+            == cap["target"]["n"]
+        )
+        assert all(
+            r["run"] in cap["runs"]
+            and type(r["probe"]) is int
+            and r["probe"] > 0
+            and isinstance(r["hit"], bool)
+            and len(r["reviews"]) == 2
+            and {r["capped"], *r["reviews"]} <= {"correct", "incorrect"}
+            for r in rows
+        )
+        for run, group in cap["runs"].items():
+            subset = [r for r in rows if r["run"] == run]
+            assert len(subset) == group["n"]
+            assert sum(r["hit"] for r in subset) == group["any_hit"]
+            assert (
+                sum(r["capped"] == "correct" for r in subset)
+                == group["B1"][0]
+                == group["B2"][0]
+            )
+        added = [r for r in rows if r["hit"]]
+        assert len(added) == cap["review"]["held"]
+        assert blind["added"] == blind_totals(added)
+        assert blind["combined"] == blind_totals(rows)
+    return cap, blind
+
+
+def verify_blind_followup(section, blind, commit, lang):
+    detail = section.locator("[data-blind-followup]")
+    if blind is None:
+        expect(detail).to_have_count(0)
+        return
+    zh = lang == "zh"
+    expect(detail).to_be_visible()
+    expect(detail.locator("[data-blind-json]")).to_have_attribute(
+        "href", "./" + HLE_BLIND
+    )
+    expect(detail.locator("[data-blind-report]")).to_have_attribute(
+        "href",
+        f"https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/{commit}/"
+        "reports/hle-blind-review-20261231/README.md",
+    )
+    batch = detail.locator("[data-blind-batch]")
+    added = blind["added"]
+    expect(batch).to_contain_text(
+        f"触顶的 {added['n']} 份"
+        if zh
+        else f"{added['n']} answers that reached the cap"
+    )
+    for value in added["review_correct"]:
+        expect(batch).to_contain_text(
+            f"{value} 对、{added['n'] - value} 错"
+            if zh
+            else f"{value} correct and {added['n'] - value} incorrect"
+        )
+    total = blind["combined"]
+    summary = detail.locator("[data-blind-total]")
+    expect(summary).to_contain_text(
+        f"合计 {total['n']} 份" if zh else f"Across all {total['n']} answers"
+    )
+    for node, subset in [(batch, added), (summary, total)]:
+        for delta in subset["differences"]:
+            expect(node).to_contain_text(f"{delta}/{subset['n']}")
+
+
+def verify_blind_rows(section, blind, lang):
+    details = section.locator("[data-blind-followup] details")
+    toggle = details.locator("summary")
+    toggle.click()
+    rows = details.locator("tr[data-blind-row]")
+    expect(rows).to_have_count(len(blind["rows"]))
+    expect(rows.first).to_be_visible()
+    labels = (
+        {"correct": "对", "incorrect": "错"}
+        if lang == "zh"
+        else {"correct": "Correct", "incorrect": "Incorrect"}
+    )
+    for row in blind["rows"]:
+        key = f"{row['run']}-{row['probe']}"
+        expect(details.locator(f'tr[data-blind-row="{key}"] td')).to_have_text(
+            [labels[value] for value in (row["capped"], *row["reviews"])]
+        )
+    assert section.evaluate(
+        "s => s.ownerDocument.documentElement.scrollWidth <= innerWidth + 1"
+    )
+    toggle.click()
+    expect(rows.first).to_be_hidden()
+
+
+def verify_cap_section(section, report, commit, lang, *runs, blind=None):
     """Compare the B0 and archive views with the same source, including both repeats."""
     expect(section).to_be_visible()
     zh = lang == "zh"
-    expect(section.locator("[role=region]")).to_have_accessible_name(
+    expect(
+        section.locator("[role=region]:has([data-cap-row])")
+    ).to_have_accessible_name(
         "限长复判与盲审" if zh else "Reasoning cap and blind review"
     )
     expect(section).to_contain_text(
@@ -99,18 +237,27 @@ def verify_cap_section(section, report, commit, lang, *runs):
         if zh
         else f"incorrect to correct on {gain1} and {gain2} answers in the two passes, and correct to incorrect on {loss1} and {loss2}"
     )
+    verify_blind_followup(section, blind, commit, lang)
 
 
-def open_invalid_cap(page, base, path, manifest, report, fault):
+def open_invalid_diagnostic(page, base, path, manifest, source, report, fault):
     """Isolate transport, integrity and semantic failures without mutating the publication."""
     fake = deepcopy(manifest)
-    entry = next(f for f in fake["files"] if f["website_path"] == HLE_CAP)
+    entry = next(f for f in fake["files"] if f["website_path"] == source)
     changed = deepcopy(report)
     if fault == "unpublished":
         fake["files"].remove(entry)
-    elif fault == "decisions":
-        digest = changed["decisions_sha256"]
-        changed["decisions_sha256"] = ("0" if digest[0] != "0" else "1") + digest[1:]
+    elif fault in ("decisions", "ledger"):
+        key = f"{fault}_sha256"
+        digest = changed[key]
+        changed[key] = ("0" if digest[0] != "0" else "1") + digest[1:]
+    elif fault == "batch":
+        changed["added"]["differences"][1] += 1
+    elif fault == "duplicate":
+        first, second = changed["rows"][:2]
+        second.update(run=first["run"], probe=first["probe"])
+    elif fault == "passes":
+        changed["passes"] = 1
     elif fault == "scores":
         changed["score_updates"] += 1
     elif fault == "counts":
@@ -128,7 +275,7 @@ def open_invalid_cap(page, base, path, manifest, report, fault):
         digest = ("0" if digest[0] != "0" else "1") + digest[1:]
     entry.update(bytes=len(raw), sha256=digest)
     manifest_url = base.rstrip("/") + "/data/benchmark-source-manifest.json"
-    url = base.rstrip("/") + "/" + HLE_CAP
+    url = base.rstrip("/") + "/" + source
     page.route(manifest_url, lambda route: route.fulfill(json=fake))
     page.route(
         url,
@@ -144,7 +291,11 @@ def open_invalid_cap(page, base, path, manifest, report, fault):
         page.locator(
             "#report-history[data-loaded], #comparison-export"
         ).first.wait_for()
-        expect(page.locator('[data-detail="hle-cap"], [data-hle-cap]')).to_have_count(0)
+        expect(page.locator("[data-blind-followup]")).to_have_count(0)
+        if source == HLE_CAP and fault != "ledger":
+            expect(
+                page.locator('[data-detail="hle-cap"], [data-hle-cap]')
+            ).to_have_count(0)
     finally:
         page.unroute(url)
         page.unroute(manifest_url)
@@ -222,6 +373,7 @@ def verify_rejection(context, base, manifest, evidence):
         expect(page.locator(ARCHIVE)).to_have_count(1)
         expect(page.locator("[data-r4-hle-recheck]")).to_have_count(0)
         expect(page.locator("[data-hle-cap]")).to_have_count(0)
+        expect(page.locator("[data-blind-followup]")).to_have_count(0)
         expect(page.locator('a[href="#r4-hle-recheck"]')).to_have_count(0)
         page.close()
 
@@ -250,23 +402,45 @@ def main():
         evidence = (
             context.request.get(args.url + "/" + RECHECK).json() if published else None
         )
-        cap = read_cap(context.request, args.url, manifest)
+        cap, blind = read_diagnostics(context.request, args.url, manifest)
         if cap is not None:
             assert evidence and cap["decisions_sha256"] == evidence["decisions_sha256"]
-            for fault in CAP_FAULTS:
+            cases = [(HLE_CAP, cap, fault) for fault in CAP_FAULTS]
+            if blind is not None:
+                cases.extend((HLE_BLIND, blind, fault) for fault in R4_BLIND_FAULTS)
+                # A different valid parent ledger must invalidate only the linked review.
+                cases.append((HLE_CAP, cap, "ledger"))
+            for source, report, fault in cases:
                 page = context.new_page()
                 page.add_init_script("localStorage.setItem('vllm-hust_lang','zh')")
-                open_invalid_cap(
+                open_invalid_diagnostic(
                     page,
                     args.url,
                     "report-history.html#r4-hle-recheck",
                     manifest,
-                    cap,
+                    source,
+                    report,
                     fault,
                 )
                 verify_recheck(page, evidence, "zh")
+                if source == HLE_BLIND or fault == "ledger":
+                    verify_cap_section(
+                        page.locator(ARCHIVE + ' [data-hle-cap="r4"]'),
+                        cap,
+                        manifest["commit"],
+                        "zh",
+                        "r4B0",
+                        "r4B1",
+                    )
                 page.close()
             checks.append({"r4_cap_invalid_sources_rejected": CAP_FAULTS})
+            if blind is not None:
+                checks.append(
+                    {
+                        "r4_blind_invalid_sources_rejected": R4_BLIND_FAULTS,
+                        "r4_blind_stale_parent_ledger_rejected": True,
+                    }
+                )
         if evidence:
             verify_rejection(context, args.url, manifest, evidence)
             checks.append({"recheck_invalid_sources_rejected": 4})
@@ -297,8 +471,16 @@ def main():
                 else:
                     expect(section).to_have_attribute("data-hle-cap", "r4")
                     verify_cap_section(
-                        section, cap, manifest["commit"], lang, "r4B0", "r4B1"
+                        section,
+                        cap,
+                        manifest["commit"],
+                        lang,
+                        "r4B0",
+                        "r4B1",
+                        blind=blind,
                     )
+                if blind is not None:
+                    verify_blind_rows(section, blind, lang)
                 days = root.locator("h2 time").all_text_contents()
                 assert days == sorted(
                     set(r["date"] for r in data["entries"]), reverse=True
@@ -350,7 +532,13 @@ def main():
                 verify_recheck(page, evidence, switched)
                 if cap is not None:
                     verify_cap_section(
-                        section, cap, manifest["commit"], switched, "r4B0", "r4B1"
+                        section,
+                        cap,
+                        manifest["commit"],
+                        switched,
+                        "r4B0",
+                        "r4B1",
+                        blind=blind,
                     )
                     assert page.evaluate(
                         "document.documentElement.scrollWidth <= innerWidth + 1"
@@ -380,6 +568,7 @@ def main():
                         "width": width,
                         "entries": len(data["entries"]),
                         "r4_hle_cap_verified": cap is not None,
+                        "r4_blind_followup_verified": blind is not None,
                     }
                 )
                 page.close()
