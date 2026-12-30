@@ -81,13 +81,15 @@
       throw Error('Unexpected R4 HLE recheck source');
     }
     const arms = ['B0', 'B1'].map(arm => ({arm, ...readR4Arm(r4.arms[arm], hle[0].quality[arm], hle[0].arms[arm].source_stage_seal_sha256)}));
-    return {arms, commit: manifest.commit};
+    const cap = await window.vllmHustHleCap?.load(manifest, evidence, file => readPublished(manifest, file));
+    return {arms, commit: manifest.commit, cap};
   }
 
   function renderR4Scores() {
     if (!r4Scores) return '';
     const report = 'https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/' + r4Scores.commit + '/reports/hle-judge-recheck-20261230/README.md';
     const rate = (score, total) => (100 * score / total).toFixed(1) + '%';
+    const cap = r4Scores.cap?.('r4', t);
     const results = r4Scores.arms.map(({arm, original, rejudged, total, before, after}) =>
       `<li data-r4-arm="${arm}"><strong>${arm === 'B0' ? 'B0' : 'B1 R4'}</strong> · ${t('答对', 'Correct')} ${original.correct}/${total} → ${rejudged.correct}/${total} (${rate(original.correct, total)} → ${rate(rejudged.correct, total)}) · ${t('未决', 'Unresolved')} ${original.unresolved} → ${rejudged.unresolved} · ${t('结构空白重复', 'Repeated structural whitespace')} ${before} → ${after} · ${t('判词字符串内截断', 'Truncated inside a string')} ${original.unresolved - before} → ${rejudged.unresolved - after}</li>`
     ).join('');
@@ -100,6 +102,7 @@
         'The original protocol did not require these settings. The recheck used a different service and protocol. It is for reference only and leaves the original acceptance decision unchanged.')}
       <a href="${report}" data-hle-report>${t('复判报告与核验方法', 'Regrade report and verification')}</a> ·
       <a href="./${recheckPath}" data-hle-json>${t('复判证据与判分变化（JSON）', 'Recheck evidence and score transitions (JSON)')}</a></p>
+      ${cap ? `<h5>${cap.title}</h5>${cap.body}` : ''}
     </section>`;
   }
 

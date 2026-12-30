@@ -11,6 +11,13 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
+from verify_report_history_browser import (
+    CAP_FAULTS,
+    open_invalid_cap,
+    read_cap,
+    verify_cap_section,
+)
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--base-url", default="http://127.0.0.1:8000")
 parser.add_argument(
@@ -258,7 +265,34 @@ def hle_recheck_tables(record):
     )
 
 
+def verify_cap_dialog(page, report, baseline, commit, linked=False):
+    title = (
+        "限长复判与盲审" if args.language == "zh" else "Reasoning cap and blind review"
+    )
+    button = page.locator('[data-hle-recheck-overview] button[data-detail="hle-cap"]')
+    expect(button).to_be_visible()
+    expect(button).to_contain_text(title)
+    if not linked:
+        button.focus()
+        page.keyboard.press("Enter")
+    dialog = page.locator("#comparison-detail-dialog[open]")
+    expect(dialog.locator("h2")).to_have_text(title)
+    verify_cap_section(
+        dialog.locator(f'[data-hle-cap="{baseline}"]'),
+        report,
+        commit,
+        args.language,
+        baseline,
+    )
+    assert dialog.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    if not linked:
+        expect(button).to_be_focused()
+
+
 def verify_hle_absent(page, payload):
+    expect(page.locator('[data-detail="hle-cap"], [data-hle-cap]')).to_have_count(0)
     expect(page.locator("[data-hle-recheck-overview]")).to_have_count(0)
     expect(page.locator('[data-detail="hle-recheck"]')).to_have_count(0)
     assert (
@@ -342,6 +376,53 @@ def verify_hle_recheck(page, report, descriptor, payload, commit):
     expect(button).to_be_focused()
 
 
+def verify_original_hle_grades(page, result, baselines, has_recheck):
+    baseline = result["baseline"]
+    historical = next(p for p in baselines[baseline]["profiles"] if p["id"] == "hle")
+    original = next(row for row in result["rows"] if row["id"] == "hle")
+    assert original["baselineQuality"] == historical["quality"]
+    assert (
+        original["baselineObservation"]["source_seal_sha256"]
+        == historical["arm"]["source_seal_sha256"]
+    )
+    page.locator('[data-detail="quality"]').click()
+    dialog = page.locator("#comparison-detail-dialog[open]")
+    if not has_recheck:
+        expect(
+            dialog.locator("[data-hle-recheck], [data-hle-recheck-sources]")
+        ).to_have_count(0)
+    grades = dialog.locator("[data-score-tracks] table").first
+    expect(grades).to_be_visible()
+    rows = [
+        row[2:]
+        for row in table_rows(grades)
+        if row[1] == historical.get("label", "hle")
+    ]
+    for name, track in historical["quality"]["tracks"].items():
+        assert [
+            name,
+            f"{track['successes']}/{track['total']}",
+            str(track["graded"]),
+            str(track["unresolved"]),
+        ] in rows
+    page.keyboard.press("Escape")
+
+
+def verify_cap_rejections(page, publication, cap, report, descriptor, baselines):
+    """A rejected follow-up must leave both the archived score and the first regrade intact."""
+    base = args.base_url.rstrip("/")
+    commit = publication["commit"]
+    for index, fault in enumerate(CAP_FAULTS):
+        baseline = HLE_BASELINES[index % len(HLE_BASELINES)]
+        path = f"b0-b1.html?release=r10&b0={baseline}#hle-cap"
+        open_invalid_cap(page, base, path, publication, cap, fault)
+        expect(page.locator("#comparison-detail-dialog[open]")).to_have_count(0)
+        result = read_export_blob(page)
+        assert (result["baseline"], result["candidate"]) == (baseline, "r10")
+        verify_hle_recheck(page, report, descriptor, result, commit)
+        verify_original_hle_grades(page, result, baselines, has_recheck=True)
+
+
 def verify_hle_rejections(page, publication, report, baselines):
     """Fail closed for the regrade only. Original scores must stay accessible."""
     base = args.base_url.rstrip("/") + "/"
@@ -380,35 +461,7 @@ def verify_hle_rejections(page, publication, report, baselines):
             result = read_export_blob(page)
             assert (result["baseline"], result["candidate"]) == (baseline, "r10")
             verify_hle_absent(page, result)
-            historical = next(
-                p for p in baselines[baseline]["profiles"] if p["id"] == "hle"
-            )
-            original = next(row for row in result["rows"] if row["id"] == "hle")
-            assert original["baselineQuality"] == historical["quality"]
-            assert (
-                original["baselineObservation"]["source_seal_sha256"]
-                == historical["arm"]["source_seal_sha256"]
-            )
-            page.locator('[data-detail="quality"]').click()
-            dialog = page.locator("#comparison-detail-dialog[open]")
-            expect(
-                dialog.locator("[data-hle-recheck], [data-hle-recheck-sources]")
-            ).to_have_count(0)
-            grades = dialog.locator("[data-score-tracks] table").first
-            expect(grades).to_be_visible()
-            rows = [
-                row[2:]
-                for row in table_rows(grades)
-                if row[1] == historical.get("label", "hle")
-            ]
-            for name, track in historical["quality"]["tracks"].items():
-                assert [
-                    name,
-                    f"{track['successes']}/{track['total']}",
-                    str(track["graded"]),
-                    str(track["unresolved"]),
-                ] in rows
-            page.keyboard.press("Escape")
+            verify_original_hle_grades(page, result, baselines, has_recheck=False)
         finally:
             page.unroute(url)
             page.unroute(manifest_url)
@@ -1354,6 +1407,14 @@ with sync_playwright() as playwright:
         if recheck_report is not None:
             assert set(recheck_report["baselines"]) == set(HLE_BASELINES)
         recheck_verified = set()
+        cap = read_cap(page.request, args.base_url, publication)
+        if cap is not None:
+            assert (
+                recheck_report
+                and cap["decisions_sha256"] == recheck_report["decisions_sha256"]
+            )
+            assert set(cap["runs"]) == {*HLE_BASELINES, "r4B0", "r4B1"}
+        cap_verified = set()
         coverage_descriptor = next(
             (f for f in publication["files"] if f["website_path"] == COVERAGE), None
         )
@@ -1468,6 +1529,8 @@ with sync_playwright() as playwright:
         )
 
         def record_matrix(baseline, release):
+            has_cap = cap is not None and baseline in HLE_BASELINES
+            assert page.locator('[data-detail="hle-cap"]').count() == int(has_cap)
             controller = page.locator("#controller-comparison")
             for control in controller_options:
                 reveal_options(page)
@@ -2033,6 +2096,9 @@ with sync_playwright() as playwright:
                     )
                     if recheck_report is not None:
                         recheck_verified.add(baseline)
+                    if cap is not None:
+                        verify_cap_dialog(page, cap, baseline, commit)
+                        cap_verified.add(baseline)
                     titles = []
                     for detail in ("configuration", "methods", "evidence"):
                         page.locator(f'[data-detail="{detail}"]').click()
@@ -2086,6 +2152,8 @@ with sync_playwright() as playwright:
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         if recheck_report is not None:
             assert recheck_verified == set(HLE_BASELINES)
+        if cap is not None:
+            assert cap_verified == set(HLE_BASELINES)
         page.close()
         # Exercise deep links in a fresh download context after the version matrix.
         page = browser.new_page(
@@ -2097,6 +2165,12 @@ with sync_playwright() as playwright:
         observe_exports(page)
         verify_development_priority(page, releases, baselines)
         verify_legacy_links(page, catalog)
+        if cap is not None:
+            page.goto(
+                args.base_url.rstrip("/")
+                + f"/b0-b1.html?release=r10&b0={OFFICIAL_030}#hle-cap"
+            )
+            verify_cap_dialog(page, cap, OFFICIAL_030, commit, linked=True)
         verify_stable_default(page, catalog)
         if coverage_descriptor:
             verify_coverage(
@@ -2131,6 +2205,15 @@ with sync_playwright() as playwright:
                 verify_hle_rejections(
                     page, publication, recheck_report, independent_baselines
                 )
+            if cap is not None:
+                verify_cap_rejections(
+                    page,
+                    publication,
+                    cap,
+                    recheck_report,
+                    recheck_descriptor,
+                    independent_baselines,
+                )
             if r11_descriptor:
                 verify_r11_supplement_isolation(
                     page, r11_descriptor, independent_baselines[OFFICIAL_030]
@@ -2162,6 +2245,8 @@ assert len(checked_matrix) == len(expected_matrix)
             real_downloads_preserved=True,
             hle_recheck_verified=recheck_report is not None,
             hle_recheck_baselines=sorted(recheck_verified),
+            hle_cap_baselines=sorted(cap_verified),
+            hle_cap_invalid_sources_rejected=CAP_FAULTS if cap is not None else [],
             r11_coverage_verified=coverage_descriptor is not None,
             independent_r11_supplement_verified=r11_descriptor is not None,
             baseline_quality_and_scope_export_verified=True,
