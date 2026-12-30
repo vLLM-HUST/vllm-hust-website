@@ -20,6 +20,7 @@ args = parser.parse_args()
 export_events = {}
 R11_SUPPLEMENT = "data/r11-35b-synthetic-c8-20261230-v1.json"
 OFFICIAL_030 = "official-0.30.0"
+DRAFT_AUDIT = "data/b0-030-draft-envelope-audit-v1.json"
 C8_PHASES = ("4096-formal", "16384-formal")
 
 
@@ -634,6 +635,73 @@ def verify_r11_supplement(page, payload, supplement, baseline, rental, patched, 
     page.keyboard.press("Escape")
 
 
+def verify_original_audit(page, evidence, patched):
+    """Separate the original metadata finding from the patch's own timing."""
+    panel = page.locator("[data-b0-original-ft-summary]")
+    button = panel.locator("button")
+    expect(panel.locator("[data-original-ft-status]")).to_contain_text("—")
+    button.focus()
+    page.keyboard.press("Enter")
+    dialog = page.locator("dialog[open]")
+    original = dialog.locator("[data-b0-030-audit]")
+    patch = dialog.locator("[data-b0-030-patched]")
+    expect(original).to_be_visible()
+    expect(patch).to_be_visible()
+    case = evidence["first_full_query_advance"]
+    counts = evidence["row_counts"]
+    total = sum(counts.values())
+    wider = counts["full_query_advance"]
+    affected = evidence["retained_output_reachability"]["widened_full_attention_calls"]
+    text = original.inner_text()
+    assert f"{wider:,} / {total:,}" in text and f"{100 * wider / total:.2f}%" in text
+    assert f"{affected:,}" in text
+    for key in (
+        "selected_position",
+        "source_derived_second_step_write_position",
+        "expected_selected_prefix_kv_extent",
+        "observed_step1_kv_extent",
+    ):
+        assert str(case[key]) in text
+    rows = patched["ranks"]["0"]
+    value = f"{float(patched['reference_normalized_lower_percent']):.2f}%"
+    assert value not in text and value in patch.inner_text()
+    assert f"0 / {rows['selected_prefix_rows']:,}" in patch.inner_text()
+    assert dialog.locator(f'a[href="./{DRAFT_AUDIT}"]').count() == 1
+    assert dialog.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+    page.keyboard.press("Escape")
+    expect(button).to_be_focused()
+
+
+def verify_audit_checksum(page):
+    url = args.base_url.rstrip("/") + "/" + DRAFT_AUDIT
+    raw = page.request.get(url).body()
+    changed = raw.replace(b"\n", b" ", 1)
+    assert changed != raw and json.loads(changed) == json.loads(raw)
+    page.route(
+        url, lambda route: route.fulfill(content_type="application/json", body=changed)
+    )
+    try:
+        with page.expect_response(url):
+            page.goto(
+                args.base_url.rstrip("/")
+                + "/b0-b1.html?release=r11&b0="
+                + OFFICIAL_030
+                + "#method-1"
+            )
+        dialog = page.locator("dialog[open]")
+        expect(dialog).to_be_visible()
+        expect(dialog.locator("[data-b0-030-audit]")).to_have_count(0)
+        expect(dialog.locator("[data-b0-kv-prefix-repair]")).to_be_visible()
+        page.keyboard.press("Escape")
+        export = read_export_blob(page)
+        assert "original_ft_envelope_audit" not in export
+        assert "original_ft_envelope_source" not in export
+        assert export["original_efficiency_percent"] is None
+        assert export["automatic_ft_audit"]["status"] == "ineligible"
+    finally:
+        page.unroute(url)
+
+
 def verify_r11_supplement_isolation(page, source, baseline):
     """Switch versions, then keep valid B0 data when only the B1 digest fails."""
     base = args.base_url.rstrip("/") + "/b0-b1.html"
@@ -912,6 +980,10 @@ with sync_playwright() as playwright:
             args.base_url.rstrip("/") + "/data/benchmark-source-manifest.json"
         ).json()
         commit = publication["commit"]
+        audit_descriptor = next(
+            row for row in publication["files"] if row["website_path"] == DRAFT_AUDIT
+        )
+        original_audit = read_descriptor({**audit_descriptor, "path": DRAFT_AUDIT})
         r11_descriptor = next(
             (
                 row
@@ -1091,6 +1163,14 @@ with sync_playwright() as playwright:
             if indicators:
                 indicator = page.locator(f'[data-b0-four-indicators="{baseline}"]')
                 indicator.wait_for(state="visible")
+                if baseline == OFFICIAL_030:
+                    verify_original_audit(
+                        page, original_audit, repair_versions["0.30.0"]
+                    )
+                else:
+                    expect(page.locator("[data-b0-original-ft-summary]")).to_have_count(
+                        0
+                    )
                 ids = indicator.locator("[data-b0-indicator]").evaluate_all(
                     "(cards)=>cards.map(card=>card.dataset.b0Indicator)"
                 )
@@ -1372,6 +1452,20 @@ with sync_playwright() as playwright:
                         baseline,
                         release,
                     )
+                    if baseline == OFFICIAL_030:
+                        assert payload["original_ft_envelope_audit"] == original_audit
+                        assert (
+                            payload["original_ft_envelope_source"] == audit_descriptor
+                        )
+                        assert payload["original_efficiency_percent"] is None
+                        assert payload["original_necessary_work_certified"] is False
+                        assert (
+                            payload["patched_b0_ft"]
+                            == indicators["baselines"][baseline]["4.1"]
+                        )
+                    else:
+                        assert "original_ft_envelope_audit" not in payload
+                        assert "original_ft_envelope_source" not in payload
                     published_pair = (
                         formal_ft["pairs"].get(baseline.removeprefix("official-"))
                         if formal_ft
@@ -1635,6 +1729,7 @@ with sync_playwright() as playwright:
             verify_archived_cards_checksum(
                 page, next(iter(archived_card_mappings.values()))
             )
+            verify_audit_checksum(page)
             if r11_descriptor:
                 verify_r11_supplement_isolation(
                     page, r11_descriptor, independent_baselines[OFFICIAL_030]
@@ -1667,6 +1762,7 @@ assert len(checked_matrix) == len(expected_matrix)
             independent_r11_supplement_verified=r11_descriptor is not None,
             baseline_quality_and_scope_export_verified=True,
             native_and_automatic_audit_export_verified=True,
+            original_ft_and_patch_isolation_verified=True,
             quality_and_compute_dialogs_verified=True,
             model_requests=0,
         ),

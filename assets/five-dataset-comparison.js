@@ -320,7 +320,7 @@
       }
     }
     let key=location.hash==='#acceptance-stages'?'evidence':linkedDetailKey(location.hash);
-    if(key==='compute'&&selectedRelease==='r6')key='goal-3.4.1';
+    if(key==='compute'&&selectedRelease==='r6'&&originalBaselineSelected())key='goal-3.4.1';
     if(!key)return;
     const button=root.querySelector(`[data-detail="${key}"]`),dialog=root.querySelector('dialog');
     if(button&&dialog&&!dialog.open)button.click();
@@ -415,6 +415,41 @@
     if(digest!==matches[0].sha256||raw.byteLength!==matches[0].bytes)throw Error('Patched B0 evidence checksum mismatch');
     return JSON.parse(new TextDecoder().decode(raw));
   }
+  const original030Id='official-0.30.0';
+  const draftAuditPath='data/b0-030-draft-envelope-audit-v1.json';
+  let draftAudit=null;
+
+  async function loadDraftAudit(publication) {
+    if(!publication.files.some(row=>row.website_path===draftAuditPath))return null;
+    const response=await fetch('./'+draftAuditPath,{cache:'no-cache'});
+    const audit=await readPublishedJson(publication,draftAuditPath,response);
+    const original=baselineObservations.get(original030Id);
+    const check=original?.automatic_ft_audit, sample=check?.first_counterexample;
+    const first=audit.first_full_query_advance, counts=audit.row_counts;
+    const deps=audit.retained_output_reachability;
+    const widened=counts?.full_query_advance, retained=deps?.widened_full_attention_calls;
+    const rankFiles=audit.selected_companion_evidence_sha256;
+    const rank0=rankFiles?.['client/raw-work/rank-0-drafts.jsonl'];
+    if(audit.schema!=='deeplinkengine-official-draft-envelope-audit/v1'||audit.version!=='0.30.0'||
+       audit.source_family!=='official-ascend-qwen35-mtp2/0.30.0/v1'||audit.rank_count!==original?.tensor_parallel_size||
+       check?.status!=='ineligible'||!original?.native_timing?.repetitions?.length||original.F!==null||original?.efficiency_percent!==null||
+       audit.necessary_work_certified!==false||audit.physical_kernel_reads_observed!==false||
+       audit.original_length_planes_modified!==false||!sample||!first||
+       !Object.keys(sample).every(k=>JSON.stringify(first[k])===JSON.stringify(sample[k]))||
+       ![first.selected_position,first.observed_step0_kv_extent].every(x=>Number.isSafeInteger(x)&&x>=0)||
+       first.source_derived_second_step_write_position!==first.selected_position+1||
+       first.expected_selected_prefix_kv_extent!==first.selected_position+2||
+       first.observed_step1_kv_extent!==first.observed_step0_kv_extent+1||
+       first.observed_step1_kv_extent<=first.expected_selected_prefix_kv_extent||
+       !/^[a-f0-9]{64}$/.test(rank0||'')||rank0!==rankFiles['client/raw-work/rank-1-drafts.jsonl']||
+       deps?.scope!=='reachability_in_logical_projection_only'||
+       ![widened,counts?.selected_prefix,retained,deps?.widened_calls_not_needed_for_retained_output]
+         .every(x=>Number.isSafeInteger(x)&&x>=0)||!widened||
+       retained+deps.widened_calls_not_needed_for_retained_output!==widened)
+      throw Error('Original 0.30 MTP2 audit does not match the sealed observation');
+    return audit;
+  }
+
   async function loadB0RepairReport(publication) {
     const report=await loadPatchedEvidence(publication,b0RepairReportPath);
     if(!report)return;
@@ -796,6 +831,10 @@
           else if(['partial','published'].includes(item.status))throw Error('Missing B0 observations');
         }
       }
+      draftAudit=await loadDraftAudit(publication).catch(error=>{
+        console.warn('Original 0.30 draft audit rejected',error);
+        return null;
+      });
       b0RepairReport=await loadB0RepairReport(publication).catch(error=>{
         console.warn('B0 patch retest rejected',error);
       });
@@ -1178,6 +1217,7 @@
       t('MTP2 KV 前缀补丁复测','MTP2 KV-prefix patched retest'):
       t('原始 0.18','Original 0.18');
     const originalAudit=baselineObservations.get(selectedBaseline)?.automatic_ft_audit;
+    const explainOriginal=selectedBaseline===original030Id&&originalAudit?.status==='ineligible';
     const originalNote=originalAudit?.status==='ineligible'?
       '<small data-original-ft-status>'+t('原版算量核验未通过，效率留空。','Original arithmetic check failed. Original efficiency is unavailable.')+'</small>':'';
     const scope=t('B0 四项实测原值','B0 standalone indicator values');
@@ -1216,7 +1256,13 @@
       <p class="chart-scale-note">${description}</p>
       <div class="metric-grid">
         <article class="result-card" data-b0-indicator="4.1"><span>${t('4.1 参考效率下界','4.1 Reference efficiency lower bound')}</span>
-          <strong>${n(Number(ft.efficiency_lower_percent))}%</strong><small>${identity} · ${link(ft)}</small>${originalNote}</article>
+          ${explainOriginal?`<div data-b0-original-ft-summary>
+            <div data-original-ft-status>${t('原版 · 核验未通过','Original · check failed')} <b>—</b></div>
+            <div>${t('仅补丁版','Patched only')} <strong>${n(Number(ft.efficiency_lower_percent))}%</strong></div>
+            <small>${identity} · ${link(ft)}</small>
+            <button type="button" data-detail="original-ft" aria-haspopup="dialog">${t('查看原因与补丁区别','Why it failed and what changed')} ↗</button>
+          </div>`:`<strong>${n(Number(ft.efficiency_lower_percent))}%</strong><small>${identity} · ${link(ft)}</small>${originalNote}`}
+        </article>
         <article class="result-card" data-b0-indicator="4.2"><span>${t('4.2 固定工况性能','4.2 Fixed-workload performance')}</span>
           <strong>${n(perf.profiles[0].output_tokens_per_second)} tok/s</strong>
           <small>MMLU-Pro 200 · ${perf.profiles.length}/5 ${t('工况有实测','profiles measured')} · ${link(perf)}</small></article>
@@ -3020,6 +3066,54 @@
     return rows.map(([key,ok,total,graded,unknown])=>[label,id,key,ok+'/'+total,graded,unknown??'—']);
   }
 
+  function original030Details(observed,repair) {
+    if(!draftAudit||observed?.baseline_id!==original030Id)return '';
+    const sample=draftAudit.first_full_query_advance;
+    const counts=draftAudit.row_counts, wider=counts.full_query_advance;
+    const total=wider+counts.selected_prefix;
+    const count=x=>x.toLocaleString('en-US');
+    const retained=draftAudit.retained_output_reachability.widened_full_attention_calls;
+    const evidence=pinnedSource('https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/main/reports/b0-030-ft-audit-20261230/README.md');
+    const patch=baselineIndicators?.baselines?.[original030Id]?.['4.1'];
+    const ranks=Object.values(repair?.ranks||{}), rows=ranks[0]?.selected_prefix_rows;
+    const verifiedPatch=patch?.source?.path===b0RepairReportPath&&repair?.original_release_ft_eligible===false&&
+      repair.repaired_companion_seal_sha256!==draftAudit.companion_seal_sha256&&
+      repair.reference_normalized_lower_percent===patch.efficiency_lower_percent&&
+      repair.T_seconds===patch.T_seconds&&Number.isSafeInteger(rows)&&rows>0&&ranks.length===draftAudit.rank_count&&
+      ranks.every(rank=>rank.widened_rows===0&&rank.selected_prefix_rows===rows);
+    const timing=observed.native_timing.repetitions.reduce((sum,row)=>sum+Number(row.T_seconds),0);
+    const percent=n(100*wider/total)+'%';
+    return `<div class="ft-audit">
+      <p>${t('原版三轮计时已完成。MTP2 第二步上报的 KV 长度仍包含未选中的候选位置。由于无法确认这些位置是否参与计算，原版必要算量 F 和参考效率留空。',
+        'All three timing runs completed. The original build included unselected positions in the second MTP step’s reported KV length. Without evidence of which positions were read, required work (F) and reference efficiency remain unknown.')}</p>
+      <div class="ft-audit-grid">
+        <section data-b0-030-audit>
+          <h3>${t('原版 · 4.1 未通过','Original · 4.1 failed')}</h3>
+          <strong>${t('参考效率下界','Efficiency lower bound')} —</strong>
+          <p>${t('三轮总时间','Total time')} ${timing.toFixed(3)} s<br>
+            ${t('每个 rank 的偏长记录 / 总记录','Rows with excess KV length / total per rank')}<br><b>${count(wider)} / ${count(total)} (${percent})</b></p>
+          <p>${t('首个反例中，MTP2 选中位置 '+sample.selected_position+'，第二步应写入位置 '+sample.source_derived_second_step_write_position+'。从 0 开始计数，有效长度应为 '+sample.expected_selected_prefix_kv_extent+'。原版沿首步完整长度 '+sample.observed_step0_kv_extent+' 加一，上报了 '+sample.observed_step1_kv_extent+'。',
+            'In the first mismatch, MTP2 selected position '+sample.selected_position+' and the next write targets '+sample.source_derived_second_step_write_position+'. Counting from zero gives length '+sample.expected_selected_prefix_kv_extent+'. The original advanced the entire first-step length from '+sample.observed_step0_kv_extent+' to '+sample.observed_step1_kv_extent+'.')}</p>
+          <p>${t('依赖分析显示，保留的草稿依赖其中 '+count(retained)+' 行。不能把多出的位置一概当作填充忽略。',
+            count(retained)+' rows contributed to retained drafts in the dependency analysis. The extra positions cannot all be assumed to be padding.')}</p>
+        </section>
+        ${verifiedPatch?`<section data-b0-030-patched>
+          <h3>${t('补丁版 · 独立复测通过','Patched · separate retest passed')}</h3>
+          <strong>${t('参考效率下界','Efficiency lower bound')} ${n(Number(patch.efficiency_lower_percent))}%</strong>
+          <p>${t('三轮总时间','Total time')} ${Number(repair.T_seconds).toFixed(3)} s<br>
+            ${t('每个 rank 的偏长记录 / 总记录','Rows with excess KV length / total per rank')}<br><b>${count(ranks[0].widened_rows)} / ${count(rows)}</b></p>
+          <p>${t('补丁将第二步的有效长度设为写入位置加一，并在图回放前同步主机和设备的长度。','The patch sets the second-step length to the write position plus one and synchronizes the host and device lengths before graph replay.')}</p>
+          <p>${t('该效率只使用补丁版自己的算量和计时。4.2 至 4.4 仍展示原版实测。','This efficiency uses only the patched work and timings. Indicators 4.2–4.4 retain the original measurements.')}</p>
+        </section>`:''}
+      </div>
+      <p>${t('采集器适配 0.30 后，独立核验的请求全部完成。长度偏差仍然存在，因为 vLLM-Ascend 的串行 MTP2 路径优先采用了主机侧保留的长度上界。','After the collector was updated for 0.30, all audit requests completed. The discrepancy persisted because the serial MTP2 path in vLLM-Ascend preferred the host-side length upper bound.')}</p>
+      <p>${t('偏长比例按记录行统计。现有证据缺少内核实际读取掩码或尾部缓存槽的归属，不能据此认定内核越界或答案错误。','The rate counts metadata rows. The actual kernel read mask or ownership of the trailing cache slots is unknown. These records do not establish an out-of-bounds read or an incorrect answer.')}</p>
+      <p><a href="${esc(evidence)}">${t('原因、源码与复算方法','Diagnosis, source code and replay')}</a> ·
+        <a href="./${draftAuditPath}">${t('原版依赖审计 JSON','Original dependency audit (JSON)')}</a></p>
+      <h3>${t('原版三轮计时','Original timing runs')}</h3>
+    </div>`;
+  }
+
   function renderSelectedBaseline() {
     const selected=comparisonBaselines.find(item=>item.id===selectedBaseline);
     const baseline={...selected,label:t(selected.label,selected.label_en||selected.label),model:selected.model||fixedBaseline.model};
@@ -3272,8 +3366,13 @@
           table(t(['工况','B0 物理卡号','B1 物理卡号'],['Scenario','B0 physical cards','B1 physical cards']),cards)};
       }
       if(key==='metrics'||key==='supplement')return {title:title[key==='metrics'?1:2],body:rawMetrics(key==='metrics'?rows:context)+independentC8Details(entry,true)};
-      if(key==='compute')return {title:title[3],body:(ftPair?'<h3>'+t('官方原版 B0','Unmodified official B0')+'</h3>':'')+
-        (nativeDetail||'<p>'+esc(reason)+'</p>'+links)+kvDetail+repairDetail};
+      if(key==='compute'||key==='original-ft'){
+        const diagnosis=original030Details(observed,repair);
+        if(diagnosis)return {title:t('4.1 · vLLM-Ascend 0.30 原版与补丁版','4.1 · vLLM-Ascend 0.30 original and patched builds'),
+          body:diagnosis+nativeDetail+repairDetail};
+        return {title:title[3],body:(ftPair?'<h3>'+t('官方原版 B0','Unmodified official B0')+'</h3>':'')+
+          (nativeDetail||'<p>'+esc(reason)+'</p>'+links)+kvDetail+repairDetail};
+      }
       if(key==='methods')return {title:title[4],body:'<p>'+esc(reason)+'</p><p>'+esc(note)+'</p>'+
         '<p>'+t('吞吐取成功输出词元数除以含排空的耗时；时延使用各臂原测均值。','Throughput divides successful output tokens by elapsed time including drain. Latencies use each arm’s original means.')+'</p>'+links};
       if(key==='quality')return {title:title[5],body:table(t(['工况','运行臂','正确 / 请求','失败','截断'],['Scenario','Arm','Correct / requests','Failed','Truncated']),scores)+
@@ -3341,6 +3440,10 @@
       }
       const publicSources=publicReleaseSources(entry);
       if(publicSources)payload.configuration.B1.public_sources=publicSources;
+      if(baseline.id===original030Id&&draftAudit){
+        payload.original_ft_envelope_audit=draftAudit;
+        payload.original_ft_envelope_source=releasePublication.files.find(file=>file.website_path===draftAuditPath);
+      }
       payload.original_campaign_status=observed?.original_campaign_status??null;
       payload.original_efficiency_percent=observed?.efficiency_percent??null;
       payload.original_necessary_work_certified=observed?.necessary_work_certified??null;
