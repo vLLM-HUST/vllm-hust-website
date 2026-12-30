@@ -18,6 +18,9 @@ parser.add_argument(
 parser.add_argument("--language", choices=("zh", "en"), default="zh")
 args = parser.parse_args()
 export_events = {}
+R11_SUPPLEMENT = "data/r11-35b-synthetic-c8-20261230-v1.json"
+OFFICIAL_030 = "official-0.30.0"
+C8_PHASES = ("4096-formal", "16384-formal")
 
 
 def reveal_options(page):
@@ -212,6 +215,12 @@ def verify_development_priority(page, releases, baselines):
     verify_original()
 
 
+def table_rows(table):
+    return table.locator("tbody tr").evaluate_all(
+        "rows=>rows.map(row=>[...row.cells].map(cell=>cell.textContent.trim()))"
+    )
+
+
 def verify_full_baseline_details(
     page,
     source,
@@ -244,14 +253,7 @@ def verify_full_baseline_details(
     page.locator('[data-detail="quality"]').click()
     dialog = page.locator("#comparison-detail-dialog")
     assert dialog.is_visible()
-    actual_tracks = (
-        dialog.locator("table")
-        .nth(1)
-        .locator("tbody tr")
-        .evaluate_all(
-            "rows=>rows.map(row=>[...row.cells].map(cell=>cell.textContent.trim()))"
-        )
-    )
+    actual_tracks = table_rows(dialog.locator("table").nth(1))
     assert actual_tracks == expected_tracks
     text = dialog.inner_text()
     hle = next(row for row in source["profiles"] if row["id"] == "hle")
@@ -518,6 +520,183 @@ def verify_archived_cards_checksum(page, archived_record):
     page.unroute(pattern)
 
 
+def verify_r11_supplement(page, payload, supplement, baseline, rental, patched, entry):
+    """Compare the R11 single-arm display and native download with sealed sources."""
+    history = supplement["historical"]
+    cost_key = "estimated_cny_per_million_successful_output_tokens"
+    assert payload["independent_b1_supplement"] == supplement
+    assert payload["independent_b1_rental"]["workloads"] == history["cost"]
+    assert payload["independent_b0_rental"]["workloads"] == rental["workloads"]
+    assert payload["original_campaign_status"] == baseline["original_campaign_status"]
+    assert payload["patched_b0_ft"] == patched
+    assert payload["paired"] is supplement["paired"] is False
+    assert supplement["release"] == entry["release"]
+    assert history["source"]["sha256"] == entry["full_acceptance"]["evidence_sha256"]
+    assert len(payload["rows"]) == 11
+    rows = {row["id"]: row for row in payload["rows"]}
+    assert all(
+        row["observation"]["relative_cost_per_token"] is None for row in rows.values()
+    )
+    assert [row["id"] for row in payload["context"]] == [
+        row["id"] for row in baseline["profiles"][5:]
+    ]
+    context = page.locator("#context-tenant-supplement")
+    expect(context.locator("[data-independent-c8]")).to_be_visible()
+    expect(page.locator("[data-original-ft-status]")).to_be_visible()
+    cells = table_rows(context.locator(".supplement-plot table"))
+    assert len(cells) == 6
+    for phase, profile, actual in zip(
+        C8_PHASES, supplement["profiles"], cells[-2:], strict=True
+    ):
+        assert profile["id"] == phase
+        row = rows[phase]
+        assert all(row["observation"][k] == v for k, v in profile["arm"].items())
+        assert row["workloads"]["B1"]["kind"] == "continuous-synthetic"
+        assert "C8" in actual[0] and "C8" in actual[1] and "C8" in actual[2]
+        assert actual[3:] == [
+            f"{arm[field]:.2f}"
+            for field in ("output_tokens_per_second", "mean_ttft_ms", "mean_tpot_ms")
+            for arm in (row["baselineObservation"], profile["arm"])
+        ]
+
+    cost_rows = table_rows(
+        page.locator("[data-b0-rental-observations][data-b1-rental-observations]")
+    )
+    assert len(cost_rows) == 4
+    arms = (("B0", rental["workloads"]), ("B1", history["cost"]))
+    for i, key in enumerate(("mmlu", "real-context-multi-tenant-formal")):
+        for j, (role, values) in enumerate(arms):
+            measurement = values[key]
+            actual = cost_rows[2 * i + j]
+            assert actual[1:4] == [
+                role,
+                f"{measurement[cost_key]:.3f}",
+                f"{measurement['utilization']['mean_percent']:.2f}%",
+            ]
+    expected_bars = [f"{values['mmlu'][cost_key]:.2f}" for _, values in arms]
+    chart = page.locator('[data-metric="estimated_cny_per_million_output_tokens"]')
+    assert (
+        chart.locator('[data-profile="mmlu"] .bar-value').all_inner_texts()
+        == expected_bars
+    )
+    assert not chart.locator(".metric-change").count()
+
+    page.locator('[data-detail="quality"]').click()
+    dialog = page.locator("#comparison-detail-dialog")
+    actual_grades = table_rows(dialog.locator("table").nth(1))
+    assert len(actual_grades) == 12
+    assert set(history["quality"]) == {"hle", "frontier"}
+    for key, quality in history["quality"].items():
+        row = rows[key]
+        assert row["candidateQuality"] == quality
+        for is_b1, source in ((False, row["baselineQuality"]), (True, quality)):
+            tracks = source["tracks"]
+            assert len(tracks) == 2
+            expected = {}
+            for name, grade in tracks.items():
+                expected[name] = [
+                    grade["successes"],
+                    grade["total"],
+                    grade["graded"],
+                    grade.get("unresolved", grade.get("judge_unresolved")),
+                ]
+            expected["total"] = [
+                sum(column) for column in zip(*expected.values(), strict=True)
+            ]
+            seen = set()
+            for arm, label, track, correct, graded, unresolved in actual_grades:
+                if ("r11" in arm.lower()) != is_b1 or key not in label.lower():
+                    continue
+                name = track.lower()
+                if name in ("合计", "总计", "overall"):
+                    name = "total"
+                assert [
+                    *map(int, correct.split("/")),
+                    int(graded),
+                    int(unresolved),
+                ] == expected[name]
+                seen.add(name)
+            assert seen == set(expected)
+    page.keyboard.press("Escape")
+    page.locator('[data-detail="evidence"]').click()
+    links = dialog.locator("[data-b1-public-sources] a").evaluate_all(
+        "nodes => nodes.map(a=>a.href)"
+    )
+    acceptance = entry["full_acceptance"]
+    assert any(
+        link.startswith("https://github.com/DeepLinkNext/DLEngine/")
+        and acceptance["pypi_version"] in link
+        for link in links
+    )
+    assert any(
+        link.endswith(acceptance["report_url"].split("/blob/")[1]) for link in links
+    )
+    page.keyboard.press("Escape")
+
+
+def verify_r11_supplement_isolation(page, source, baseline):
+    """Switch versions, then keep valid B0 data when only the B1 digest fails."""
+    base = args.base_url.rstrip("/") + "/b0-b1.html"
+    page.goto(base + "?" + urlencode({"release": "r11", "b0": OFFICIAL_030}))
+    panel = page.locator("#context-tenant-supplement [data-independent-c8]")
+    expect(panel).to_be_visible()
+    page.select_option("#comparison-release-select", "r9")
+    expect(panel).to_have_count(0)
+    expect(page.locator("[data-b1-rental-observations]")).to_have_count(0)
+    other = read_export_blob(page)
+    assert (other["candidate"], other["baseline"]) == ("r9", OFFICIAL_030)
+    assert "independent_b1_supplement" not in other
+    assert "independent_b1_rental" not in other
+    page.select_option("#comparison-release-select", "r11")
+    expect(panel).to_be_visible()
+    reveal_options(page)
+    page.select_option("#comparison-baseline-select", "original018-cann8.5.1")
+    expect(page.locator("#submission-v2")).to_have_attribute(
+        "data-full-acceptance", "r11"
+    )
+    expect(page.locator("[data-independent-c8]")).to_have_count(1)
+    expect(page.locator("#submission-v2 tbody tr")).to_have_count(4)
+    expect(page.locator("[data-b1-rental-observations]")).to_have_count(0)
+    reveal_options(page)
+    page.select_option("#comparison-baseline-select", OFFICIAL_030)
+    expect(panel).to_be_visible()
+
+    # Change just one whitespace byte: length, JSON and runtime identity still match.
+    url = args.base_url.rstrip("/") + "/" + R11_SUPPLEMENT
+    raw = page.request.get(url).body()
+    changed = raw.replace(b"\n", b" ", 1)
+    assert hashlib.sha256(raw).hexdigest() == source["sha256"]
+    assert json.loads(changed) == json.loads(raw)
+    assert len(changed) == source["bytes"]
+    assert hashlib.sha256(changed).hexdigest() != source["sha256"]
+    page.route(
+        url, lambda route: route.fulfill(content_type="application/json", body=changed)
+    )
+    try:
+        with page.expect_response(url):
+            page.reload()
+        page.locator("#comparison-export").wait_for()
+        result = read_export_blob(page)
+        assert (result["candidate"], result["baseline"]) == ("r11", OFFICIAL_030)
+        assert result["paired"] is False
+        assert "independent_b1_supplement" not in result
+        assert "independent_b1_rental" not in result
+        rows = {row["id"]: row for row in result["rows"]}
+        assert rows["mmlu"]["observation"]["output_tokens_per_second"] > 0
+        for phase in C8_PHASES:
+            arm = next(row["arm"] for row in baseline["profiles"] if row["id"] == phase)
+            assert (
+                rows[phase]["baselineObservation"]["source_seal_sha256"]
+                == arm["source_seal_sha256"]
+            )
+            assert rows[phase].get("observation") is None
+        assert not any(row.get("candidateQuality") for row in rows.values())
+        expect(page.locator("[data-b1-rental-observations]")).to_have_count(0)
+        expect(panel).to_have_count(0)
+    finally:
+        page.unroute(url)
+
+
 def verify_stable_default(page, catalog):
     entry = next(
         row for row in catalog["entries"] if row["id"] == catalog["default_release"]
@@ -733,6 +912,19 @@ with sync_playwright() as playwright:
             args.base_url.rstrip("/") + "/data/benchmark-source-manifest.json"
         ).json()
         commit = publication["commit"]
+        r11_descriptor = next(
+            (
+                row
+                for row in publication["files"]
+                if row["website_path"] == R11_SUPPLEMENT
+            ),
+            None,
+        )
+        r11_supplement = (
+            read_descriptor({**r11_descriptor, "path": R11_SUPPLEMENT})
+            if r11_descriptor
+            else None
+        )
         rental_path = "data/b0-independent-rental-observations-v1.json"
         rental_descriptor = next(
             (row for row in publication["files"] if row["website_path"] == rental_path),
@@ -869,6 +1061,10 @@ with sync_playwright() as playwright:
             for item in catalog["entries"]
             if item.get("context_tenant_supplement")
         }
+        if r11_descriptor:
+            release_context_inputs["r11"] = release_entries["r11"]["full_acceptance"][
+                "context_input_sha256"
+            ]
         expected_models = {}
         for entry in catalog["entries"]:
             integration = entry.get("model_integration")
@@ -1149,9 +1345,14 @@ with sync_playwright() as playwright:
                     ).all_text_contents()
                 )
                 check_candidate = release in ("r6", "r7", "r9", "r10")
+                check_r11 = (
+                    r11_descriptor is not None
+                    and release == "r11"
+                    and baseline == OFFICIAL_030
+                )
                 check_baseline = (
                     release in ("r8", "r10") and baseline in independent_baselines
-                )
+                ) or check_r11
                 payload = None
                 if check_candidate or check_baseline:
                     if (
@@ -1162,7 +1363,7 @@ with sync_playwright() as playwright:
                             "official-0.30.0",
                             "candidate-0.28.0rc1-source",
                         )
-                        and release == "r10"
+                        and release in ("r10", "r11")
                     ):
                         payload = download_selection(page)
                     else:
@@ -1194,6 +1395,16 @@ with sync_playwright() as playwright:
                         for role, source in payload["context_workloads"].items()
                         if source
                     } == expected_context_workloads
+                if check_r11:
+                    verify_r11_supplement(
+                        page,
+                        payload,
+                        r11_supplement,
+                        independent_baselines[baseline],
+                        rental["baselines"][baseline],
+                        indicators["baselines"][baseline]["4.1"],
+                        release_entries[release],
+                    )
                 if check_candidate:
                     assert (
                         expected_models[release]
@@ -1424,6 +1635,10 @@ with sync_playwright() as playwright:
             verify_archived_cards_checksum(
                 page, next(iter(archived_card_mappings.values()))
             )
+            if r11_descriptor:
+                verify_r11_supplement_isolation(
+                    page, r11_descriptor, independent_baselines[OFFICIAL_030]
+                )
         print(
             "PASS",
             width,
@@ -1449,6 +1664,7 @@ assert len(checked_matrix) == len(expected_matrix)
             themes=["light", "dark"],
             widths=[1366, 390],
             real_downloads_preserved=True,
+            independent_r11_supplement_verified=r11_descriptor is not None,
             baseline_quality_and_scope_export_verified=True,
             native_and_automatic_audit_export_verified=True,
             quality_and_compute_dialogs_verified=True,
