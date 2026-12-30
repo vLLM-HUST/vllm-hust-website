@@ -19,7 +19,7 @@
   const modelIntegrationResults = new Map();
   const submissionAssessments = new Map();
   const stableAssessments = new Map();
-  const table = (heads, rows) => `<div class="focus-table" tabindex="0" role="region" aria-label="${esc(heads.join(' / '))}"><table><thead><tr>${heads.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((v,i)=>`<${i?'td':'th scope="row"'}>${esc(v)}</${i?'td':'th'}>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const table = (heads, rows, stack=false) => `<div class="focus-table" tabindex="0" role="region" aria-label="${esc(heads.join(' / '))}"><table${stack?' data-stack-on-mobile':''}><thead><tr>${heads.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((v,i)=>`<${i?'td':'th scope="row"'}${stack&&i?' data-column="'+esc(heads[i])+'"':''}>${esc(v)}</${i?'td':'th'}>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const required = ['3.4.1','3.4.2','3.4.3','3.4.4'];
   const names = () => t(['有效算力','吞吐与时延','上下文稳定性','成本与利用率'], ['Effective compute','Throughput and latency','Context stability','Cost and utilization']);
 
@@ -133,7 +133,7 @@
       if(row.baselineObservation){
         const base=row.baselineObservation;
         const candidate=key==='relative_cost_per_token'?null:row.observation?.[key];
-        const before=base[key],limit=Math.max(1,before,Number.isFinite(candidate)?candidate:0);
+        const before=base[key],limit=Math.max(1,Number.isFinite(before)?before:0,Number.isFinite(candidate)?candidate:0);
         const line=(role,value)=>`<div class="bar-line"><span class="bar-role">${role}</span><span class="bar-track">${Number.isFinite(value)?`<span class="bar-fill ${role.toLowerCase()}" style="width:${100*value/limit}%"></span>`:''}</span><span class="bar-value">${n(Number.isFinite(value)?value/divisor:null)}</span></div>`;
         return `<div class="chart-row" data-profile="${esc(row.id)}" data-baseline-observation="verified"${row.observation?' data-observation="single-arm"':''}><div class="chart-row-heading"><strong>${esc(labels[i])}<small class="chart-workload-label">B0 · ${esc(row.baselineModel)}${row.observation?' / B1 · '+esc(row.model):''}</small></strong><span>${Number.isFinite(before)&&Number.isFinite(candidate)?t('分别实测','Separate measurements'):Number.isFinite(before)?t('B0 已测 · B1 暂无结果','B0 measured · B1 unpublished'):Number.isFinite(candidate)?t('B1 已测 · B0 暂无结果','B1 measured · B0 unpublished'):t('未发布','Unpublished')}</span></div>${line('B0',before)}${line('B1',candidate)}</div>`;
       }
@@ -617,6 +617,61 @@
     }
     return publicationCheck;
   }
+  // These observations have their own seal. Never append them to the frozen paired measurements.
+  const r11SupplementPath='data/r11-35b-synthetic-c8-20261230-v1.json';
+  let r11Supplement=null;
+  const supplementFor=entry=>entry?.id==='r11'&&entry.release===r11Supplement?.release?r11Supplement:null;
+  async function loadR11Supplement(publication,catalog){
+    if(!publication.files.some(file=>file.website_path===r11SupplementPath))return null;
+    const response=await fetch('./'+r11SupplementPath,{cache:'no-cache'});
+    const item=await readPublishedJson(publication,r11SupplementPath,response);
+    const entry=catalog.entries.find(row=>row.id==='r11');
+    const history=item.historical, source=history?.source;
+    const fail=()=>{throw Error('Unverified R11 independent observations');};
+    const sameCards=(a,b)=>validPhysicalCards(a)&&validPhysicalCards(b)&&a.join()===b.join();
+    const hash=value=>/^[a-f0-9]{64}$/.test(value);
+    if(!entry||item.schema!=='r11-35b-synthetic-c8/v1'||item.release!==entry.release||
+       item.model!==fixedBaseline.model||item.precision!=='BF16'||item.tensor_parallel_size!==2||
+       item.paired!==false||item.controller!==false||item.concurrency!==8||item.output_tokens_per_request!==256||
+       !hash(item.source_seal_sha256)||!hash(item.continuous_input_sha256)||
+       !entry.sources.some(s=>s.url===entry.full_acceptance?.evidence_url&&s.url===source?.url&&
+         s.sha256===source.sha256&&s.bytes===source.bytes)||item.profiles?.length!==2)fail();
+    for(const [index,id] of ['4096-formal','16384-formal'].entries()){
+      const profile=item.profiles[index],arm=profile?.arm;
+      if(profile?.id!==id||profile.workload_kind!=='continuous-synthetic'||!arm||arm.role!=='B1'||
+         !sameCards(arm.physical_cards,item.physical_cards)||arm.source_seal_sha256!==item.source_seal_sha256||
+         profile.warmup?.submission_seconds!==60||profile.warmup.failed!==0||arm.submission_seconds!==300||
+         !Number.isInteger(arm.requests)||arm.requests<1||arm.failed!==0||arm.successful!==arm.requests||
+         arm.output_tokens!==arm.requests*256||!Number.isFinite(arm.duration_seconds)||arm.duration_seconds<300||
+         !close(arm.output_tokens_per_second,arm.output_tokens/arm.duration_seconds)||
+         ![arm.mean_ttft_ms,arm.mean_tpot_ms,arm.ttft_p95_ms,arm.tpot_p95_ms].every(v=>Number.isFinite(v)&&v>0))fail();
+    }
+    const original=id=>entry.measurements.find(m=>m.id===id)?.arms[1];
+    for(const [id,names] of [['hle',['gold','revision']],['frontier',['olympiad','research']]]){
+      const record=history.quality[id],arm=original(id),tracks=record.tracks;
+      if(!arm||record.source_seal_sha256!==arm.source_seal_sha256||!sameCards(arm.physical_cards,history.physical_cards)||
+         Object.keys(tracks).length!==names.length||names.reduce((sum,k)=>sum+tracks[k].total,0)!==arm.requests)fail();
+      for(const k of names){
+        const g=tracks[k],unresolved=g.unresolved??g.judge_unresolved;
+        if(![g.total,g.graded,g.successes,unresolved].every(v=>Number.isInteger(v)&&v>=0)||
+           g.successes>g.graded||g.graded+unresolved!==g.total)fail();
+      }
+    }
+    const quote=history.rental_quote;
+    if(quote.days_per_month!==30||!Number.isFinite(quote.cny_per_card_month)||quote.cny_per_card_month<=0)fail();
+    for(const id of ['mmlu','real-context-multi-tenant-formal']){
+      const cost=history.cost[id],arm=original(id),u=cost.utilization;
+      const values=cost.physical_cards.map(card=>u.per_card_percent[card]);
+      if(!arm||cost.measurement_seal_sha256!==arm.source_seal_sha256||!sameCards(cost.physical_cards,arm.physical_cards)||
+         !sameCards(cost.physical_cards,history.physical_cards)||!close(u.covered_seconds,arm.duration_seconds)||
+         u.missing_seconds!==0||!values.every(v=>Number.isFinite(v)&&v>=0&&v<=100)||
+         !close(u.mean_percent,(values[0]+values[1])/2)||!close(cost.duration_seconds,arm.duration_seconds)||
+         cost.successful_output_tokens!==arm.output_tokens||!close(cost.estimated_cny_per_million_successful_output_tokens,
+           1e6*quote.cny_per_card_month*cost.physical_cards.length*arm.duration_seconds/(30*86400*arm.output_tokens)))fail();
+    }
+    return item;
+  }
+
   async function loadIndependentRental(publication, catalog) {
     if(!publication.files.some(file=>file.website_path===independentRentalPath))return null;
     const response=await fetch('./'+independentRentalPath,{cache:'no-cache'});
@@ -776,6 +831,10 @@
       }
       independentRental=await loadIndependentRental(publication,value).catch(error=>{
         console.warn('Independent B0 rental observations rejected',error);
+        return null;
+      });
+      r11Supplement=await loadR11Supplement(publication,value).catch(error=>{
+        console.warn('Independent R11 supplement rejected',error);
         return null;
       });
       baselineIndicators=await loadBaselineIndicators(publication,value).catch(error=>{
@@ -1118,6 +1177,9 @@
     const identity=ft.identity.endsWith('selected-kv-prefix-repair')?
       t('MTP2 KV 前缀补丁复测','MTP2 KV-prefix patched retest'):
       t('原始 0.18','Original 0.18');
+    const originalAudit=baselineObservations.get(selectedBaseline)?.automatic_ft_audit;
+    const originalNote=originalAudit?.status==='ineligible'?
+      '<small data-original-ft-status>'+t('原版算量核验未通过，效率留空。','Original arithmetic check failed. Original efficiency is unavailable.')+'</small>':'';
     const scope=t('B0 四项实测原值','B0 standalone indicator values');
     const perfTable=table(t(['固定工况','完成 / 请求','输出 tok/s','平均 TTFT · ms','平均 TPOT · ms'],
                              ['Fixed profile','Completed / requests','Output tok/s','Mean TTFT · ms','Mean TPOT · ms']),
@@ -1154,7 +1216,7 @@
       <p class="chart-scale-note">${description}</p>
       <div class="metric-grid">
         <article class="result-card" data-b0-indicator="4.1"><span>${t('4.1 参考效率下界','4.1 Reference efficiency lower bound')}</span>
-          <strong>${n(Number(ft.efficiency_lower_percent))}%</strong><small>${identity} · ${link(ft)}</small></article>
+          <strong>${n(Number(ft.efficiency_lower_percent))}%</strong><small>${identity} · ${link(ft)}</small>${originalNote}</article>
         <article class="result-card" data-b0-indicator="4.2"><span>${t('4.2 固定工况性能','4.2 Fixed-workload performance')}</span>
           <strong>${n(perf.profiles[0].output_tokens_per_second)} tok/s</strong>
           <small>MMLU-Pro 200 · ${perf.profiles.length}/5 ${t('工况有实测','profiles measured')} · ${link(perf)}</small></article>
@@ -1730,7 +1792,7 @@
     if(entry.full_acceptance)return `<section id="context-tenant-supplement" data-source-release="${esc(entry.id)}">
       <div class="section-heading"><h2>${t('上下文与四租户补测','Context and four-tenant supplement')}</h2>
       <button type="button" data-detail="supplement">${t('范围、窗口与原件','Scope, windows and evidence')} ↗</button></div>
-      ${fullAcceptanceContext(entry)}</section>`;
+      ${fullAcceptanceContext(entry)}</section>${independentC8Details(entry)}`;
     const stable=stableAssessment(entry);
     if(stable){
       const cost=stable.targets['4.4'].four_tenant;
@@ -1779,7 +1841,7 @@
       ${t('相对 2026.11.21.10','vs 2026.11.21.10')} ${n(change)}%</p></div>`;
   }
   function versionSupplementDetails(entry, contextRows) {
-    if(entry.full_acceptance)return fullAcceptanceContext(entry);
+    if(entry.full_acceptance)return fullAcceptanceContext(entry)+independentC8Details(entry);
     const a=entry.context_tenant_supplement;
     if(!a)return /^r[1-9][0-9]*$/.test(entry.id)?fixedBaselineContext()+publishedContextTable(contextRows):null;
     const dataset=sealedContextWorkload(a.protocol.input_sha256)?.datasets.join(' · ')||contextWorkloadLabel(a);
@@ -2171,7 +2233,7 @@
       candidateAssessment(stable.item,stable.report,stable.value,{target:key==='compute'?'4.1':'4.3'})};
     if(key==='compute')return {title,body:versionComputeReferenceDetails(entry)};
     if(key==='supplement')return {title,body:versionSupplementDetails(entry,rows)||`<p>${t('本版已发布的连续负载仅在图中列出实测档位。尚缺32K及四租户的完整补测数据；不从其他版本迁入成绩。','Published continuous-load measurements cover the plotted context bands. Complete 32K and four-tenant supplement data are missing for this version; scores are not transferred from another version.')}</p>`};
-    if(key==='configuration')return {title,body:`<p>${esc(entry.release)}</p><div class="mod-tags">${entry.mods.map(name=>`<span>${esc(name)}</span>`).join('')}</div><p>E${entry.settings.E}/R${entry.settings.R} · MTP${entry.settings.MTP} · ${entry.settings.graph} · State${entry.settings.state_gib_per_rank}GiB/rank · KV${entry.settings.kv_gib_per_rank}GiB/rank</p><a href="${esc(entry.profile.url)}">${t('冻结版本与MOD配置','Frozen version and MOD configuration')} ↗</a>`};
+    if(key==='configuration')return {title,body:publicReleaseLinks(entry)+`<p>${esc(entry.release)}</p><div class="mod-tags">${entry.mods.map(name=>`<span>${esc(name)}</span>`).join('')}</div><p>E${entry.settings.E}/R${entry.settings.R} · MTP${entry.settings.MTP} · ${entry.settings.graph} · State${entry.settings.state_gib_per_rank}GiB/rank · KV${entry.settings.kv_gib_per_rank}GiB/rank</p><a href="${esc(entry.profile.url)}">${t('冻结版本与MOD配置','Frozen version and MOD configuration')} ↗</a>`};
     if(key==='methods'&&singleArmObservation(entry))return {title,body:`<p>${t('B1书生三组单臂记录：MMLU200保留8192输出预算；4K/C8、16K/C8各预热60秒、正式提交300秒并排空，输出256。吞吐为输出token数除以含排空的批次秒数；TTFT、TPOT为逐请求均值。固定B0的配对结果单独核验。','Three B1 Intern-S2 single-arm records: MMLU200 retains its8192 output budget;4K/C8 and16K/C8 use60s warmup,300s formal submissions plus drain and256 outputs. Throughput divides output tokens by batch seconds including drain; TTFT and TPOT are request means. Fixed-B0 paired results are audited separately.')}</p>`};
     if(key==='methods')return {title,body:`<p>${esc(t(entry.method_zh||'方法见本版原件',entry.method_en||'See this version’s originals for its protocol'))}</p><dl class="method-list"><dt>${t('吞吐','Throughput')}</dt><dd>${t('完成输出token / 包含排空的批次秒数','Output tokens / batch seconds including drain')}</dd><dt>TTFT / TPOT</dt><dd>${t('逐请求均值；历史预热和输出预算保持原样。','Request means; original warmup and output budgets retained.')}</dd><dt>${t('同费率成本','Equal-rate cost')}</dt><dd>${t(`相同费率与卡数下，单位token成本比 = ${roles.B0}吞吐 / ${roles.B1}吞吐；${roles.B0} = 1。`,`At equal rates and device counts, unit token cost ratio = ${roles.B0} throughput / ${roles.B1} throughput; ${roles.B0} = 1.`)}</dd></dl>`};
     if(key==='metrics'&&rows.some(row=>row.baselineObservation))return {title,body:table(t(['工况','运行臂','模型','请求数','token/s','TTFT / s','TPOT / ms'],['Scenario','Arm','Model','Requests','token/s','TTFT / s','TPOT / ms']),rows.flatMap(row=>{const arms=row.arms?[['B0',row.arms.B0,fixedBaseline.model],['B1',row.arms.B1,fixedBaseline.model]]:[['B0',row.baselineObservation,row.baselineModel],['B1 '+entry.id,row.observation,row.model]];return arms.filter(([,arm])=>arm).map(([role,arm,model])=>[row.label,role,model,arm.requests,n(arm.output_tokens_per_second),n(arm.mean_ttft_ms/1000),n(arm.mean_tpot_ms)]);}))+`<p><a href="./${esc(releaseCatalog.baseline.observations.path)}">${t('固定 B0 原值、工况与封存来源','Fixed B0 values, workloads and sealed sources')}</a></p>`};
@@ -2192,7 +2254,7 @@
     const measuredTails=entry.measurements.flatMap(row=>row.arms.filter(arm=>Number.isFinite(arm.ttft_p95_ms)).map(arm=>[row.label,arm.role,n(arm.ttft_p95_ms),n(arm.ttft_p99_ms)]));
     const tails=measuredTails;
     const baselineEvidence=fixedBaseline?`<h3>${t('固定 B0 原始记录','Fixed B0 original observations')}</h3><p>${esc(fixedBaseline.model)} · ${t('来源报告完成时间','Source report completed')} ${esc(fixedBaseline.source_report_completed_utc)} · <a href="./${esc(releaseCatalog.baseline.observations.path)}">${t('五项原值、原始算力分母与逐臂封存来源','Five original profiles, compute denominator and arm seals')}</a></p>`:'';
-    return {title,body:`${baselineEvidence}<p>${esc(t(entry.scope_zh,entry.scope_en))}</p><p>${esc(t(entry.method_zh||'',entry.method_en||''))}</p>${tails.length?table(t(['场景','版本','P95 TTFT / ms','P99 TTFT / ms'],['Scenario','Version','P95 TTFT / ms','P99 TTFT / ms']),tails):''}${developmentRows.length?`<h3>${t('开发对照 · B1 r6 → B1 r7','Development comparison · B1 r6 → B1 r7')}</h3>${table(t(['场景','版本','token/s','TTFT / s','TPOT / ms','P95 TTFT / ms'],['Scenario','Version','token/s','TTFT / s','TPOT / ms','P95 TTFT / ms']),developmentRows)}`:''}<p><a href="${esc(entry.release_url)}">${versionRecordLabel(entry)} ↗</a> · <a href="${esc(entry.profile.url)}">${t('冻结版本与MOD配置','Frozen version and MOD configuration')} ↗</a>${entry.sources.map(source=>` · <a href="${esc(pinnedSource(source.url))}">${esc(sourceLabel(source.url))} ↗</a>`).join('')}${entry.model_integration?` · <a data-development-evidence href="${esc(entry.release_url)}">${t('模型集成开发记录','Model integration development records')} ↗</a>`:''}</p>${entry.id==='r8'?r8Details('evidence').body:''}`};
+    return {title,body:publicReleaseLinks(entry)+`${baselineEvidence}<p>${esc(t(entry.scope_zh,entry.scope_en))}</p><p>${esc(t(entry.method_zh||'',entry.method_en||''))}</p>${tails.length?table(t(['场景','版本','P95 TTFT / ms','P99 TTFT / ms'],['Scenario','Version','P95 TTFT / ms','P99 TTFT / ms']),tails):''}${developmentRows.length?`<h3>${t('开发对照 · B1 r6 → B1 r7','Development comparison · B1 r6 → B1 r7')}</h3>${table(t(['场景','版本','token/s','TTFT / s','TPOT / ms','P95 TTFT / ms'],['Scenario','Version','token/s','TTFT / s','TPOT / ms','P95 TTFT / ms']),developmentRows)}`:''}<p><a href="${esc(entry.release_url)}">${versionRecordLabel(entry)} ↗</a> · <a href="${esc(entry.profile.url)}">${t('冻结版本与MOD配置','Frozen version and MOD configuration')} ↗</a>${entry.sources.map(source=>` · <a href="${esc(pinnedSource(source.url))}">${esc(sourceLabel(source.url))} ↗</a>`).join('')}${entry.model_integration?` · <a data-development-evidence href="${esc(entry.release_url)}">${t('模型集成开发记录','Model integration development records')} ↗</a>`:''}</p>${entry.id==='r8'?r8Details('evidence').body:''}`};
   }
   const controllerResultsPath = 'data/controller-product-results-v1.json';
   const controllerLatencyPath = 'data/controller-r8-latency-v1.json';
@@ -2912,6 +2974,52 @@
     return [workload.dataset,workload.variant].filter(Boolean).join(' · ')||'—';
   }
 
+  function publicReleaseSources(entry){
+    const acceptance=entry.full_acceptance;
+    if(entry.id!=='r11'||!acceptance?.pypi_version||!acceptance.report_url)return null;
+    return {
+      version:'https://github.com/DeepLinkNext/DLEngine/blob/8be7894a3a3e0b2393fcc6a6da249a5412b2b271/engine/versions/'+encodeURIComponent(acceptance.pypi_version)+'.md',
+      report:pinnedSource(acceptance.report_url),summary:pinnedSource(acceptance.evidence_url),
+      ...(supplementFor(entry)?{independent:'./'+r11SupplementPath}:{}),
+    };
+  }
+  function publicReleaseLinks(entry){
+    const sources=publicReleaseSources(entry);
+    if(!sources)return '';
+    return `<p data-b1-public-sources>
+      <a href="${esc(sources.version)}">${t('公开版本说明','Public version notes')} ↗</a> ·
+      <a href="${esc(sources.report)}">${t('公开验收报告','Public acceptance report')} ↗</a> ·
+      <a href="${esc(sources.summary)}">${t('验收汇总','Acceptance summary')} ↗</a>
+      ${sources.independent?' · <a href="'+esc(sources.independent)+'">'+t('独立补测数据','Independent supplement')+' ↗</a>':''}
+      </p>`;
+  }
+  function independentC8Details(entry,expanded=false){
+    const item=supplementFor(entry);
+    if(!item)return '';
+    const count=item.profiles.reduce((sum,p)=>sum+p.arm.successful,0);
+    return `<details class="comparison-revision" data-independent-c8 ${expanded?'open':''}>
+      <summary>${t('B1 合成 C8 独立补测','B1 independent synthetic C8 run')} · ${esc(item.measured_date)} · ${count} ${t('个请求全部成功','requests succeeded')}</summary>
+      <p>${t('两档均为直连，8 路闭环。每档预热 60 秒、正式提交 300 秒，每请求输出 256 token，耗时含排空。',
+        'Direct closed loop with eight lanes. Each 60 s warm-up is excluded. Timing covers 300 s of submissions and drain, with 256 output tokens per request.')}</p>
+      ${table(t(['合成负载','输入 token','成功 / 请求','物理卡','含排空秒数','输出 token/s','TTFT P95 / ms','TPOT P95 / ms'],
+        ['Synthetic load','Input tokens','Success / total','Cards','Seconds incl. drain','Output token/s','TTFT P95 / ms','TPOT P95 / ms']),
+        item.profiles.map(({label,arm})=>[label,arm.input_tokens_per_request,arm.successful+' / '+arm.requests,
+          cardList(arm.physical_cards),n(arm.duration_seconds),n(arm.output_tokens_per_second),n(arm.ttft_p95_ms),n(arm.tpot_p95_ms)]),true)}
+      <p>${t('这两档与真实任务回放和控制器实验分开统计。B0 与 B1 未做同卡配对，不能据此认定版本收益。',
+        'These windows are separate from task replays and controller trials. B0 and B1 are unpaired, so differences do not establish version gains.')}
+      <a href="./${r11SupplementPath}">${t('输入和封存摘要','Input and evidence digests')} ↗</a></p>
+    </details>`;
+  }
+  function trackScoreRows(label,id,tracks,includeTotals){
+    const rows=Object.entries(tracks||{}).map(([track,g])=>[track,g.successes,g.total,g.graded,g.unresolved??g.judge_unresolved]);
+    if(!rows.length)return [];
+    if(includeTotals){
+      const sum=col=>rows.reduce((acc,row)=>acc+row[col],0);
+      rows.push([t('合计','Total'),sum(1),sum(2),sum(3),sum(4)]);
+    }
+    return rows.map(([key,ok,total,graded,unknown])=>[label,id,key,ok+'/'+total,graded,unknown??'—']);
+  }
+
   function renderSelectedBaseline() {
     const selected=comparisonBaselines.find(item=>item.id===selectedBaseline);
     const baseline={...selected,label:t(selected.label,selected.label_en||selected.label),model:selected.model||fixedBaseline.model};
@@ -2928,12 +3036,18 @@
     const repair=b0RepairResult(baseline);
     const ftPair=repair&&entry.id==='r10'&&entry.release===r10PatchedFt?.B1.release
       ?r10PatchedFt.pairs[baseline.id.slice('official-'.length)]:null;
-    const reason=observed?t('各臂实测原值分别列示。','Measurements are listed separately for each arm.'):
+    const reason=observed?t('各臂独立测量，未核验同卡配对。','Independent measurements without verified same-card pairing.'):
       t('B0 原值待发布。','B0 observations are awaiting publication.');
     const alternate=!originalBaselineSelected();
     const candidateModel=entry.id==='r6'?data.hardware.model:
       ((!entry.measurements?.length&&modelIntegrationResults.get(entry.id)?.candidate.model)||entry.model||fixedBaseline.model);
     const sourceRows=entry.id==='r6'?r6ArmRows('B1'):attemptIds.includes(entry.id)?[]:srIds.includes(entry.id)?srRows(entry):versionRows(entry);
+    const extra=supplementFor(entry);
+    for(const profile of extra?.profiles||[]){
+      if(!sourceRows.some(row=>row.id===profile.id)){
+        sourceRows.push({id:profile.id,label:profile.label,model:extra.model,observation:profile.arm,workloadKind:profile.workload_kind});
+      }
+    }
     const contextSources={
       B0:sealedContextWorkload(baseline.context_input_sha256||
                               (originalBaselineSelected()?fixedBaseline.context?.protocol?.input_sha256:null)),
@@ -2953,6 +3067,7 @@
       const physicalCards=base?.arm.physical_cards??archive?.physical_cards??suiteCards;
       return {id:row.id,label:row.label,model:row.model||candidateModel,missingReason:reason,
         observation:candidate?{...candidate,relative_cost_per_token:null}:undefined,
+        ...(extra?.historical.quality[row.id]?{candidateQuality:extra.historical.quality[row.id]}:{}),
         ...base&&{
           baselineObservation:{...base.arm,relative_cost_per_token:null,physical_cards:physicalCards??null},
           baselineModel:baseline.model,baselineQuality:base.quality??null,baselineExecutionScope:base.execution_scope??null,
@@ -3004,20 +3119,39 @@
       utilizationTable('B1',tenantCandidate?.B1.utilization,supplement.raw_asset.url,
         t('B1 上下文与四租户原件','B1 context and four-tenant evidence'));
     const b0Rental=alternate?independentRental?.baselines?.[baseline.id]:null;
-    const rentalTable=b0Rental?`<div data-b0-rental-observations>
-      <h3>${t('B0 单臂实测与租金折算','B0 measurements and rental estimates')}</h3>
+    const b1Rental=extra?.historical.cost;
+    const rentalQuote=extra?.historical.rental_quote;
+    const costKey='estimated_cny_per_million_output_tokens';
+    const actualCosts=b0Rental&&b1Rental&&rentalQuote.cny_per_card_month===Number(independentRental.rental_quote.cny_per_card_month);
+    if(actualCosts){
+      for(const row of performanceRows){
+        const id=row.id;
+        if(row.baselineObservation)row.baselineObservation[costKey]=b0Rental.workloads[id]?.estimated_cny_per_million_successful_output_tokens??null;
+        if(row.observation)row.observation[costKey]=b1Rental[id]?.estimated_cny_per_million_successful_output_tokens??null;
+      }
+    }
+    function rentalRows(id,label){
+      const entries=[];
+      for(const [role,row] of [['B0',b0Rental?.workloads[id]],['B1',b1Rental?.[id]]]){
+        if(!row)continue;
+        const price=row.estimated_cny_per_million_successful_output_tokens;
+        entries.push([label,...(extra?[role]:[]),extra?price.toFixed(3):n(price),n(row.utilization.mean_percent)+'%',
+          row.physical_cards.map(card=>t('卡 ','Card ')+card+' · '+n(row.utilization.per_card_percent[card])+'%').join(' / ')]);
+      }
+      return entries;
+    }
+    const rentalTable=b0Rental||b1Rental?`<div${b0Rental?' data-b0-rental-observations':''}${b1Rental?' data-b1-rental-observations':''}>
+      <h3>${extra?t('各臂单位租金与 AI Core 利用率','Unit rental and AI Core utilization by arm'):t('B0 单臂实测与租金折算','B0 measurements and rental estimates')}</h3>
       <p>${t('按各臂原测窗口和公开租金折算','Based on the original measurement windows and the published rental rate')}
-        · <a href="${esc(independentRental.rental_quote.url)}">${n(Number(independentRental.rental_quote.cny_per_card_month))}
-        ${t('元/卡月','CNY/card-month')}</a> · <a href="./${independentRentalPath}">${t('数据和封存摘要','Data and evidence digests')}</a></p>
-      ${table(t(['工况','元/百万成功输出 token','双卡平均 AI Core','逐卡 AI Core'],
-                ['Workload','CNY per million successful output tokens','Mean AI Core, two cards','AI Core per card']),
-        [['mmlu','MMLU-Pro 200'],['real-context-multi-tenant-formal',t('4K 四租户 C24','4K four tenants C24')]]
-        .map(([id,label])=>{
-          const row=b0Rental.workloads[id];
-          return [label,n(row.estimated_cny_per_million_successful_output_tokens),n(row.utilization.mean_percent)+'%',
-            row.physical_cards.map(card=>t('卡 ','Card ')+card+' · '+n(row.utilization.per_card_percent[card])+'%').join(' / ')];
-        }))}
+        · <a href="${esc(rentalQuote?.source_url||independentRental.rental_quote.url)}">${n(Number(rentalQuote?.cny_per_card_month||independentRental.rental_quote.cny_per_card_month))}
+        ${t('元/卡月','CNY/card-month')}</a>
+        ${b0Rental?' · <a href="./'+independentRentalPath+'">'+t('B0 数据和封存摘要','B0 data and evidence digests')+'</a>':''}
+        ${b1Rental?' · <a href="./'+r11SupplementPath+'">'+t('B1 数据和封存摘要','B1 data and evidence digests')+'</a>':''}</p>
+      ${table(t(['工况',...(extra?['运行臂']:[]),'元/百万成功输出 token','双卡平均 AI Core','逐卡 AI Core'],
+                ['Workload',...(extra?['Arm']:[]),'CNY per million successful output tokens','Mean AI Core, two cards','AI Core per card']),
+        [...rentalRows('mmlu','MMLU-Pro 200'),...rentalRows('real-context-multi-tenant-formal',t('4K 四租户 C24','4K four tenants C24'))],!!extra)}
     </div>`:'';
+
     const tenantUtilization=b0TenantUtilization||b1TenantUtilization||rentalTable?
       `<div id="selected-c24-utilization" tabindex="-1">${rentalTable}${b0TenantUtilization||''}${b1TenantUtilization||''}</div>`:'';
     const goalNotes=[
@@ -3044,7 +3178,7 @@
     ),selected.map(row=>[row.label,workloadName(row.workloads.B0),workloadName(row.workloads.B1),
       n(row.baselineObservation?.output_tokens_per_second),n(row.observation?.output_tokens_per_second),
       n(row.baselineObservation?.mean_ttft_ms),n(row.observation?.mean_ttft_ms),
-      n(row.baselineObservation?.mean_tpot_ms),n(row.observation?.mean_tpot_ms)]));
+      n(row.baselineObservation?.mean_tpot_ms),n(row.observation?.mean_tpot_ms)]),!!extra);
     const contextTable=rawMetrics(context);
     const sourceLabels=Object.entries(contextSources).filter(([,source])=>source)
       .map(([role,source])=>role+': '+formatContextWorkload(source));
@@ -3055,11 +3189,18 @@
     document.getElementById('comparison-lead').textContent='B0: '+baseline.model+' · B1: '+(models.join(' / ')||candidateModel);
     const note=t('同模型不代表可配对；须核验设备、驱动、权重、输入、预算和计时协议。','The same model alone does not establish a matched pair: devices, drivers, weights, inputs, budgets and timing must be verified.');
     const scores=rows.flatMap(row=>[['B0',row.baselineObservation],['B1 '+entry.id,row.observation]].filter(([,arm])=>Number.isInteger(arm?.correct)&&Number.isInteger(arm?.requests)).map(([role,arm])=>[row.label,role,arm.correct+'/'+arm.requests,arm.failed??'—',arm.truncated??'—']));
-    const trackScores=(observed?.profiles||[]).flatMap(row=>Object.entries(row.quality?.tracks||{}).map(([track,grade])=>[baseline.label,row.label||row.id,track,grade.successes+'/'+grade.total,grade.graded,grade.unresolved??grade.judge_unresolved??'—']));
+    const trackScores=rows.flatMap(row=>[
+      ...trackScoreRows(baseline.label,extra?row.label:(baselineProfiles.get(row.id)?.label||row.id),row.baselineQuality?.tracks,!!extra),
+      ...trackScoreRows('B1 '+entry.id,row.label,row.candidateQuality?.tracks,true)
+    ]);
     const hle=(observed?.profiles||[]).find(row=>row.id==='hle');
     const qualityScope=hle?.execution_scope&&hle.quality?.judge_model?'<p>'+esc('B0 HLE '+hle.execution_scope.selected_tasks+'/'+hle.execution_scope.source_tasks+' · '+hle.quality.judge_model+' · '+t('替代裁判，非官方榜单复现','substitute judge, not an official leaderboard replication'))+'</p>':'';
     const native=observed?.native_timing;
     const nativeStatus=observed?.automatic_ft_audit?.status==='ineligible'?t('算量适用性未通过；F 与效率未计算。','Arithmetic applicability is ineligible; F and efficiency are uncomputed.'):observed?.necessary_work_certified===true?t('算量与效率见本版核验报告。','See this version’s qualification report for arithmetic and efficiency.'):t('算量资格尚未发布。','Arithmetic qualification is unpublished.');
+    const mismatch=observed?.automatic_ft_audit?.first_counterexample;
+    const kvDetail=mismatch&&Number.isInteger(mismatch.observed_step1_kv_extent)&&Number.isInteger(mismatch.expected_selected_prefix_kv_extent)?
+      '<p>'+esc(t('MTP 第二步观测 KV 长度 ','Observed second-step MTP KV length ')+mismatch.observed_step1_kv_extent+
+        t('，所选前缀长度 ',' vs selected prefix length ')+mismatch.expected_selected_prefix_kv_extent)+'</p>':'';
     const nativeDetail=native?'<p>'+esc(t('原生计时；保留原始轮次，不计入五项吞吐图。','Native timing; original runs, separate from fixed-five throughput.'))+'</p>'+table(t(['轮次','原始 T / 秒','输出 token'],['Run','Original T / s','Output tokens']),native.repetitions.map(row=>[row.repetition,row.T_seconds,row.output_tokens]))+'<p>'+esc(nativeStatus)+'</p>':'';
     const repairEvidence=repair?pinnedSource('https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/main/reports/b0-mtp-kv-prefix-repair-v1/README.md'):null;
     const repairLink=repairEvidence?'<p><a href="'+esc(repairEvidence)+'">'+t('Benchmark 记录与复算','Benchmark evidence and replay')+'</a></p>':'';
@@ -3102,7 +3243,7 @@
     const title=t(['版本与配置详情','完整数值','上下文与四租户','有效算力参考','计算公式与比较方式','质量与评分明细','原始证据'],
                   ['Versions and configuration','Complete metrics','Context and four tenants','Compute reference','Formulas and comparison','Quality and grading','Original evidence']);
     const detail=key=>{
-      const links='<p><a href="'+esc(baseline.profile.url)+'">'+esc(baseline.label)+'</a> · <a href="'+esc(b1Configuration.profile||'./report-history.html')+'">B1 '+esc(entry.id)+'</a></p>';
+      const links=publicReleaseLinks(entry)+'<p><a href="'+esc(baseline.profile.url)+'">'+esc(baseline.label)+'</a> · <a href="'+esc(b1Configuration.profile||'./report-history.html')+'">B1 '+esc(entry.id)+'</a></p>';
       if(key==='configuration'){
         const cards=rows.filter(row=>row.baselineObservation||row.observation).map(row=>[
           row.label,cardList(row.baselineObservation?.physical_cards),cardList(row.observation?.physical_cards)
@@ -3130,9 +3271,9 @@
         ])+runtimeDetails+settings+(mods?'<div class="mod-tags">'+mods+'</div>':'')+
           table(t(['工况','B0 物理卡号','B1 物理卡号'],['Scenario','B0 physical cards','B1 physical cards']),cards)};
       }
-      if(key==='metrics'||key==='supplement')return {title:title[key==='metrics'?1:2],body:rawMetrics(key==='metrics'?rows:context)};
+      if(key==='metrics'||key==='supplement')return {title:title[key==='metrics'?1:2],body:rawMetrics(key==='metrics'?rows:context)+independentC8Details(entry,true)};
       if(key==='compute')return {title:title[3],body:(ftPair?'<h3>'+t('官方原版 B0','Unmodified official B0')+'</h3>':'')+
-        (nativeDetail||'<p>'+esc(reason)+'</p>'+links)+repairDetail};
+        (nativeDetail||'<p>'+esc(reason)+'</p>'+links)+kvDetail+repairDetail};
       if(key==='methods')return {title:title[4],body:'<p>'+esc(reason)+'</p><p>'+esc(note)+'</p>'+
         '<p>'+t('吞吐取成功输出词元数除以含排空的耗时；时延使用各臂原测均值。','Throughput divides successful output tokens by elapsed time including drain. Latencies use each arm’s original means.')+'</p>'+links};
       if(key==='quality')return {title:title[5],body:table(t(['工况','运行臂','正确 / 请求','失败','截断'],['Scenario','Arm','Correct / requests','Failed','Truncated']),scores)+
@@ -3165,12 +3306,13 @@
         ${i===3&&tenantUtilization?`<br><a href="#selected-c24-utilization" data-c24-samples-link>${t('查看逐卡采样','View per-card samples')} ↗</a>`:''}</small></article>`).join('')}</div>
       ${supplementalFt}
       ${frozenProfile(entry.id,{B0:baseline.cann,B1:'—'},entry.mods||[],entry.settings?frozenSettings(entry.settings):t('配置以各自来源为准','See each source for configuration'))}
-      ${coverageView(rows)}<section><div class="section-heading"><h2>${t('性能与成本','Performance and cost')}</h2><button type="button" data-detail="metrics">${t('查看数值','View metrics')} ↗</button></div><p class="chart-scale-note">${esc(reason)}</p><div class="metric-grid">
+      ${coverageView(rows)}<section><div class="section-heading"><h2>${t('性能与成本','Performance and cost')}</h2><button type="button" data-detail="metrics">${t('查看数值','View metrics')} ↗</button></div><p class="chart-scale-note">${esc(reason)} ${actualCosts?t('租金仅列已核算的 MMLU-Pro，四租户成本与利用率见下表。','Rental estimates cover MMLU-Pro here. See below for four-tenant costs and utilization.'):''}</p><div class="metric-grid">
       ${chart('output_tokens_per_second',t('输出吞吐 ↑','Output throughput ↑'),'token/s',1,performanceRows,performanceRows.map(row=>row.label),roles)}
       ${chart('mean_ttft_ms',t('首token时延 ↓','Time to first token ↓'),'s',1000,performanceRows,performanceRows.map(row=>row.label),roles)}
       ${chart('mean_tpot_ms',t('逐token时延 ↓','Time per output token ↓'),'ms',1,performanceRows,performanceRows.map(row=>row.label),roles)}
-      ${chart('relative_cost_per_token',t('单位输出token成本 ↓','Cost per output token ↓'),'—',1,performanceRows,performanceRows.map(row=>row.label),roles)}</div></section>
-      <section id="context-tenant-supplement"><div class="section-heading"><h2>${t('上下文与四租户补测','Context and four-tenant supplement')}</h2><button type="button" data-detail="supplement">${t('查看数值','View metrics')} ↗</button></div><div class="supplement-highlights">${[t('16K 吞吐比','16K throughput ratio'),t('32K 吞吐比','32K throughput ratio'),t('四租户收益','Four-tenant improvement')].map(label=>`<div><span>${label}</span><strong>—</strong></div>`).join('')}</div>${contextDescription}<div class="supplement-plot${context.length?'':' missing-plot'}" style="background:transparent">${context.length?contextTable:esc(reason)}</div>${tenantUtilization}</section>
+      ${actualCosts?chart(costKey,t('单位租金估算 ↓','Estimated rental cost ↓'),t('元/百万输出 token','CNY/M output tokens'),1,performanceRows,performanceRows.map(row=>row.label),roles):
+        chart('relative_cost_per_token',t('单位输出token成本 ↓','Cost per output token ↓'),'—',1,performanceRows,performanceRows.map(row=>row.label),roles)}</div></section>
+      <section id="context-tenant-supplement"><div class="section-heading"><h2>${t('上下文与四租户补测','Context and four-tenant supplement')}</h2><button type="button" data-detail="supplement">${t('查看数值','View metrics')} ↗</button></div><div class="supplement-highlights">${[t('16K 吞吐比','16K throughput ratio'),t('32K 吞吐比','32K throughput ratio'),t('四租户收益','Four-tenant improvement')].map(label=>`<div><span>${label}</span><strong>—</strong></div>`).join('')}</div>${extra?'<p class="chart-scale-note">'+t('未核验同卡配对，以上比率和收益留空。','Ratios and gains are blank without a verified same-card pair.')+'</p>':''}${contextDescription}<div class="supplement-plot${context.length?'':' missing-plot'}" style="background:transparent">${context.length?contextTable:esc(reason)}</div>${independentC8Details(entry,true)}${tenantUtilization}</section>
       <div class="detail-actions">${['compute','methods','quality','evidence'].map(key=>`<button type="button" data-detail="${key}">${t({compute:'有效算力参考',methods:'公式与比较方式',quality:'质量与评分明细',evidence:'原始证据'}[key],{compute:'Compute reference',methods:'Methods',quality:'Quality',evidence:'Evidence'}[key])} ↗</button>`).join('')}<button type="button" id="comparison-export">${t('导出所选组合','Export selection')}</button></div>${detailDialog()}</section>`;
     root.querySelector('#context-tenant-supplement').insertAdjacentHTML('afterend',candidateReportPanels(entry));
     bindCandidateReports(entry);
@@ -3192,6 +3334,18 @@
         native_timing:observed?.native_timing??null,automatic_ft_audit:observed?.automatic_ft_audit??null};
       if(b0Rental)payload.independent_b0_rental={quote:independentRental.rental_quote,
         source:independentRentalPath,workloads:b0Rental.workloads};
+      if(extra){
+        payload.independent_b1_supplement=extra;
+        payload.independent_b1_rental={quote:rentalQuote,source:r11SupplementPath,workloads:b1Rental};
+        payload.independent_b1_source=releasePublication.files.find(file=>file.website_path===r11SupplementPath);
+      }
+      const publicSources=publicReleaseSources(entry);
+      if(publicSources)payload.configuration.B1.public_sources=publicSources;
+      payload.original_campaign_status=observed?.original_campaign_status??null;
+      payload.original_efficiency_percent=observed?.efficiency_percent??null;
+      payload.original_necessary_work_certified=observed?.necessary_work_certified??null;
+      const patch=baselineIndicators?.baselines?.[baseline.id]?.['4.1'];
+      if(repair&&patch?.identity.endsWith('selected-kv-prefix-repair'))payload.patched_b0_ft=patch;
       if(ftPair)payload.native_fixed200_ft={...ftPair,B1:r10PatchedFt.B1,protocol:r10PatchedFt.protocol,report:comparisonEvidence};
       const reports=candidateReports(entry).map(({kind,summary,readme,websitePath})=>({
         kind,baseline:releaseCatalog.baseline.id,summary:{...summary,path:websitePath,url:pinnedSource(summary.url)},report:pinnedSource(readme.url)
