@@ -419,6 +419,75 @@
   const draftAuditPath='data/b0-030-draft-envelope-audit-v1.json';
   let draftAudit=null;
 
+  const hleRecheckPath='data/hle-judge-recheck-20261230-v1.json';
+  const hleRecheckIds=['official-0.23.0','candidate-0.28.0rc1-source',original030Id];
+  const hleTracks=['gold','revision'];
+  const hleOutcomes=['correct','incorrect','unresolved'];
+  let hleRechecks=null;
+
+  function checkHleTrack(track,source) {
+    const {total,original,rejudged,transitions}=track;
+    const count=n=>Number.isInteger(n)&&n>=0&&n<=total;
+    const sum=row=>row.reduce((a,b)=>a+b,0);
+    if(!Number.isInteger(total)||total<=0||total!==source.total||
+       original.correct!==source.successes||original.unresolved!==source.unresolved||
+       original.correct+original.incorrect!==source.graded||
+       !Array.isArray(transitions)||transitions.length!==3||
+       !transitions.every(row=>Array.isArray(row)&&row.length===3&&row.every(count)))return false;
+    // Rows are original decisions, columns are new decisions, both in hleOutcomes order.
+    return sum(transitions.map(sum))===total&&hleOutcomes.every((key,i)=>
+      count(original[key])&&count(rejudged[key])&&
+      sum(transitions[i])===original[key]&&sum(transitions.map(row=>row[i]))===rejudged[key]);
+  }
+
+  async function loadHleRechecks(publication) {
+    if(!publication.files.some(f=>f.website_path===hleRecheckPath))return null;
+    const response=await fetch('./'+hleRecheckPath,{cache:'no-cache',signal:AbortSignal.timeout(10000)});
+    const item=await readPublishedJson(publication,hleRecheckPath,response);
+    const expected={
+      schema:'hle-judge-recheck/v1',date:'2026-12-30',judge:'full-answer-b1-20261117-r8',
+      policy:'xgrammar-bounded-whitespace-confidence-v2',scoring_policy:'strict_json',
+      backend:'xgrammar',disable_any_whitespace:true,formal_pair:false,
+      max_tokens:8192,retries:0,concurrency:16,seed:17,temperature:0,enable_thinking:false
+    };
+    const fail=()=>{throw Error('HLE regrade does not match the sealed B0 answers or grading protocol');};
+    if(!Object.entries(expected).every(([k,v])=>item[k]===v)||
+       JSON.stringify(item.transition_order)!==JSON.stringify(hleOutcomes)||
+       JSON.stringify(item.confidence_bounds)!=='[0,100]'||
+       Object.keys(item.baselines).length!==hleRecheckIds.length)fail();
+    const digests=new Set();
+    for(const id of hleRecheckIds){
+      const observation=baselineObservations.get(id);
+      const profile=observation?.profiles.find(p=>p.id==='hle');
+      const quality=profile?.quality,record=item.baselines[id];
+      if(!record||!quality||observation.baseline_id!==id||profile.arm.role!=='B0'||
+         quality.scoring_policy!==item.scoring_policy||profile.arm.failed!==0||
+         record.request_comparison!=='exclude_cache_salt_only'||
+         record.matched_requests!==200||record.verified_streams!==200||record.matched_requests!==profile.arm.requests||
+         record.original_campaign_seal_sha256!==observation.original_campaign_seal_sha256||
+         record.source_seal_sha256!==profile.arm.source_seal_sha256||
+         !['contract_sha256','solver_index_sha256','judge_index_sha256'].every(k=>record[k]===quality[k])||
+         Object.keys(record.tracks).length!==hleTracks.length||
+         !hleTracks.every(k=>checkHleTrack(record.tracks[k],quality.tracks[k])))fail();
+      for(const key of ['contract_sha256','solver_index_sha256','judge_index_sha256',
+        'rejudge_index_sha256','source_seal_sha256','original_campaign_seal_sha256']){
+        const digest=record[key];
+        if(typeof digest!=='string'||!/^[a-f0-9]{64}$/.test(digest))fail();
+        if(key==='contract_sha256')continue;
+        if(digests.has(digest))fail();
+        digests.add(digest);
+      }
+      const {gold,revision}=record.tracks;
+      if(gold.total+revision.total!==record.matched_requests)fail();
+      for(const [prefix,stage] of [['old','original'],['new','rejudged']]){
+        const counts=[record[prefix+'_structural_tails'],record[prefix+'_string_truncations']];
+        if(!counts.every(n=>Number.isInteger(n)&&n>=0)||
+           counts[0]+counts[1]!==gold[stage].unresolved+revision[stage].unresolved)fail();
+      }
+    }
+    return item;
+  }
+
   async function loadDraftAudit(publication) {
     if(!publication.files.some(row=>row.website_path===draftAuditPath))return null;
     const response=await fetch('./'+draftAuditPath,{cache:'no-cache'});
@@ -965,6 +1034,10 @@
           else if(['partial','published'].includes(item.status))throw Error('Missing B0 observations');
         }
       }
+      hleRechecks=await loadHleRechecks(publication).catch(error=>{
+        console.warn('Independent B0 HLE regrade rejected',error);
+        return null;
+      });
       draftAudit=await loadDraftAudit(publication).catch(error=>{
         console.warn('Original 0.30 draft audit rejected',error);
         return null;
@@ -3219,6 +3292,59 @@
     return rows.map(([key,ok,total,graded,unknown])=>[label,id,key,ok+'/'+total,graded,unknown??'—']);
   }
 
+  function hleRecheckView(baseline) {
+    const record=hleRechecks?.baselines[baseline.id];
+    if(!record)return null;
+    const report=pinnedSource('https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/main/reports/hle-judge-recheck-20261230/README.md');
+    const sources=`<p data-hle-recheck-sources><a href="${esc(report)}">${t('HLE 复判报告与核验方法','HLE regrade report and verification')} ↗</a> ·
+      <a href="./${hleRecheckPath}">${t('判分变化与封存摘要（JSON）','Grade transitions and source digests (JSON)')} ↗</a></p>`;
+    const byTrack=hleTracks.map(key=>record.tracks[key]);
+    const total=byTrack[0].transitions.map((row,i)=>row.map((n,j)=>n+byTrack[1].transitions[i][j]));
+    const sum=values=>values.reduce((a,b)=>a+b,0);
+    const matrices=[total,...byTrack.map(track=>track.transitions)];
+    const labels=[t('合计','Total'),...hleTracks];
+    const scores=matrices.map((matrix,i)=>{
+      const before=matrix.map(sum);
+      const after=hleOutcomes.map((_,col)=>sum(matrix.map(row=>row[col])));
+      const count=sum(before);
+      return [labels[i],before[0]+'/'+count,after[0]+'/'+count,before[1],after[1],before[2],after[2]];
+    });
+    const changes=matrices.map(([right,wrong,unknown],i)=>
+      [labels[i],unknown[0],unknown[1],unknown[2],right[1],wrong[0],right[2]+wrong[2]]);
+    const [,oldScore,newScore,,,oldUnknown,newUnknown]=scores[0];
+    const rate=n=>(100*n/record.matched_requests).toFixed(1)+'%';
+    const rates=rate(sum(total[0]))+' → '+rate(sum(total.map(row=>row[0])));
+    const overview=`<div class="comparison-meta section-heading" data-hle-recheck-overview>
+      <span><strong>${t('B0 HLE 复判','B0 HLE regrade')}</strong> · ${t('原判 → 复判','Original → regraded')} ·
+      ${t('正确','Correct')} ${oldScore} → ${newScore} (${rates}) · ${t('未决','Unresolved')} ${oldUnknown} → ${newUnknown}</span>
+      <button type="button" data-detail="hle-recheck" aria-haspopup="dialog">${t('查看原因与判分变化','Why grades changed')} ↗</button>
+    </div>`;
+    const tails=(n,m)=>t(`字符串外长空白 ${n}，字符串内截断 ${m}`,
+      `${n} with long whitespace outside JSON strings, ${m} truncated inside a string`);
+    const details=`<section data-hle-recheck="${esc(baseline.id)}">
+      <h3>B0 ${esc(baseline.label)} · ${t('HLE 原判与复判','HLE original and revised grades')}</h3>
+      <p>${t(`${hleRechecks.date} 使用同一个 B1 R8 裁判，对原封存的 ${record.matched_requests} 份答卷全部重新评分。两轮都保留计划分母。原判与答题性能记录不变，复判单独列示，不计入正式配对验收。`,
+        `On ${hleRechecks.date}, the same B1 R8 judge regraded all ${record.matched_requests} archived answers. Both rounds use the planned denominator. The original grades and solver performance remain on record. This separate regrade does not count toward formal paired acceptance.`)}</p>
+      <div data-hle-recheck-scores>${table(t(
+        ['分组','原判正确 / 计划','复判正确 / 计划','原判错误','复判错误','原判未决','复判未决'],
+        ['Track','Original correct / planned','Regraded correct / planned','Original incorrect','Regraded incorrect','Original unresolved','Regraded unresolved']
+      ),scores,true)}</div>
+      <h4>${t('裁判为什么截断','Why the judge hit the token limit')}</h4>
+      <p>${t('原判启动时遗漏了服务端的 JSON 空白约束，裁判可以在字符串外连续生成空白，耗尽输出预算。复判启用了 xgrammar 的 disable_any_whitespace，保留字符串内的空白。两轮均按 strict_json 解析，置信度范围为 0–100，每题最多 8192 token，不重试。分数变化来自判分，答题模型没有重跑。',
+        'The original launch omitted the server’s JSON whitespace constraint. The judge could exhaust its output budget generating whitespace outside strings. The regrade enabled xgrammar’s disable_any_whitespace while preserving whitespace inside strings. Both rounds used strict_json, confidence from 0 to 100, an 8192-token limit per judgment and no retries. Only the judge ran again. The underlying answers did not change.')}</p>
+      <p>${t('原判未决','Originally unresolved')} · ${tails(record.old_structural_tails,record.old_string_truncations)}<br>
+        ${newUnknown?t('复判未决','Unresolved after regrading')+' · '+tails(record.new_structural_tails,record.new_string_truncations):
+          t('复判已全部判定。','All answers received a valid grade in the regrade.')}</p>
+      <h4>${t('逐份答卷的判分变化','How individual grades changed')}</h4>
+      <div data-hle-recheck-changes>${table(t(
+        ['分组','未决 → 正确','未决 → 错误','仍未决','正确 → 错误','错误 → 正确','已判 → 未决'],
+        ['Track','Unresolved → correct','Unresolved → incorrect','Still unresolved','Correct → incorrect','Incorrect → correct','Graded → unresolved']
+      ),changes,true)}</div>
+      ${sources}
+    </section>`;
+    return {overview,details,sources};
+  }
+
   function original030Details(observed,repair) {
     if(!draftAudit||observed?.baseline_id!==original030Id)return '';
     const sample=draftAudit.first_full_query_advance;
@@ -3437,6 +3563,7 @@
     document.getElementById('comparison-lead').textContent='B0: '+baseline.model+' · B1: '+(models.join(' / ')||candidateModel);
     const note=t('同模型不代表可配对；须核验设备、驱动、权重、输入、预算和计时协议。','The same model alone does not establish a matched pair: devices, drivers, weights, inputs, budgets and timing must be verified.');
     const scores=rows.flatMap(row=>[['B0',row.baselineObservation],['B1 '+entry.id,row.observation]].filter(([,arm])=>Number.isInteger(arm?.correct)&&Number.isInteger(arm?.requests)).map(([role,arm])=>[row.label,role,arm.correct+'/'+arm.requests,arm.failed??'—',arm.truncated??'—']));
+    const recheck=hleRecheckView(baseline);
     const grades=gradingDetails(rows.flatMap(row=>[
       [baseline.label,extra?row.label:(baselineProfiles.get(row.id)?.label||row.id),row.baselineQuality?.tracks],
       ['B1 '+entry.id,row.label,row.candidateQuality?.tracks]
@@ -3538,8 +3665,9 @@
       }
       if(key==='methods')return {title:title[4],body:'<p>'+esc(reason)+'</p><p>'+esc(note)+'</p>'+
         '<p>'+t('吞吐取成功输出词元数除以含排空的耗时；时延使用各臂原测均值。','Throughput divides successful output tokens by elapsed time including drain. Latencies use each arm’s original means.')+'</p>'+links};
+      if(key==='hle-recheck'&&recheck)return {title:t('B0 HLE 复判','B0 HLE regrade'),body:recheck.details};
       if(key==='quality')return {title:title[5],body:table(t(['工况','运行臂','正确 / 请求','失败','截断'],['Scenario','Arm','Correct / requests','Failed','Truncated']),scores)+
-        (grades?grades+qualityScope:'')+'<p>'+t('未解析保留分母。SWE/Terminal 仅测轨迹推理。','Unresolved cases retain their denominators. SWE/Terminal measure trace inference only.')+'</p>'+links};
+        (grades?grades+qualityScope:'')+(recheck?.details||'')+'<p>'+t('未解析保留分母。SWE/Terminal 仅测轨迹推理。','Unresolved cases retain their denominators. SWE/Terminal measure trace inference only.')+'</p>'+links};
       const sealedRows=rows.filter(row=>row.baselineObservation||row.observation).map(row=>[
         row.label,row.baselineObservation?.source_seal_sha256??'—',row.observation?.source_seal_sha256??'—'
       ]);
@@ -3554,7 +3682,7 @@
       const replayLink=/^https:\/\/github\.com\/vLLM-HUST\/vllm-hust-benchmark\/blob\/main\/reports\/[a-z0-9/_-]+\.md$/i.test(replayUrl||'')?
         '<p><a href="'+esc(pinnedSource(replayUrl))+'">'+
         t('原请求流复算与计时口径','Original stream replay and timing method')+'</a></p>':'';
-      return {title:title[6],body:links+priorArchives+eventProof+repairLink+comparisonLink+replayLink+
+      return {title:title[6],body:links+(recheck?.sources||'')+priorArchives+eventProof+repairLink+comparisonLink+replayLink+
         (baseline.evidence?.url?'<p><a href="'+esc(baseline.evidence.url)+'">'+t('B0 原件与 CPU 报告重建','B0 original evidence and CPU report reconstruction')+'</a></p>':'')+
         (baseline.observations?.path?'<p><a href="./'+esc(baseline.observations.path)+'">'+t('B0 机器可读实测','Machine-readable B0 observations')+'</a></p>':'')+
         ((entry.sources||[]).length?'<p>'+entry.sources.map(source=>'<a href="'+esc(pinnedSource(source.url))+'">'+esc(sourceLabel(source.url))+'</a>').join(' · ')+'</p>':'')+
@@ -3565,6 +3693,7 @@
       <div class="goal-grid">${names().map((name,i)=>`<article class="result-card"><span>${alternate?'4.'+(i+1)+' ':''}${name}</span><strong>—</strong>
         <small>${esc(alternate?goalNotes[i]:t('所选组合暂无核验配对','No verified pair for the selected combination'))}
         ${i===3&&tenantUtilization?`<br><a href="#selected-c24-utilization" data-c24-samples-link>${t('查看逐卡采样','View per-card samples')} ↗</a>`:''}</small></article>`).join('')}</div>
+      ${recheck?.overview||''}
       ${supplementalFt}
       ${frozenProfile(entry.id,{B0:baseline.cann,B1:'—'},entry.mods||[],entry.settings?frozenSettings(entry.settings):t('配置以各自来源为准','See each source for configuration'))}
       ${coverageView(rows)}<section><div class="section-heading"><h2>${t('性能与成本','Performance and cost')}</h2><button type="button" data-detail="metrics">${t('查看数值','View metrics')} ↗</button></div><p class="chart-scale-note">${esc(reason)} ${actualCosts&&verifiedRows?t('按公开双卡月租和各自实测窗口折算。各工况的尾时延、租金与采样见数值详情。','Estimates use the published rate for two cards and each measured window. See metrics for tails, cost and utilization.'):actualCosts?t('租金仅列已核算的 MMLU-Pro，四租户成本与利用率见下表。','Rental estimates cover MMLU-Pro here. See below for four-tenant costs and utilization.'):''}</p><div class="metric-grid">
@@ -3602,6 +3731,11 @@
       }
       const publicSources=publicReleaseSources(entry);
       if(publicSources)payload.configuration.B1.public_sources=publicSources;
+      if(recheck){
+        const {baselines,historical_r4,...protocol}=hleRechecks;
+        payload.hle_judge_recheck={...protocol,baseline:baseline.id,record:baselines[baseline.id]};
+        payload.hle_judge_recheck_source=releasePublication.files.find(file=>file.website_path===hleRecheckPath);
+      }
       if(baseline.id===original030Id&&draftAudit){
         payload.original_ft_envelope_audit=draftAudit;
         payload.original_ft_envelope_source=releasePublication.files.find(file=>file.website_path===draftAuditPath);

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+from copy import deepcopy
 from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -21,6 +22,8 @@ export_events = {}
 R11_SUPPLEMENT = "data/r11-35b-synthetic-c8-20261230-v1.json"
 COVERAGE = "data/r11-comparison-coverage-v1.json"
 OFFICIAL_030 = "official-0.30.0"
+HLE_RECHECK = "data/hle-judge-recheck-20261230-v1.json"
+HLE_BASELINES = ("official-0.23.0", "candidate-0.28.0rc1-source", OFFICIAL_030)
 DRAFT_AUDIT = "data/b0-030-draft-envelope-audit-v1.json"
 C8_PHASES = ("4096-formal", "16384-formal")
 
@@ -223,6 +226,194 @@ def table_rows(table):
     )
 
 
+def hle_recheck_tables(record):
+    """Use the published marginals for scores and the transitions for label changes."""
+    scores, changes = [], []
+    for name in ("gold", "revision"):
+        track = record["tracks"][name]
+        old, new = track["original"], track["rejudged"]
+        scores.append(
+            [
+                old["correct"],
+                new["correct"],
+                track["total"],
+                old["incorrect"],
+                new["incorrect"],
+                old["unresolved"],
+                new["unresolved"],
+            ]
+        )
+        right, wrong, unresolved = track["transitions"]
+        changes.append([*unresolved, right[1], wrong[0], right[2] + wrong[2]])
+    for rows in (scores, changes):
+        rows.insert(0, [sum(values) for values in zip(*rows, strict=True)])
+    assert scores[0][2] == record["matched_requests"]
+    labels = ["合计" if args.language == "zh" else "Total", "gold", "revision"]
+    return (
+        [
+            [label, f"{old}/{total}", f"{new}/{total}", *map(str, counts)]
+            for label, (old, new, total, *counts) in zip(labels, scores, strict=True)
+        ],
+        [[label, *map(str, row)] for label, row in zip(labels, changes, strict=True)],
+    )
+
+
+def verify_hle_absent(page, payload):
+    expect(page.locator("[data-hle-recheck-overview]")).to_have_count(0)
+    expect(page.locator('[data-detail="hle-recheck"]')).to_have_count(0)
+    assert (
+        "hle_judge_recheck" not in payload and "hle_judge_recheck_source" not in payload
+    )
+
+
+def verify_hle_recheck(page, report, descriptor, payload, commit):
+    """Use the real per-selection download and exercise the dedicated dialog."""
+    if report is None:
+        verify_hle_absent(page, payload)
+        return
+    baseline = payload["baseline"]
+    overview = page.locator("[data-hle-recheck-overview]")
+    record = report["baselines"][baseline]
+    protocol = {
+        k: v for k, v in report.items() if k not in ("baselines", "historical_r4")
+    }
+    assert payload["paired"] is protocol["formal_pair"] is False
+    assert payload["hle_judge_recheck"] == dict(
+        protocol, baseline=baseline, record=record
+    )
+    assert payload["hle_judge_recheck_source"] == descriptor
+    scores, changes = hle_recheck_tables(record)
+    _, before, after, _, _, old_unknown, new_unknown = scores[0]
+    zh = args.language == "zh"
+    title = "B0 HLE 复判" if zh else "B0 HLE regrade"
+    expect(overview).to_be_visible()
+    expect(overview.locator("strong")).to_have_text(title)
+    expect(overview).to_contain_text(f"{before} → {after}")
+    expect(overview).to_contain_text(f"{old_unknown} → {new_unknown}")
+    button = overview.locator('[data-detail="hle-recheck"]')
+    button.focus()
+    page.keyboard.press("Enter")
+    dialog = page.locator("#comparison-detail-dialog[open]")
+    expect(dialog.locator("h2")).to_have_text(title)
+    section = dialog.locator(f'[data-hle-recheck="{baseline}"]')
+    expect(section).to_be_visible()
+    expect(section).to_contain_text(
+        "不计入正式配对验收" if zh else "does not count toward formal paired acceptance"
+    )
+    for term in (
+        "B1 R8",
+        "disable_any_whitespace",
+        "strict_json",
+        str(report["max_tokens"]),
+    ):
+        expect(section).to_contain_text(term)
+    for stage in ("old", "new"):
+        outside = record[stage + "_structural_tails"]
+        inside = record[stage + "_string_truncations"]
+        if stage == "new" and new_unknown == "0":
+            expect(section).to_contain_text(
+                "复判已全部判定" if zh else "All answers received a valid grade"
+            )
+        else:
+            prefix = (
+                ("原判未决" if zh else "Originally unresolved")
+                if stage == "old"
+                else ("复判未决" if zh else "Unresolved after regrading")
+            )
+            suffix = (
+                f"字符串外长空白 {outside}，字符串内截断 {inside}"
+                if zh
+                else f"{outside} with long whitespace outside JSON strings, {inside} truncated inside a string"
+            )
+            expect(section).to_contain_text(f"{prefix} · {suffix}")
+    for name, expected in (("scores", scores), ("changes", changes)):
+        table = section.locator(f"[data-hle-recheck-{name}] table")
+        expect(table).to_be_visible()
+        assert table_rows(table) == expected
+    sources = section.locator("[data-hle-recheck-sources]")
+    report_url = (
+        f"https://github.com/vLLM-HUST/vllm-hust-benchmark/blob/{commit}/"
+        "reports/hle-judge-recheck-20261230/README.md"
+    )
+    expect(sources.locator(f'a[href="{report_url}"]')).to_be_visible()
+    expect(sources.locator(f'a[href="./{HLE_RECHECK}"]')).to_be_visible()
+    assert dialog.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+    page.keyboard.press("Escape")
+    expect(button).to_be_focused()
+
+
+def verify_hle_rejections(page, publication, report, baselines):
+    """Fail closed for the regrade only. Original scores must stay accessible."""
+    base = args.base_url.rstrip("/") + "/"
+    manifest_url = base + "data/benchmark-source-manifest.json"
+    url = base + HLE_RECHECK
+    for baseline, fault in zip(
+        HLE_BASELINES, ("checksum", "denominator", "answers"), strict=True
+    ):
+        changed = deepcopy(report)
+        record = changed["baselines"][baseline]
+        if fault == "denominator":
+            record["tracks"]["gold"]["total"] += 1
+        elif fault == "answers":
+            other = changed["baselines"][HLE_BASELINES[0]]
+            key = "solver_index_sha256"
+            assert record[key] != other[key]
+            record[key], other[key] = other[key], record[key]
+        # Update the manifest for semantic faults so the digest check alone cannot reject them.
+        body = json.dumps(changed).encode()
+        manifest = deepcopy(publication)
+        entry = next(f for f in manifest["files"] if f["website_path"] == HLE_RECHECK)
+        digest = hashlib.sha256(body).hexdigest()
+        if fault == "checksum":
+            digest = ("0" if digest[0] != "0" else "1") + digest[1:]
+        entry.update(sha256=digest, bytes=len(body))
+        page.route(manifest_url, lambda route: route.fulfill(json=manifest))
+        page.route(
+            url, lambda route: route.fulfill(content_type="application/json", body=body)
+        )
+        try:
+            with page.expect_response(url):
+                page.goto(
+                    base + "b0-b1.html?" + urlencode({"release": "r10", "b0": baseline})
+                )
+            page.locator("#comparison-export").wait_for()
+            result = read_export_blob(page)
+            assert (result["baseline"], result["candidate"]) == (baseline, "r10")
+            verify_hle_absent(page, result)
+            historical = next(
+                p for p in baselines[baseline]["profiles"] if p["id"] == "hle"
+            )
+            original = next(row for row in result["rows"] if row["id"] == "hle")
+            assert original["baselineQuality"] == historical["quality"]
+            assert (
+                original["baselineObservation"]["source_seal_sha256"]
+                == historical["arm"]["source_seal_sha256"]
+            )
+            page.locator('[data-detail="quality"]').click()
+            dialog = page.locator("#comparison-detail-dialog[open]")
+            expect(
+                dialog.locator("[data-hle-recheck], [data-hle-recheck-sources]")
+            ).to_have_count(0)
+            grades = dialog.locator("[data-score-tracks] table").first
+            expect(grades).to_be_visible()
+            rows = [
+                row[2:]
+                for row in table_rows(grades)
+                if row[1] == historical.get("label", "hle")
+            ]
+            for name, track in historical["quality"]["tracks"].items():
+                assert [
+                    name,
+                    f"{track['successes']}/{track['total']}",
+                    str(track["graded"]),
+                    str(track["unresolved"]),
+                ] in rows
+            page.keyboard.press("Escape")
+        finally:
+            page.unroute(url)
+            page.unroute(manifest_url)
+
+
 def verify_full_baseline_details(
     page,
     source,
@@ -233,6 +424,7 @@ def verify_full_baseline_details(
     repair=None,
     commit=None,
     ft_pair=None,
+    recheck=None,
 ):
     """Read the two existing dialogs; do not invent paired goals or grades."""
     expected_tracks = [
@@ -257,6 +449,12 @@ def verify_full_baseline_details(
     assert dialog.is_visible()
     actual_tracks = table_rows(dialog.locator("table").nth(1))
     assert actual_tracks == expected_tracks
+    if recheck:
+        detail = dialog.locator(f'[data-hle-recheck="{source["baseline_id"]}"]')
+        expect(detail).to_be_visible()
+        scores, changes = hle_recheck_tables(recheck)
+        assert table_rows(detail.locator("[data-hle-recheck-scores] table")) == scores
+        assert table_rows(detail.locator("[data-hle-recheck-changes] table")) == changes
     text = dialog.inner_text()
     hle = next(row for row in source["profiles"] if row["id"] == "hle")
     scope = hle["execution_scope"]
@@ -1145,6 +1343,17 @@ with sync_playwright() as playwright:
             row for row in publication["files"] if row["website_path"] == DRAFT_AUDIT
         )
         original_audit = read_descriptor({**audit_descriptor, "path": DRAFT_AUDIT})
+        recheck_descriptor = next(
+            (f for f in publication["files"] if f["website_path"] == HLE_RECHECK), None
+        )
+        recheck_report = (
+            read_descriptor({**recheck_descriptor, "path": HLE_RECHECK})
+            if recheck_descriptor
+            else None
+        )
+        if recheck_report is not None:
+            assert set(recheck_report["baselines"]) == set(HLE_BASELINES)
+        recheck_verified = set()
         coverage_descriptor = next(
             (f for f in publication["files"] if f["website_path"] == COVERAGE), None
         )
@@ -1819,11 +2028,22 @@ with sync_playwright() as playwright:
                         for item in catalog["comparison_baselines"]
                         if item["id"] == baseline
                     )
+                    verify_hle_recheck(
+                        page, recheck_report, recheck_descriptor, payload, commit
+                    )
+                    if recheck_report is not None:
+                        recheck_verified.add(baseline)
                     titles = []
                     for detail in ("configuration", "methods", "evidence"):
                         page.locator(f'[data-detail="{detail}"]').click()
                         dialog = page.locator("dialog[open]")
                         titles.append(dialog.locator("h2").inner_text())
+                        if detail == "evidence" and recheck_report:
+                            expect(
+                                dialog.locator(
+                                    f'[data-hle-recheck-sources] a[href="./{HLE_RECHECK}"]'
+                                )
+                            ).to_be_visible()
                         if detail in ("configuration", "evidence"):
                             assert dialog.locator("table").count() >= 1
                         page.keyboard.press("Escape")
@@ -1852,6 +2072,9 @@ with sync_playwright() as playwright:
                         repair=repair_versions.get(baseline.removeprefix("official-")),
                         commit=commit,
                         ft_pair=ft_pair,
+                        recheck=recheck_report["baselines"][baseline]
+                        if recheck_report
+                        else None,
                     )
                 if baseline != "original018-cann8.5.1":
                     assert (
@@ -1861,6 +2084,8 @@ with sync_playwright() as playwright:
                         == 0
                     )
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        if recheck_report is not None:
+            assert recheck_verified == set(HLE_BASELINES)
         page.close()
         # Exercise deep links in a fresh download context after the version matrix.
         page = browser.new_page(
@@ -1902,6 +2127,10 @@ with sync_playwright() as playwright:
                 page, next(iter(archived_card_mappings.values()))
             )
             verify_audit_checksum(page)
+            if recheck_report is not None:
+                verify_hle_rejections(
+                    page, publication, recheck_report, independent_baselines
+                )
             if r11_descriptor:
                 verify_r11_supplement_isolation(
                     page, r11_descriptor, independent_baselines[OFFICIAL_030]
@@ -1931,6 +2160,8 @@ assert len(checked_matrix) == len(expected_matrix)
             themes=["light", "dark"],
             widths=[1366, 390],
             real_downloads_preserved=True,
+            hle_recheck_verified=recheck_report is not None,
+            hle_recheck_baselines=sorted(recheck_verified),
             r11_coverage_verified=coverage_descriptor is not None,
             independent_r11_supplement_verified=r11_descriptor is not None,
             baseline_quality_and_scope_export_verified=True,
