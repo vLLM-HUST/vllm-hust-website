@@ -168,11 +168,16 @@ body[data-page="b0-b1"] .focus-hero h1 { font-size: clamp(28px, 3vw, 40px); marg
   #five-dataset-comparison .release-selector > .release-fields .release-field { flex:1 1 0; min-width:0; }
   #five-dataset-comparison .comparison-options[open] { grid-column:1/-1; }
 }
+[data-hle-cap] td { white-space:nowrap; font-variant-numeric:tabular-nums; }
+[data-r4-hle-recheck] h5 { margin:1.6em 0 .5em; font-size:1rem; }
 @media (max-width:700px) {
+  [data-hle-cap] .focus-table [data-stack-on-mobile],
   #five-dataset-comparison .focus-table [data-stack-on-mobile] { display:block;width:100%;min-width:0; }
   [data-stack-on-mobile] thead { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
   [data-stack-on-mobile] tbody,[data-stack-on-mobile] tr { display:block; }
+  [data-hle-cap] [data-stack-on-mobile] th[scope=row],
   #five-dataset-comparison [data-stack-on-mobile] th[scope=row] { display:block;padding:10px 12px; }
+  [data-hle-cap] [data-stack-on-mobile] td,
   #five-dataset-comparison [data-stack-on-mobile] td {
     display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:right;
     padding:7px 12px;white-space:normal;font-variant-numeric:tabular-nums;

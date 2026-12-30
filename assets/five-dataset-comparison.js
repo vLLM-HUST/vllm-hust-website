@@ -291,6 +291,7 @@
     if(/^#(?:method-[24]|metric-[24])$/.test(hash))return 'methods';
     if(/^#(?:method-b0|b0-baseline)$/.test(hash))return 'configuration';
     if(hash==='#development-comparison')return 'development';
+    if(hash==='#hle-cap')return 'hle-cap';
     return null;
   }
   function scrollLinkedSection(section) {
@@ -423,7 +424,7 @@
   const hleRecheckIds=['official-0.23.0','candidate-0.28.0rc1-source',original030Id];
   const hleTracks=['gold','revision'];
   const hleOutcomes=['correct','incorrect','unresolved'];
-  let hleRechecks=null;
+  let hleRechecks=null, hleCap=null;
 
   function checkHleTrack(track,source) {
     const {total,original,rejudged,transitions}=track;
@@ -1038,6 +1039,8 @@
         console.warn('Independent B0 HLE regrade rejected',error);
         return null;
       });
+      hleCap=await window.vllmHustHleCap?.load(publication,hleRechecks,async path=>
+        readPublishedJson(publication,path,await fetch('./'+path,{cache:'no-cache',signal:AbortSignal.timeout(10000)})));
       draftAudit=await loadDraftAudit(publication).catch(error=>{
         console.warn('Original 0.30 draft audit rejected',error);
         return null;
@@ -3314,10 +3317,12 @@
     const [,oldScore,newScore,,,oldUnknown,newUnknown]=scores[0];
     const rate=n=>(100*n/record.matched_requests).toFixed(1)+'%';
     const rates=rate(sum(total[0]))+' → '+rate(sum(total.map(row=>row[0])));
+    const cap=hleCap?.(baseline.id,t);
     const overview=`<div class="comparison-meta section-heading" data-hle-recheck-overview>
       <span><strong>${t('B0 HLE 复判','B0 HLE regrade')}</strong> · ${t('原判 → 复判','Original → regraded')} ·
       ${t('正确','Correct')} ${oldScore} → ${newScore} (${rates}) · ${t('未决','Unresolved')} ${oldUnknown} → ${newUnknown}</span>
       <button type="button" data-detail="hle-recheck" aria-haspopup="dialog">${t('查看原因与判分变化','Why grades changed')} ↗</button>
+      ${cap?`<button type="button" data-detail="hle-cap" aria-haspopup="dialog">${cap.title} ↗</button>`:''}
     </div>`;
     const tails=(n,m)=>t(`字符串外长空白 ${n}，字符串内截断 ${m}`,
       `${n} with long whitespace outside JSON strings, ${m} truncated inside a string`);
@@ -3342,7 +3347,7 @@
       ),changes,true)}</div>
       ${sources}
     </section>`;
-    return {overview,details,sources};
+    return {overview,details,sources,cap};
   }
 
   function original030Details(observed,repair) {
@@ -3665,6 +3670,7 @@
       }
       if(key==='methods')return {title:title[4],body:'<p>'+esc(reason)+'</p><p>'+esc(note)+'</p>'+
         '<p>'+t('吞吐取成功输出词元数除以含排空的耗时；时延使用各臂原测均值。','Throughput divides successful output tokens by elapsed time including drain. Latencies use each arm’s original means.')+'</p>'+links};
+      if(key==='hle-cap'&&recheck?.cap)return recheck.cap;
       if(key==='hle-recheck'&&recheck)return {title:t('B0 HLE 复判','B0 HLE regrade'),body:recheck.details};
       if(key==='quality')return {title:title[5],body:table(t(['工况','运行臂','正确 / 请求','失败','截断'],['Scenario','Arm','Correct / requests','Failed','Truncated']),scores)+
         (grades?grades+qualityScope:'')+(recheck?.details||'')+'<p>'+t('未解析保留分母。SWE/Terminal 仅测轨迹推理。','Unresolved cases retain their denominators. SWE/Terminal measure trace inference only.')+'</p>'+links};
