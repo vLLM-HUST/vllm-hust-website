@@ -19,6 +19,7 @@ parser.add_argument("--language", choices=("zh", "en"), default="zh")
 args = parser.parse_args()
 export_events = {}
 R11_SUPPLEMENT = "data/r11-35b-synthetic-c8-20261230-v1.json"
+COVERAGE = "data/r11-comparison-coverage-v1.json"
 OFFICIAL_030 = "official-0.30.0"
 DRAFT_AUDIT = "data/b0-030-draft-envelope-audit-v1.json"
 C8_PHASES = ("4096-formal", "16384-formal")
@@ -702,6 +703,166 @@ def verify_audit_checksum(page):
         page.unroute(url)
 
 
+def verify_coverage(page, descriptor, catalog, indicators, negative):
+    """Check R11 window boundaries, tails, judge failures and digest rejection."""
+    base = args.base_url.rstrip("/") + "/"
+    url = base + COVERAGE
+    raw = page.request.get(url).body()
+    assert hashlib.sha256(raw).hexdigest() == descriptor["sha256"]
+    report = json.loads(raw)
+    fixed = catalog["baseline"]["id"]
+    assert report["paired_baseline"] == fixed
+    dlg = page.locator("#comparison-detail-dialog")
+    for baseline in [fixed, *(b["id"] for b in catalog["comparison_baselines"])]:
+        page.goto(base + "b0-b1.html?" + urlencode({"release": "r11", "b0": baseline}))
+        indicator = page.locator("[data-b0-four-indicators]")
+        expect(indicator).to_have_attribute("data-b0-four-indicators", baseline)
+        if baseline == fixed:
+            expect(indicator.locator('[data-b0-indicator="4.4"]')).to_contain_text(
+                "R10"
+            )
+            expect(page.locator("[data-historical-c8]")).to_have_count(1)
+            page.locator('[data-detail="compute"]').first.click()
+            native = dlg.locator("[data-r11-native]")
+            for ft in report["paired_native"].values():
+                expect(native).to_contain_text(f"{float(ft['T_seconds']):.3f}")
+            page.keyboard.press("Escape")
+        else:
+            result = read_export_blob(page)
+            detail = result["independent_details"]
+            assert detail["paired"] is result["paired"] is False
+            assert detail["B0"] == report["observations"][baseline]
+            assert detail["B1"] == report["observations"]["r11"]
+            assert detail["source"] == descriptor
+            assert result["original_efficiency_percent"] is None
+            assert result["patched_b0_ft"] == indicators["baselines"][baseline]["4.1"]
+            if baseline.startswith("candidate-"):
+                page.locator('[data-detail="compute"]').first.click()
+                expect(dlg.locator("[data-standalone-patch]")).to_be_visible()
+                page.keyboard.press("Escape")
+            for row in result["rows"]:
+                if row["id"] not in ("mmlu", "hle", "frontier", "swe", "terminal"):
+                    continue
+                for role, field in (
+                    ("B0", "baselineObservation"),
+                    ("B1", "observation"),
+                ):
+                    cost = "estimated_cny_per_million_output_tokens"
+                    assert abs(row[field][cost] - detail[role][row["id"]][cost]) < 1e-8
+        page.locator('[data-detail="quality"]').first.click()
+        grades = dlg.locator("[data-score-tracks]")
+        expect(grades).to_be_visible()
+        tracks = table_rows(grades.locator("table").first)
+        assert len(tracks) == 12
+        for key in ("hle", "frontier"):
+            for role in ("B0", "B1"):
+                source = (
+                    report["paired_quality"][key][role]
+                    if role == "B1" or baseline == fixed
+                    else next(
+                        r["baselineQuality"]["tracks"]
+                        for r in result["rows"]
+                        if r["id"] == key
+                    )
+                )
+                for name, g in source.items():
+                    assert any(
+                        row[2:]
+                        == [
+                            name,
+                            f"{g['successes']}/{g['total']}",
+                            str(g["graded"]),
+                            str(g.get("unresolved", g.get("judge_unresolved"))),
+                        ]
+                        for row in tracks
+                    )
+        grades.locator("summary").click()
+        expect(grades.locator("table").last.locator("tbody tr")).to_have_count(8)
+        page.keyboard.press("Escape")
+        fixed_profiles = ["mmlu", "hle", "frontier", "swe", "terminal"]
+        context = [
+            "real-context-" + phase
+            for phase in (
+                "4096-formal",
+                "16384-formal",
+                "32768-formal",
+                "multi-tenant-formal",
+            )
+        ]
+        if baseline != fixed:
+            context.extend(C8_PHASES)
+        for key, profiles in [("metrics", fixed_profiles), ("supplement", context)]:
+            page.locator(f'[data-detail="{key}"]').first.click()
+            tails = dlg.locator("[data-latency-tails]")
+            expect(tails).to_be_visible()
+            actual = table_rows(tails.locator("table").first)
+            expected = []
+            for profile in profiles:
+                for version, role in ((baseline, "B0"), ("r11", "B1 R11")):
+                    row = report["observations"][version][profile]
+                    pairs = []
+                    for metric in ("ttft", "tpot"):
+                        values = [
+                            row.get(f"{metric}_{pct}_ms") for pct in ("p95", "p99")
+                        ]
+                        pairs.append(
+                            " / ".join(
+                                "—" if value is None else f"{value:.2f}"
+                                for value in values
+                            )
+                        )
+                    expected.append([role, str(row["requests"]), *pairs])
+            assert [r[1:] for r in actual] == expected
+            tails.locator("summary").click()
+            expect(tails.locator("table").last).to_be_visible()
+            page.keyboard.press("Escape")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    if not negative:
+        return
+    changed = raw.replace(b"\n", b" ", 1)
+    assert changed != raw and json.loads(changed) == report
+    manifest_url = base + "data/benchmark-source-manifest.json"
+    original_manifest = page.request.get(manifest_url).json()
+
+    def reject(data, update_digest):
+        # A matching publication digest alone cannot attest to arm or phase identity.
+        if update_digest:
+            current = json.loads(json.dumps(original_manifest))
+            f = next(d for d in current["files"] if d["website_path"] == COVERAGE)
+            f.update(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
+            page.route(manifest_url, lambda route: route.fulfill(json=current))
+        page.route(
+            url, lambda route: route.fulfill(content_type="application/json", body=data)
+        )
+        try:
+            with page.expect_response(url):
+                page.reload()
+            page.locator("#comparison-export").wait_for()
+            payload = read_export_blob(page)
+            assert "independent_details" not in payload
+            assert payload["independent_b1_supplement"]["paired"] is False
+            assert payload["original_efficiency_percent"] is None
+            assert len(payload["rows"]) == 11
+        finally:
+            page.unroute(url)
+            if update_digest:
+                page.unroute(manifest_url)
+
+    reject(changed, False)
+    for field in ("paired_native", "historical_c8"):
+        mutated = json.loads(raw)
+        if field == "paired_native":
+            native = mutated[field]
+            native["B0"], native["B1"] = native["B1"], native["B0"]
+        else:
+            c8 = mutated["observations"][fixed]
+            c8["4096-formal"], c8["16384-formal"] = (
+                c8["16384-formal"],
+                c8["4096-formal"],
+            )
+        reject(json.dumps(mutated).encode(), True)
+
+
 def verify_r11_supplement_isolation(page, source, baseline):
     """Switch versions, then keep valid B0 data when only the B1 digest fails."""
     base = args.base_url.rstrip("/") + "/b0-b1.html"
@@ -984,6 +1145,9 @@ with sync_playwright() as playwright:
             row for row in publication["files"] if row["website_path"] == DRAFT_AUDIT
         )
         original_audit = read_descriptor({**audit_descriptor, "path": DRAFT_AUDIT})
+        coverage_descriptor = next(
+            (f for f in publication["files"] if f["website_path"] == COVERAGE), None
+        )
         r11_descriptor = next(
             (
                 row
@@ -1709,6 +1873,14 @@ with sync_playwright() as playwright:
         verify_development_priority(page, releases, baselines)
         verify_legacy_links(page, catalog)
         verify_stable_default(page, catalog)
+        if coverage_descriptor:
+            verify_coverage(
+                page,
+                coverage_descriptor,
+                catalog,
+                indicators,
+                width == 1366 and scheme == "light",
+            )
         verify_r10_revision_routes(page, catalog)
         if width == 1366 and scheme == "light":
             if r10_archive:
@@ -1759,6 +1931,7 @@ assert len(checked_matrix) == len(expected_matrix)
             themes=["light", "dark"],
             widths=[1366, 390],
             real_downloads_preserved=True,
+            r11_coverage_verified=coverage_descriptor is not None,
             independent_r11_supplement_verified=r11_descriptor is not None,
             baseline_quality_and_scope_export_verified=True,
             native_and_automatic_audit_export_verified=True,

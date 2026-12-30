@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 86ef0c7fa8fcd6ba4a05f6f2e2a8214d54dcded9 # pragma: allowlist secret
+          ref: 001ba6691ebf34d204aed50b513cbda3017aa49b # pragma: allowlist secret
           path: benchmark
           sparse-checkout: |
             website-publication
@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 86ef0c7fa8fcd6ba4a05f6f2e2a8214d54dcded9 # pragma: allowlist secret
+          ref: 001ba6691ebf34d204aed50b513cbda3017aa49b # pragma: allowlist secret
           path: .publication-policy
           persist-credentials: false
           sparse-checkout: scripts/build_public_site.py
@@ -46,7 +46,7 @@ jobs:
           python benchmark/scripts/sync_website_publication.py publish --revision "$(git -C benchmark rev-parse HEAD)" --website website
           python .publication-policy/scripts/build_public_site.py \
             --website website --output public-site \
-            --policy-revision 86ef0c7fa8fcd6ba4a05f6f2e2a8214d54dcded9
+            --policy-revision 001ba6691ebf34d204aed50b513cbda3017aa49b
           python -m pip install playwright
           python -m playwright install --with-deps chromium
       - name: Verify all visible MOD results, languages, themes and viewports
