@@ -215,6 +215,22 @@ async def verify(args):
                         assert not re.search(
                             r"\b(?:undefined|NaN)\b|\[object Object\]", body
                         ), body
+                        if name == "reproduce.html":
+                            coverage = json.loads(
+                                (root / "data/serving-coverage-v1.json").read_bytes()
+                            )
+                            details = page.locator("#audit-rows .audit-detail")
+                            await details.first.wait_for()
+                            notes = await details.all_text_contents()
+                            key = "note_zh" if language == "zh" else "note"
+                            for group, text in zip(
+                                coverage["groups"], notes, strict=True
+                            ):
+                                assert group[key] and text.endswith(group[key]), (
+                                    language,
+                                    group["model"],
+                                    group["dataset"],
+                                )
                         if name == "engine.html":
                             command = await page.locator(
                                 "#engine-install-command"

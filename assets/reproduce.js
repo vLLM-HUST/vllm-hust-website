@@ -152,7 +152,7 @@
       cell.colSpan=names.length+2;
       cell.className='audit-detail';
       const prefix = sub.planned ? sub.completed+'/'+sub.planned+(zh?' 次完成 · ':' completed · ') : '';
-      cell.append(node('span',prefix+field(group,'note')));
+      cell.append(node('span',prefix+(zh ? group.note_zh : group.note)));
       detail.append(cell);
       content.append(tr,detail);
     });
