@@ -796,6 +796,18 @@ def main():
                             components["concur-controller-mod"]["canonical_repository"]
                             == "https://github.com/vLLM-HUST/concur-controller-mod"
                         )
+                    if "vspec" in components:
+                        tooltip = page.locator("#plugin-launch-vspec")
+                        access = (
+                            "仓库权限" if lang == "zh" else "Repository access required"
+                        )
+                        expect(
+                            tooltip.locator(".command-access-note + pre")
+                        ).to_have_count(1)
+                        expect(tooltip.locator(".command-access-note")).to_contain_text(
+                            access
+                        )
+                        expect(tooltip.locator("code")).not_to_contain_text(access)
                     if "superload" in components:
                         card = page.locator("#superload")
                         expect(card).to_be_visible()
@@ -813,10 +825,12 @@ def main():
                         commit = "7f4f6b8d32b2d4ea4d0a65b74748337b13478f6c"  # pragma: allowlist secret
                         expect(
                             card.locator(".plugin-launch-tooltip code")
-                        ).to_contain_text(f"SuperLoad.git@{commit}")
-                        guide = card.locator(f'a[href$="/{commit}/docs/qwen35-tp2.md"]')
+                        ).to_contain_text(f"KimmoZAG/SuperLoad.git@{commit}")
+                        prefix = f"https://github.com/KimmoZAG/SuperLoad/blob/{commit}/"
+                        guide = card.locator(f'a[href="{prefix}docs/qwen35-tp2.md"]')
+                        expect(card.locator(".command-access-note")).to_have_count(0)
                         expect(
-                            card.locator(f'a[href*="/{commit}/README.md#"]')
+                            card.locator(f'a[href^="{prefix}README.md#"]')
                         ).to_be_visible()
                         expect(guide).to_be_visible()
                         expect(guide).to_contain_text(

@@ -129,10 +129,30 @@ class TestExternalLinks(unittest.TestCase):
             "ok",
         )
 
+    def test_coverage_needs_public_replacements_and_each_private_repository(self):
+        self.assertNotIn("vllm-hust/superload", audit.SCOPE)
+        self.assertEqual(len(audit.PUBLIC_COPIES), 5)
+        private = [
+            {"url": "https://github.com/" + repo, "status": "ok"}
+            for repo in sorted(audit.SCOPE)
+        ]
+        public = audit.PUBLIC_COPIES
+        self.assertFalse(audit.coverage_complete(private, public))
+        private += [
+            {"url": private[0]["url"] + "/issues/" + str(i), "status": "ok"}
+            for i in range(20)
+        ]
+        self.assertTrue(audit.coverage_complete(private, public))
+        self.assertFalse(audit.coverage_complete(private[:1] + private[2:], public))
+        for target in public:
+            self.assertFalse(audit.coverage_complete(private, public - {target}))
+        private[-1]["status"] = "restricted"
+        self.assertFalse(audit.coverage_complete(private, public))
+
     def test_minimal_permissions_match_sign_in_inventory(self):
         self.assertEqual(set(audit.SCOPE), audit.PRIVATE)
         self.assertEqual(len(audit.SCOPE), sum(map(len, audit.GROUPS.values())))
-        self.assertEqual(len(audit.SCOPE), 15)
+        self.assertEqual(len(audit.SCOPE), 14)
         for repo, name in audit.SCOPE.items():
             self.assertEqual(
                 audit.credential_group(
@@ -142,8 +162,8 @@ class TestExternalLinks(unittest.TestCase):
             )
         for url in (
             "https://api.github.com/repos/ride-lab/sage/contents/private",
-            "https://api.github.com/repos/vllm-hust/superload/issues/3",
-            "https://api.github.com/repos/vllm-hust/superload/contents/../admin",
+            "https://api.github.com/repos/vllm-hust/pegaflow-hust/issues/3",
+            "https://api.github.com/repos/vllm-hust/pegaflow-hust/contents/../admin",
             "https://api.github.com/repos/vllm-hust/other",
             "https://untrusted.local/repos/ride-lab/sage",
         ):

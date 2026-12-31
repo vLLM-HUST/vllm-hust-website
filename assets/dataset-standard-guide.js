@@ -25,8 +25,8 @@
       dataset: '数据集', tasks: '固定任务 / 源任务', requests: '每臂请求', purpose: '测什么',
       prepareLead: '以下入口复跑历史 r6 引擎组合，使用执行工具 r7。送测最新 B1 的身份和判据见方案 V2，引擎入口见右上角。',
       otherEngines: '其他引擎沿用同一冻结数据范围，使用各自执行器；模型或 tokenizer 改变时，trace 必须另立 profile。',
-      engineDocs: '打开固定版本的部署与运行说明 ↗', runnerSource: '查看执行器源码 ↗',
-      runLead: '将固定版本的参考执行器保存为 one_click.py，在所在目录运行下方命令。填写本机路径、卡号和全新输出目录；终端自动显示日志。',
+      bootstrapSource: '官网引导脚本源码（公开）↗', engineDocs: '部署与运行说明 ↗', runnerSource: 'Engine 执行器源码 ↗',
+      runLead: '将公开引导脚本保存为 one_click.py，按 AI 提示词核对 SHA-256。它会校验工具包并启动其中同名的私有执行器。填入路径、卡号和全新输出目录，在引导脚本所在目录运行下方命令。',
       modelPath: '模型目录', sdkPath: '固定 B1 SDK 的 Python', devices: '物理 NPU 卡号', outPath: '全新结果目录', copy: '复制命令',
       commandHint: '路径与卡号只在本页生成命令，网页不会启动测试。', copied: '命令已复制。请在运行前确认路径、卡号与环境。',
       copyFailed: '无法自动复制，请选中上方命令手动复制。', invalid: '请填写全部参数；物理卡号应为两个不同的非负整数，例如 0,1。',
@@ -45,7 +45,7 @@
       preparations: [
         ['硬件与权重', '准备两张可独占的 Ascend 910B2、同源 Qwen3.5-35B-A3B BF16 权重；核对物理卡号。'],
         ['运行环境', '控制器使用 Python 3.11+；准备 CANN 9.1 / ATB 与固定 B1 Torch 2.13 SDK。B0 按固定镜像恢复，不混用宿主临时环境。'],
-        ['来源访问', '确认可读取私有 Engine 与固定附件，并具备原始数据访问权。部署与依赖版本按下方固定说明配置。'],
+        ['来源访问', '引导脚本可免登录下载。查看部署说明和执行器源码、下载固定工具包需 GitHub 私有 Engine 仓库读取权限。原始数据需另行授权。'],
         ['全新输出与本机资格', '预留模型、附件、缓存与结果空间；输出卷至少满足执行器 4 GiB 启动余量。首次在本机执行须重跑 C8，不借用历史资格。'],
       ],
       stages: [
@@ -94,8 +94,8 @@
       dataset: 'Dataset', tasks: 'Fixed / source tasks', requests: 'Requests per arm', purpose: 'Scope',
       prepareLead: 'This entry reproduces historical engine r6 with tools r7. Plan V2 defines the submitted B1 identity and criteria; the engine page provides the release entry point.',
       otherEngines: 'Other engines use their own runners with the same frozen workload. A changed model or tokenizer requires a new trace profile.',
-      engineDocs: 'Open pinned deployment and run instructions ↗', runnerSource: 'View runner source ↗',
-      runLead: 'Save the pinned reference runner as one_click.py and run the command from its directory. Set local paths, device IDs and a fresh output directory; live logs follow automatically.',
+      bootstrapSource: 'Public bootstrap source ↗', engineDocs: 'Deployment instructions ↗', runnerSource: 'Engine runner source ↗',
+      runLead: 'Save the public bootstrap as one_click.py and check its SHA-256 against the AI prompt. It verifies the tools and launches the private runner of the same name. Enter local paths, device IDs and a fresh output directory, then run the command from the bootstrap directory.',
       modelPath: 'Model directory', sdkPath: 'Fixed B1 SDK Python', devices: 'Physical NPU IDs', outPath: 'Fresh result directory', copy: 'Copy command',
       commandHint: 'Paths and device IDs only generate a command locally. This page does not start tests.', copied: 'Command copied. Verify paths, devices and environment before running.',
       copyFailed: 'Automatic copy failed. Select the command above and copy it manually.', invalid: 'Fill in all fields. Device IDs must be two distinct non-negative integers, for example 0,1.',
@@ -114,7 +114,7 @@
       preparations: [
         ['Hardware and weights', 'Two exclusive Ascend 910B2 cards and Qwen3.5-35B-A3B BF16 weights from the same source. Verify physical device IDs.'],
         ['Runtime', 'Python 3.11+ controller, CANN 9.1 / ATB and the fixed B1 Torch 2.13 SDK. B0 restores its pinned image environment instead of reusing temporary host packages.'],
-        ['Source access', 'Read access to the private Engine and pinned assets, plus access rights for the original datasets. Follow the pinned deployment instructions below.'],
+        ['Source access', 'Anyone can download the bootstrap. Reading the deployment instructions and runner source or downloading the pinned tools requires access to the private Engine repository on GitHub. Obtain dataset access separately.'],
         ['Fresh output and local qualification', 'Reserve space for weights, artifacts, caches and results. The output filesystem must meet the runner’s 4 GiB startup reserve. A first run on a new host must rerun C8.'],
       ],
       stages: [
@@ -283,12 +283,21 @@
     const guideLink = node('a', c.runGuide);
     guideLink.href = `https://github.com/${guideSource.repository}/blob/${guideSource.commit}/${guideEntry.benchmark_path}`;
     document.getElementById('test-mode-provenance').replaceChildren(guideLink, node('code', `SHA256 ${guideDigest}`));
+    const links = document.getElementById('reference-engine-links');
+    let bootstrap = document.getElementById('reference-bootstrap-source');
+    if (!bootstrap) {
+      bootstrap = node('a', undefined, 'guide-text-link');
+      bootstrap.id = 'reference-bootstrap-source';
+      bootstrap.href = window.vllmHustTestPrompt.publicBootstrapSource;
+      links.prepend(bootstrap);
+    }
+    bootstrap.textContent = c.bootstrapSource;
     const engineBase = `https://github.com/${guide.execution.engine_repository}/blob/${guide.execution.verified_runner_commit}`;
     document.getElementById('engine-instructions').href = `${engineBase}/README.md`;
     document.getElementById('runner-source').href = `${engineBase}/one_click.py`;
     document.getElementById('mod-run').hidden = selectedTarget !== 'mod';
     document.getElementById('reference-run').hidden = selectedTarget !== 'reference-engine';
-    document.getElementById('reference-engine-links').hidden = selectedTarget !== 'reference-engine';
+    links.hidden = selectedTarget !== 'reference-engine';
     document.querySelectorAll('[name="test-target"]').forEach(input => { input.checked = input.value === selectedTarget; });
     window.vllmHustTestPrompt.setTarget(selectedTarget);
     pairList('preparation-list', c.preparations);

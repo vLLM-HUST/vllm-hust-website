@@ -17,6 +17,30 @@ args = p.parse_args()
 out = Path(args.output)
 out.mkdir(parents=True, exist_ok=True)
 prompts = {}
+bootstrap_path = "downloads/standard-test/one_click.py"
+bootstrap_source = (
+    "https://github.com/vLLM-HUST/vllm-hust-website/blob/"
+    f"0d0480c88975ec8498aa6895afb1031ba50dd0c0/{bootstrap_path}"
+)
+bootstrap_download = f"https://vllm-hust.sage.org.ai/{bootstrap_path}"
+
+
+def check_reference_links(page, language, prompt):
+    source = page.locator("#reference-engine-links #reference-bootstrap-source")
+    assert source.count() == 1 and source.is_visible()
+    assert source.get_attribute("href") == bootstrap_source
+    assert ("公开" if language == "zh" else "Public") in source.inner_text()
+    lead = page.locator('[data-guide-copy="runLead"]').inner_text()
+    assert ("私有执行器" if language == "zh" else "private runner") in lead
+    for selector, field in (
+        ("#runner-source", "reference_runner"),
+        ("#engine-instructions", "deployment_instructions"),
+    ):
+        link = page.locator(selector)
+        assert link.is_visible()
+        assert f"{field}: {link.get_attribute('href')}" in prompt
+    assert "GH_TOKEN" in prompt and "GITHUB_TOKEN" in prompt
+    no_overflow(page)
 
 
 def check_prompt_download(page, language, target="mod"):
@@ -32,6 +56,13 @@ def check_prompt_download(page, language, target="mod"):
         "standard_sha256:",
         "run_guide_sha256:",
         "reference_runner_commit:",
+        "reference_access: ",
+        "私有 Engine 仓库读取权限"
+        if language == "zh"
+        else "private Engine repository access",
+        f"public_bootstrap_source: {bootstrap_source}",
+        f"public_bootstrap_download: {bootstrap_download}",
+        "tools_release: acceptance-tools-20261116-r7",
         "max_output_tokens=16384",
         "judge_max_tokens=8192",
         "tool_choice=none",
@@ -51,6 +82,7 @@ def check_prompt_download(page, language, target="mod"):
         assert "--datasets mmlu,hle,frontier,swe,terminal" in content
         assert "--b1-python /path/to/fixed-b1-sdk/bin/python" in content
         assert "execution-checklist.json" in content
+        check_reference_links(page, language, content)
     if language == "zh":
         assert "标准测试 AI 提示词" in content and "不测任务解决率" in content
     else:
@@ -224,6 +256,7 @@ with sync_playwright() as play:
                     ).is_checked()
                     assert page.locator("#mod-run").is_visible()
                     assert page.locator("#reference-run").is_hidden()
+                    assert page.locator("#reference-engine-links").is_hidden()
                     page.locator('[name="mod_repository"]').fill(
                         "https://example.org/student-mod"
                     )
@@ -434,6 +467,14 @@ with sync_playwright() as play:
     with page.expect_download() as quick_prompt:
         page.locator("#download-test-prompt").click()
     quick_content = Path(quick_prompt.value.path()).read_text(encoding="utf-8-sig")
+    guide = page.request.get(urljoin(args.url, "data/dataset-run-guide-v1.json")).json()
+    execution = guide["execution"]
+    script = page.request.get(urljoin(args.url, bootstrap_path))
+    assert script.ok and len(script.body()) == execution["bootstrap_bytes"]
+    digest = hashlib.sha256(script.body()).hexdigest()
+    assert digest == execution["bootstrap_sha256"]
+    assert f"downloaded_script_sha256: {digest}" in quick_content
+    assert execution["verified_runner_commit"].encode() in script.body()
     assert "selected_scope: quick" in quick_content
     assert re.search(r"^selected_profiles: mmlu$", quick_content, re.M)
     page.close()
@@ -463,6 +504,10 @@ with sync_playwright() as play:
         with page.expect_download() as reference:
             page.locator("#download-test-prompt").click()
         prompt = Path(reference.value.path()).read_text(encoding="utf-8-sig")
+        check_reference_links(page, language, prompt)
+        assert f"public_bootstrap_source: {bootstrap_source}" in prompt
+        assert f"public_bootstrap_download: {bootstrap_download}" in prompt
+        assert f"downloaded_script_sha256: {digest}" in prompt
         assert "selected_scope: quick" in prompt
         assert re.search(r"^selected_profiles: mmlu$", prompt, re.M)
         assert page.locator("#run-command").inner_text() in prompt

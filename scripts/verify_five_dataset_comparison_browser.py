@@ -7,6 +7,7 @@ import json
 import os
 from decimal import ROUND_FLOOR, Decimal
 from pathlib import Path
+from urllib.parse import urljoin
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -80,9 +81,32 @@ def assert_current_compute_reference(root, entry, lang):
         expect(
             dialog.locator('a[href="./' + reference["report"]["path"] + '"]')
         ).to_have_attribute("href", "./" + reference["report"]["path"])
-        expect(
-            dialog.locator('a[href="' + reference["raw_asset"]["url"] + '"]')
-        ).to_have_attribute("href", reference["raw_asset"]["url"])
+        raw = reference["raw_asset"]
+        target = raw["url"]
+        if entry["id"] == "r9":
+            public = raw["public_download"]
+            assert (public["sha256"], public["bytes"]) == (raw["sha256"], raw["bytes"])
+            target = "./" + public["path"]
+            asset = root.page.request.get(urljoin(root.page.url, target))
+            assert asset.ok
+            body = asset.body()
+            assert len(body) == raw["bytes"]
+            assert hashlib.sha256(body).hexdigest() == raw["sha256"]
+        elif entry["id"] == "r10":
+            # The site's R10 projection omits fields. The public benchmark
+            # commit contains the complete file matching the original digest.
+            assert (
+                raw["sha256"]
+                == "8c4a69ec10b6f4031f191d5de9e873d5e9ae4795f9aaf3ffef08e1c3b764e693"  # pragma: allowlist secret - public SHA-256
+            )
+            assert raw["bytes"] == 84788
+            target = "https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/409761e8cafb1a2519b08b795272f778b11da597/reports/r10-35b-paired-full-20261125/summary.json"  # pragma: allowlist secret - public commit
+        if target != raw["url"]:
+            expect(dialog.locator('a[href="' + raw["url"] + '"]')).to_have_count(0)
+            expect(dialog).to_contain_text(raw["sha256"])
+        link = dialog.locator('a[href="' + target + '"]')
+        expect(link).to_have_attribute("href", target)
+        assert link.get_attribute("data-sign-in-note") is None
         if supplement:
             panel = dialog.locator("details").last
             panel.locator("summary").click()

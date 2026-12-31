@@ -1,6 +1,7 @@
 /* Download an execution prompt only after both frozen inputs pass verification. */
 (function () {
   'use strict';
+  const publicBootstrapSource = 'https://github.com/vLLM-HUST/vllm-hust-website/blob/0d0480c88975ec8498aa6895afb1031ba50dd0c0/downloads/standard-test/one_click.py';
   let payload;
   let testTarget = 'mod';
   const button = document.getElementById('download-test-prompt');
@@ -47,9 +48,13 @@
       `reference_runner_commit: ${guide.execution.verified_runner_commit}`,
       `reference_runner: ${engine}/one_click.py`,
       `deployment_instructions: ${engine}/README.md`,
-      `public_bootstrap_source: https://github.com/${guide.execution.public_bootstrap_repository}/blob/${guide.execution.bootstrap_commit}/${guide.execution.public_bootstrap_path}`,
-      `downloaded_script_sha256: ${guide.execution.bootstrap_sha256}
-engine_release: ${guide.execution.engine_release}`,
+      zh ? 'reference_access: 查看 reference_runner 和 deployment_instructions 需登录有私有 Engine 仓库读取权限的 GitHub 账号。公开引导脚本可免登录查看和下载。'
+        : 'reference_access: Sign in to GitHub with private Engine repository access to read reference_runner and deployment_instructions. The public bootstrap is available without signing in.',
+      `public_bootstrap_source: ${publicBootstrapSource}`,
+      'public_bootstrap_download: https://vllm-hust.sage.org.ai/downloads/standard-test/one_click.py',
+      `downloaded_script_sha256: ${guide.execution.bootstrap_sha256}`,
+      `tools_release: ${guide.execution.tools_release}`,
+      `engine_release: ${guide.execution.engine_release}`,
     ].join('\n');
     const scope = data.datasets.map(dataset => {
       const purpose = dataset.mode === 'inference_only'
@@ -217,7 +222,7 @@ ${scope}
 - trace 的 tokenizer、模板与 16K 输入资格已冻结；两臂 /tokenize 须逐项匹配冻结 token ID 哈希，使用新 cache_salt 与零 KV 复用。更换模型或 tokenizer 须另立 profile，不能静默重算后继续使用原标准名。
 
 ## 4. 执行测试
-使用固定 Engine 的 one_click.py，或按上面的 public_bootstrap_source 下载同版本公开引导脚本并保存为 one_click.py；后者会校验并恢复私有 Engine 工具。下载文件须与上面的 downloaded_script_sha256 一致。把脚本放在独立目录，在 one_click.py 所在目录先替换模型/SDK/结果路径与物理卡号，再运行：
+从 public_bootstrap_download 下载公开引导脚本，单独保存为 one_click.py。用 downloaded_script_sha256 核对引导脚本，若不匹配则停止。它会校验工具包并启动其中同名的私有执行器。下载工具包需提供有附件读取权限的 GH_TOKEN 或 GITHUB_TOKEN，可用 --env-file 指定本地凭据文件。不要把凭据写入提示词或报告。在引导脚本所在目录替换模型、SDK、输出路径与物理卡号后运行以下命令。
 
 ${referenceCommand(guide, selected)}
 
@@ -282,7 +287,7 @@ Use identical frozen inputs, order, prompts and generation budgets for both arms
 - Trace tokenizer, template and 16K eligibility are frozen. Both arms must match frozen token ID hashes via /tokenize. Use fresh cache_salt and zero KV reuse. A changed model/tokenizer requires a new profile.
 
 ## 4. Execute
-Use the pinned Engine entrypoint, or download the matching public bootstrap from public_bootstrap_source above and save it as one_click.py. The bootstrap verifies and restores private Engine tools. Verify the downloaded file against downloaded_script_sha256 above. Save it in an isolated directory, replace model/SDK/output paths and device IDs, then run from the directory containing one_click.py:
+Download the public bootstrap from public_bootstrap_download and save it as one_click.py in a separate directory. Check it against downloaded_script_sha256 and stop on a mismatch. The bootstrap verifies the tools and starts the private runner of the same name inside the package. Downloading the tools requires GH_TOKEN or GITHUB_TOKEN with asset read access. You can supply a local credentials file with --env-file. Keep credentials out of prompts and reports. Replace the model, SDK and output paths and physical device IDs, then run the following command from the bootstrap directory.
 
 ${referenceCommand(guide, selected)}
 
@@ -344,6 +349,7 @@ Execution guide: https://vllm-hust.sage.org.ai/dataset-standard.html
     }
   });
   window.vllmHustTestPrompt = {
+    publicBootstrapSource,
     referenceCommand,
     setTarget(value) { testTarget = value === 'reference-engine' ? value : 'mod'; render(); },
     setPayload(value) { payload = value; render(); },

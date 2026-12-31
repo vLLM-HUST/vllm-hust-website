@@ -40,10 +40,21 @@ def restricted_repos():
 
 PRIVATE = restricted_repos()
 
+# Five of the original 31 access-controlled destinations have public copies.
+# A growing private inventory cannot substitute for any missing public link.
+KIT = "https://github.com/DeepLinkNext/DLEngine/blob/1771470e02709804c4f61d710ffe2e82a13c185b/benchmark/one-click-kit/"  # pragma: allowlist secret - public commit
+SUPERLOAD = "https://github.com/KimmoZAG/SuperLoad/blob/7f4f6b8d32b2d4ea4d0a65b74748337b13478f6c/"  # pragma: allowlist secret - public commit
+PUBLIC_COPIES = {
+    KIT + "engines/b0-vllm-v018.json",
+    KIT + "mods/active-stack-r8.json",
+    "https://github.com/DeepLinkNext/DLEngine/releases/download/r8-runtime-dependencies-20261119-v1/tools-r4.tar.gz",
+    SUPERLOAD + "README.md",
+    SUPERLOAD + "docs/qwen35-tp2.md",
+}
+
 # The same token never spans organizations or permission classes.
 GROUPS = {
     "SITE_VLLM_CONTENTS": {
-        "vllm-hust/superload",
         "vllm-hust/pegaflow-hust",
         "vllm-hust/vllm-hust-bidkv",
         "vllm-hust/vllm-hust-colonels-moe",
@@ -444,6 +455,19 @@ def audit(links, downloads=None):
     return results
 
 
+def coverage_complete(private, public_ok):
+    observed = {
+        "/".join(urlsplit(r["url"]).path.strip("/").lower().split("/")[:2])
+        for r in private
+    }
+    return (
+        observed == PRIVATE == SCOPE.keys()
+        and len(private) + len(PUBLIC_COPIES) >= 31
+        and all(r["status"] == "ok" for r in private)
+        and PUBLIC_COPIES <= public_ok
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
@@ -486,7 +510,13 @@ def main():
         in PRIVATE
     ]
     private_ok = sum(r["status"] == "ok" for r in private)
-    private_summary = f"Private links verified: {private_ok}/{len(private)}"
+    public_ok = {r["url"] for r in results if r["status"] == "ok"} - {
+        r["url"] for r in private
+    }
+    private_summary = (
+        f"Private links verified with credentials: {private_ok}/{len(private)}. "
+        f"Public replacements verified: {len(PUBLIC_COPIES & public_ok)}/{len(PUBLIC_COPIES)}."
+    )
     print(private_summary)
     report = "External links — " + ", ".join(f"{k}: {v}" for k, v in summary.items())
     print(report)
@@ -498,11 +528,9 @@ def main():
     required = os.environ.get("SITE_AUDIT_REQUIRED") == "true" or any(
         os.environ.get(group) for group in GROUPS
     )
-    if required and (
-        private_ok != len(private) or len(private) < 31 or SCOPE.keys() != PRIVATE
-    ):
+    if required and not coverage_complete(private, public_ok):
         print(
-            "::error::Private link coverage incomplete. Check access, destinations and inventory."
+            "::error::Repository or public replacement coverage incomplete. Check access, destinations and inventory."
         )
         return 1
     if error or not counts["ok"]:
