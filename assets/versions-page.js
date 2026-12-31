@@ -5,7 +5,7 @@
     let published = null;
     const COPY = {
         en: {
-            policy: 'The cards show dated main branch snapshots. Check the deployment guide for supported combinations.',
+            policy: 'Repository main snapshot; not a production compatibility approval.',
             published: 'Benchmark data on this site',
             manifest: 'File checksums',
             noSource: 'Published benchmark revision unavailable.',
@@ -14,7 +14,7 @@
             commit: 'Exact commit', sourceDate: 'Source updated',
         },
         zh: {
-            policy: '下方各仓库卡片记录核验时的 main 快照。生产兼容组合请查阅部署指南。',
+            policy: '仓库 main 快照；不代表该组合已通过生产兼容性验证。',
             published: '本站评测数据来源',
             manifest: '文件校验清单',
             noSource: '暂时无法核对本站评测数据的发布版本。',
