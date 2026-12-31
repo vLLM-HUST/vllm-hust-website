@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227&amp;guest=20261231&amp;records=20261231" />
   <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
-  <link rel="stylesheet" href="./assets/reproduce.css?v=public-r1" />
+  <link rel="stylesheet" href="./assets/reproduce.css?v=public-kit-r2" />
 </head>
 <body data-page="reproduce">
   <nav class="site-nav">
@@ -32,7 +32,10 @@
         <h1 data-copy="heading">Public evidence</h1>
         <p data-copy="intro"></p>
       </div>
-      <a class="kit-jump" href="#offline" data-copy="jump"></a>
+      <div class="download-action">
+        <a class="kit-jump" id="kit-download" hidden download="vllm-hust-public-measurements-v1.zip" data-copy="download"></a>
+        <a href="#offline" data-copy="jump"></a>
+      </div>
     </header>
     <p id="load-status" role="status" aria-live="polite"></p>
     <div id="record-grid" hidden>
@@ -72,6 +75,24 @@
     <section id="offline" hidden>
       <div class="eyebrow">Python 3.10+ &nbsp; / &nbsp; CPU</div>
       <h2 data-copy="offline"></h2>
+      <section id="full-kit" hidden>
+        <h3 data-copy="kit"></h3>
+        <p id="kit-coverage"></p>
+        <p class="fine" id="kit-scope"></p>
+        <div class="record-actions">
+          <a class="kit-jump" id="kit-alt" download="vllm-hust-public-measurements-v1.zip" data-copy="download"></a>
+          <a id="kit-meta" data-copy="manifest"></a>
+        </div>
+        <p id="kit-hash" class="fine"></p>
+        <p data-copy="verify"></p>
+        <pre id="kit-verify" tabindex="0"></pre>
+        <p data-copy="unpack"></p>
+        <pre id="kit-command" tabindex="0"></pre>
+        <p data-copy="done"></p>
+        <p data-copy="limits" class="fine"></p>
+      </section>
+      <p id="kit-error" role="status" hidden data-copy="kitError"></p>
+      <h3 data-copy="small"></h3>
       <p data-copy="how"></p>
       <div class="record-actions">
         <a id="all-records" download="records.json">records.json ↓</a>
@@ -87,6 +108,6 @@
   </main>
   <footer class="site-footer"><strong>vLLM-HUST</strong> · <span id="footer-copy">Public measurement records and offline checks.</span></footer>
   <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231&amp;guest=20261231&amp;records=20261231"></script>
-  <script src="./assets/reproduce.js?v=public-r1"></script>
+  <script src="./assets/reproduce.js?v=public-kit-r2"></script>
 </body>
 </html>

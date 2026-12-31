@@ -6,7 +6,13 @@
     zh: {
       eyebrow: '配置与测试记录', heading: '公开复核资料',
       intro: '查阅脱敏配置和测试结果，下载原始计数与计时汇总。查看公开资料和离线复算均无需登录。',
-      jump: '下载离线复算工具 ↓', find: '查找记录', placeholder: '搜索版本、项目或编号',
+      jump: '复算步骤与文件校验 ↓', download: '下载完整离线包 ↓', kit: '完整离线包 · ZIP',
+      manifest: '查看发布清单', small: '仅复算 80 组吞吐对照',
+      verify: '① 下载后在文件所在目录打开终端，运行下方命令。请比对上面的 SHA-256，摘要不一致时不要运行包内脚本。',
+      unpack: '② 完整解压到可写的空目录。在含有 verify.py 的目录打开终端，使用 Python 3.10 或更高版本运行下方命令。Windows 也可将 python 换成 py，macOS 和 Linux 可用 python3。无需联网、登录或安装依赖。',
+      done: '③ 看到 PASS 后打开 results 文件夹。程序会逐文件核验、复算并与 expected 中的样例核对。可以重复执行，已有不同结果时会停止，保留原文件。失败时请在新目录解压重试。',
+      limits: 'sources.csv 逐项标明哪些文件随包导出，哪些仅保留来源。缺值保留为空。图文、人员资料和示例不作为测量输入。单臂、开发对照和失败试验分列，完整硬件复跑仍需相应授权。控制器与 BF16 诊断的 HLE 未决项另列，不并入正式成绩。',
+      kitError: '完整包的版本或清单暂时无法核对，请刷新重试。下方仍可单独下载轻量复算文件。', find: '查找记录', placeholder: '搜索版本、项目或编号',
       all: '全部', config: '配置与协议', project: '项目实测与说明', report: '报告摘编', release: '发行记录', context: '仅有相关资料',
       scope: '使用范围', save: '下载本条 JSON', reference: '查看相关公开资料 ↗', permalink: '本条固定链接',
       fields: '公开字段', rates: '输出吞吐对比', task: '负载', control: '对照', candidate: '候选', delta: '吞吐变化',
@@ -21,7 +27,13 @@
     en: {
       eyebrow: 'Configurations and measurements', heading: 'Public evidence',
       intro: 'Browse de-identified settings, counts and timings. Read the records and check the arithmetic offline without signing in.',
-      jump: 'Offline tools ↓', find: 'Find a record', placeholder: 'Search by version, project or number',
+      jump: 'Instructions and checksums ↓', download: 'Download full ZIP ↓', kit: 'Full offline package · ZIP',
+      manifest: 'Release manifest', small: 'Only the 80 throughput comparisons',
+      verify: '1. Open a terminal in the download directory and run this command. Compare the output with the SHA-256 above before running any bundled code.',
+      unpack: '2. Extract everything to an empty writable directory. In the directory containing verify.py, use Python 3.10 or later. Replace python with py on Windows or python3 on macOS and Linux if needed. No sign-in, network or third-party packages are required.',
+      done: '3. After PASS, open results. The program checks the input files and compares the calculations with expected. Reruns preserve different files and stop on a mismatch. Extract to a fresh directory to try again.',
+      limits: 'See sources.csv for coverage and exclusions. Missing values stay blank. Presentation assets, personal information and examples are excluded from measurement inputs. Single arms, development comparisons, failures and unresolved HLE diagnostics are kept separate. Hardware reruns still require access.',
+      kitError: 'The full package manifest could not be verified. Refresh to retry, or download the smaller files below.', find: 'Find a record', placeholder: 'Search by version, project or number',
       all: 'All', config: 'Configurations', project: 'Project results', report: 'Report extracts', release: 'Releases', context: 'Related material only',
       scope: 'Scope and exclusions', save: 'Download this JSON', reference: 'Related public material ↗', permalink: 'Permalink',
       fields: 'Public fields', rates: 'Output throughput', task: 'Workload', control: 'Control', candidate: 'Candidate', delta: 'Change',
@@ -93,6 +105,46 @@
       ' · ' + source.bytes + ' ' + text('bytes') + ' · ' + text('digest') + '\nSHA-256  ' + source.sha256 : '';
     renderPairs();
   }
+  let kit, manifestHash;
+  function displayKit() {
+    if (!kit) return;
+    const count = kit.checks.rows;
+    const zh = lang === 'zh';
+    const mib = (kit.bytes/1048576).toFixed(2) + ' MiB';
+    const states = kit.checks.validation_status;
+    $('kit-coverage').textContent = zh
+      ? mib + ' · ' + count.measurements + ' 条单臂记录、' + count.ratios + ' 组吞吐对照、' + count.hle + ' 组 HLE 与 ' + count.hle_diagnostics + ' 组独立诊断，另附分组准确率、数据集验证、排行榜和调优实验。'
+      : mib + ' · ' + count.measurements + ' arm records, ' + count.ratios + ' paired comparisons, ' + count.hle + ' HLE groups and ' + count.hle_diagnostics + ' separate diagnostics, plus accuracy, validation, leaderboard and tuning tables.';
+    $('kit-scope').textContent = zh
+      ? '历史验证矩阵共 ' + count.validation + ' 个指标格，含 ' + states.passed + ' 个通过、' + states.baseline_only + ' 个仅基线、' + states.not_tested + ' 个未测、' + states.not_applicable + ' 个不适用。各批次有重叠，不能相加为独立试验。'
+      : 'Across historical validation matrices, ' + states.passed + ' cells passed, ' + states.baseline_only + ' have only a baseline, ' + states.not_tested + ' were not tested and ' + states.not_applicable + ' are not applicable. Repeated records are not independent trials.';
+    for (const id of ['kit-download','kit-alt']) {
+      $(id).textContent = text('download') + ' · ' + mib;
+    }
+  }
+  async function loadKit() {
+    if (!publication.projection) return;
+    const prefix = 'downloads/reproduction/';
+    try {
+      const meta = await (await get(prefix+'bundle.json')).json();
+      if (meta.file !== $('kit-download').download || meta.publication !== publication.commit ||
+          meta.manifest_sha256 !== manifestHash || meta.policy !== publication.projection.revision || meta.manifest_entries !== publication.files.length ||
+          !Number.isSafeInteger(meta.bytes) || meta.bytes <= 0 || !/^[a-f0-9]{64}$/.test(meta.sha256) ||
+          meta.command !== 'python -I -B -X utf8 verify.py' || !meta.checks?.rows?.measurements ||
+          !meta.checks.validation_status) throw Error('Wrong archive');
+      kit = meta;
+      $('kit-hash').textContent = 'SHA-256  ' + meta.sha256;
+      $('kit-command').textContent = meta.command;
+      $('kit-verify').textContent = 'python -I -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path(\''+meta.file+'\').read_bytes()).hexdigest())"';
+      $('kit-meta').href = './'+prefix+'bundle.json';
+      for (const id of ['kit-download','kit-alt']) $(id).href = './'+prefix+meta.file+'?sha256='+meta.sha256;
+      displayKit();
+      $('full-kit').hidden = $('kit-download').hidden = false;
+    } catch {
+      kit = null;
+      $('kit-error').hidden = false;
+    }
+  }
   function render() {
     lang = document.documentElement.lang === 'zh' ? 'zh' : 'en';
     document.querySelectorAll('[data-copy]').forEach(el => { el.textContent = text(el.dataset.copy); });
@@ -116,6 +168,7 @@
     }));
     renderList();
     renderSelected();
+    displayKit();
     $('revision').textContent = text('source') + ' · ' + publication.commit;
   }
   function readLocation() {
@@ -163,7 +216,9 @@
   }
   async function start() {
     render();
-    publication = await (await get('data/benchmark-source-manifest.json')).json();
+    const manifest = await (await get('data/benchmark-source-manifest.json')).arrayBuffer();
+    manifestHash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',manifest)), b => b.toString(16).padStart(2,'0')).join('');
+    publication = JSON.parse(new TextDecoder().decode(manifest));
     [catalog, checker] = await Promise.all([verified('records.json'),verified('recompute.py')]);
     const data = JSON.parse(new TextDecoder().decode(catalog.bytes));
     if (data.schema !== 'public-reproduction/v1' || data.records.length !== 50 ||
@@ -175,9 +230,10 @@
     $('record-grid').hidden = $('offline').hidden = false;
     $('all-records').href = URL.createObjectURL(new Blob([catalog.bytes],{type:'application/json'}));
     $('recompute').href = URL.createObjectURL(new Blob([checker.bytes],{type:'text/plain'}));
-    $('run-command').textContent = 'python recompute.py records.json --sha256 ' + catalog.hex + ' --csv ratios.csv';
+    $('run-command').textContent = 'python -X utf8 recompute.py records.json --sha256 ' + catalog.hex + ' --csv ratios.csv';
     $('file-hashes').textContent = 'SHA-256  records.json  ' + catalog.hex + '\nSHA-256  recompute.py  ' + checker.hex;
     render();
+    await loadKit();
     const current = $('record-list').querySelector('[aria-current="true"]');
     if (current) $('record-list').scrollTop = current.offsetTop - $('record-list').offsetTop;
     if (location.hash === '#offline') $('offline').scrollIntoView();

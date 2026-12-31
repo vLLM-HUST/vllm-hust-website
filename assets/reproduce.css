@@ -82,3 +82,11 @@ body[data-page="reproduce"] .repro .eyebrow { color: var(--sea); font: 700 13px/
     #record-list { max-height: 180px; }
     .repro pre { font-size: 12px; padding: 12px; }
 }
+
+.repro .download-action { display: grid; justify-items: start; gap: 11px; flex-shrink: 0; max-width: 100%; }
+.repro .download-action a:last-child { font-size: 14px; }
+.repro #full-kit { border-bottom: 1px solid var(--stroke); padding-bottom: 20px; }
+.repro #full-kit p { margin: 12px 0; }
+.repro #kit-hash { font-family: ui-monospace, Consolas, monospace; }
+.repro #kit-error { color: var(--fg); border-left: 3px solid #e78d2d; padding-left: 12px; }
+.repro .kit-jump { max-width: 100%; }
