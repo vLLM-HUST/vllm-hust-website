@@ -5,6 +5,7 @@
             navArchive: 'Archive',
             navDatasetGuide: '1. Designated datasets',
             navComparison: '2. B0/B1 results',
+            navReproduce: 'Public evidence',
             navLeaderboard: 'Benchmarks',
             navPerformanceCurves: 'Performance tests',
             navFixedTarget: 'Fixed-target registry',
@@ -41,6 +42,7 @@
             navArchive: '历史归档',
             navDatasetGuide: '1. 指定数据集测试',
             navComparison: '2. B0/B1 大纲对比',
+            navReproduce: '公开复核资料',
             navLeaderboard: '评测',
             navPerformanceCurves: '性能测试',
             navFixedTarget: '固定目标注册表',
@@ -176,7 +178,45 @@
         });
     }
 
+    // The public catalog stores only the digest of each already-linked URL.
+    // Never pass a repository path or signed URL in a public query string.
+    const publicNotes = new WeakMap();
+    function updateEvidenceLink(link, restricted, zh) {
+        const old = publicNotes.get(link);
+        const url = link.href.split('#')[0];
+        if (old && (!restricted || old.url !== url || (old.note && old.note.previousElementSibling !== link))) {
+            old.note?.remove();
+            publicNotes.delete(link);
+        }
+        if (!restricted || !window.crypto?.subtle) return;
+        const label = zh ? '公开复核资料' : 'Public evidence';
+        const cached = publicNotes.get(link);
+        if (cached) {
+            cached.label = label;
+            if (cached.note && cached.note.textContent !== label) cached.note.textContent = label;
+            return;
+        }
+        const state = { url, label };
+        publicNotes.set(link, state);
+        crypto.subtle.digest('SHA-256', new TextEncoder().encode(url)).then(bytes => {
+            if (publicNotes.get(link) !== state || !link.isConnected || link.href.split('#')[0] !== url) {
+                if (publicNotes.get(link) === state) publicNotes.delete(link);
+                return;
+            }
+            const key = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+            const note = document.createElement('a');
+            note.className = 'public-evidence-link';
+            note.href = './reproduce.html?ref=' + key;
+            note.textContent = state.label;
+            state.note = note;
+            link.after(note);
+        });
+    }
+
     function updateRepositoryAccess() {
+        document.querySelectorAll('.public-evidence-link').forEach(note => {
+            if (publicNotes.get(note.previousElementSibling)?.note !== note) note.remove();
+        });
         const zh = getCurrentLang() === 'zh';
         const label = zh ? '需仓库权限' : 'Repository access required';
         const repository = zh ? '需登录 GitHub 并获仓库授权' : 'GitHub sign-in and repository access required';
@@ -203,6 +243,7 @@
             } else if (['coder-9443.sage.org.ai', 'coder-9450.sage.org.ai'].includes(target.hostname)) {
                 hint = cluster;
             }
+            updateEvidenceLink(link, hint === repository, zh);
             if (hint) {
                 if (!link.dataset.signInNote && link.title) link.dataset.originalTitle = link.title;
                 if (link.dataset.signInNote !== hint) link.dataset.signInNote = hint;
@@ -248,6 +289,10 @@
     }
 
     const PAGE_COPY = {
+        'reproduce.html': {
+            en: { title: 'Public evidence · vLLM-HUST', 'footer-copy': 'Public measurement records and offline checks.' },
+            zh: { title: '公开复核资料 · vLLM-HUST', 'footer-copy': '脱敏测量记录与离线复算工具。' },
+        },
         'betterscale.html': {
             en: { title: 'BetterScale · vLLM-HUST', 'footer-copy': 'BetterScale · Measurements: September 2026.' },
             zh: { title: 'BetterScale · vLLM-HUST', 'footer-copy': 'BetterScale · 测量时间：2026 年 9 月。' },
@@ -421,9 +466,10 @@
         {
             id: 'resources',
             label: 'navResources',
-            pages: ['resources', 'versions', 'archive'],
+            pages: ['resources', 'reproduce', 'versions', 'archive'],
             links: [
                 ['resources', './resources.html', 'navComputeResources'],
+                ['reproduce', './reproduce.html', 'navReproduce'],
                 ['versions', './versions.html', 'navVersions'],
                 ['archive', './archive.html', 'navArchive'],
                 ['', 'https://github.com/vLLM-HUST', 'navGithub', true],

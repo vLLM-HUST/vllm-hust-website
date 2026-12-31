@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Public evidence · vLLM-HUST</title>
+  <meta name="description" content="Review de-identified configurations, measured results and offline calculations." />
+  <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
+  <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
+  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227&amp;guest=20261231&amp;records=20261231" />
+  <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
+  <link rel="stylesheet" href="./assets/reproduce.css?v=public-r1" />
+</head>
+<body data-page="reproduce">
+  <nav class="site-nav">
+    <div class="site-shell site-nav-inner">
+      <a class="brand-link" href="./index.html">
+        <span class="brand-mark">V</span>
+        <span class="brand-copy">vLLM-HUST<small>Domestic-compute inference engine</small></span>
+      </a>
+      <div class="nav-links">
+        <a id="nav-home" class="nav-link" data-nav-page="home" href="./index.html">Home</a>
+        <a id="nav-plugins" class="nav-link nav-plugin-link" data-nav-page="plugins" href="./plugins.html">MOD catalog</a>
+      </div>
+    </div>
+  </nav>
+  <button id="langToggle" class="lang-toggle" type="button" aria-label="Switch language"><span id="langToggleText">中 / EN</span></button>
+  <main class="repro">
+    <header class="repro-header">
+      <div>
+        <div class="eyebrow">vLLM-HUST &nbsp; / &nbsp; <span data-copy="eyebrow"></span></div>
+        <h1 data-copy="heading">Public evidence</h1>
+        <p data-copy="intro"></p>
+      </div>
+      <a class="kit-jump" href="#offline" data-copy="jump"></a>
+    </header>
+    <p id="load-status" role="status" aria-live="polite"></p>
+    <div id="record-grid" hidden>
+      <aside class="record-index">
+        <label for="records-search" data-copy="find"></label>
+        <input id="records-search" type="search" autocomplete="off" />
+        <div id="categories" role="group" aria-label="Filter"></div>
+        <div id="match-count" role="status"></div>
+        <nav id="record-list" aria-label="Records"></nav>
+      </aside>
+      <article id="record" tabindex="-1">
+        <div id="record-id" class="eyebrow"></div>
+        <h2 id="record-title"></h2>
+        <p id="record-summary"></p>
+        <section class="exclusions">
+          <strong data-copy="scope"></strong>
+          <p id="record-limit"></p>
+        </section>
+        <div class="record-actions">
+          <button id="record-download" type="button" disabled data-copy="save"></button>
+          <a id="reference" data-copy="reference"></a>
+          <a id="record-permalink" data-copy="permalink"></a>
+        </div>
+        <div id="paired" hidden>
+          <h3 data-copy="rates"></h3>
+          <p id="pair-description"></p>
+          <div class="pair-scroll" tabindex="0">
+            <table><thead><tr id="pair-head"></tr></thead><tbody id="pair-rows"></tbody></table>
+          </div>
+          <p data-copy="pairMethod" class="fine"></p>
+        </div>
+        <h3 data-copy="fields"></h3>
+        <pre id="record-data" tabindex="0"></pre>
+        <p id="origin-digest" class="fine"></p>
+      </article>
+    </div>
+    <section id="offline" hidden>
+      <div class="eyebrow">Python 3.10+ &nbsp; / &nbsp; CPU</div>
+      <h2 data-copy="offline"></h2>
+      <p data-copy="how"></p>
+      <div class="record-actions">
+        <a id="all-records" download="records.json">records.json ↓</a>
+        <a id="recompute" download="recompute.py">recompute.py ↓</a>
+        <a href="./dataset-standard.html?target=reference-engine" data-copy="guide"></a>
+      </div>
+      <pre id="run-command" tabindex="0"></pre>
+      <p id="file-hashes" class="fine"></p>
+      <p data-copy="boundary"></p>
+      <p class="fine" id="revision"></p>
+    </section>
+    <noscript><a href="./data/public-reproduction-v1/records.json">records.json</a> · <a href="./data/public-reproduction-v1/recompute.py">recompute.py</a></noscript>
+  </main>
+  <footer class="site-footer"><strong>vLLM-HUST</strong> · <span id="footer-copy">Public measurement records and offline checks.</span></footer>
+  <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231&amp;guest=20261231&amp;records=20261231"></script>
+  <script src="./assets/reproduce.js?v=public-r1"></script>
+</body>
+</html>

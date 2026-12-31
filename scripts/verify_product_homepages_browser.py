@@ -1,6 +1,7 @@
 """Exercise product workflows, language state, navigation and accessible layouts."""
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -50,7 +51,12 @@ def verify_publications(page, product, language):
             href: node.querySelector('.publication-title').href,
             citation: node.querySelector('.publication-citation p').textContent,
             year: Number(node.dataset.publicationYear),
-            links: [...node.querySelectorAll('a')].map(a=>a.href)
+            links: [...node.querySelectorAll('a:not(.public-evidence-link)')].map(a=>a.href),
+            evidence: [...node.querySelectorAll('a.public-evidence-link')].map(a=>({
+                source: a.previousElementSibling?.matches('a[data-sign-in-note]')
+                    ? a.previousElementSibling.href.split('#')[0] : null,
+                href: a.href
+            }))
         }))"""
     )
     assert len(entries) == len(expected)
@@ -59,7 +65,15 @@ def verify_publications(page, product, language):
     assert int(section.locator(".publication-count").inner_text()) == len(entries)
     for entry in entries:
         assert entry["citation"] and 2013 <= entry["year"] <= 2027
-        assert all(link.startswith("https://") for link in entry["links"])
+        assert entry["links"] and all(
+            link.startswith("https://") for link in entry["links"]
+        )
+        for alternate in entry["evidence"]:
+            assert alternate["source"]
+            digest = hashlib.sha256(alternate["source"].encode()).hexdigest()
+            assert alternate["href"] == urljoin(
+                page.url, f"/reproduce.html?ref={digest}"
+            )
     for group in section.locator(".publication-group").all():
         years = group.locator(".publication-item").evaluate_all(
             "nodes => nodes.map(n=>Number(n.dataset.publicationYear))"

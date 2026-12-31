@@ -31,6 +31,12 @@ CAPTURE = r"""privateRepos => ({
     return restricted ? !note || link.getAttribute('aria-description') !== note
       || !getComputedStyle(link, '::after').content.includes(note) : !!note;
   }).length,
+  evidence: [...document.querySelectorAll('a[href]')].filter(link => {
+    const url = new URL(link.href, document.baseURI);
+    const slug = url.pathname.split('/').filter(Boolean).slice(0, 2).join('/').toLowerCase();
+    return url.hostname === 'github.com' && privateRepos.includes(slug.replace(/\.git$/, ''));
+  }).map(link => [link.href.split('#')[0], link.nextElementSibling?.matches('a.public-evidence-link')
+    ? link.nextElementSibling.href : null]),
   title: document.title, language: document.documentElement.lang,
   text: document.body.innerText.trim().length,
   overflow: document.documentElement.scrollWidth - innerWidth,
@@ -235,6 +241,12 @@ async def audit(args, base):
                     await policy.ready(page, name, lang)
                     await page.evaluate("document.fonts.ready.then(()=>true)")
                     state = await page.evaluate(CAPTURE, sorted(PRIVATE))
+                    for source, alternate in state["evidence"]:
+                        key = hashlib.sha256(source.encode()).hexdigest()
+                        if alternate != f"{base}/reproduce.html?ref={key}":
+                            failures.append(
+                                "missing or mismatched public evidence link"
+                            )
                     if state["missingAccess"]:
                         failures.append(
                             f"missing or stale access labels on {state['missingAccess']} links"

@@ -939,7 +939,16 @@ def main():
                         assert panel.locator("p").evaluate(
                             "e => e.scrollHeight <= e.clientHeight + 1"
                         )
-                        source_link = panel.locator("a")
+                        source_link = panel.locator("a:not(.public-evidence-link)")
+                        if source_link.get_attribute("data-sign-in-note"):
+                            url = source_link.evaluate("a => a.href.split('#')[0]")
+                            key = hashlib.sha256(url.encode()).hexdigest()
+                            alternate = panel.locator("a.public-evidence-link")
+                            expect(alternate).to_be_visible()
+                            expect(alternate).to_have_attribute(
+                                "href", f"./reproduce.html?ref={key}"
+                            )
+                            assert alternate.evaluate(CONTRAST) >= 4.5
                         if (
                             source_link.get_attribute("data-repository-access")
                             == "required"

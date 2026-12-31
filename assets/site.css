@@ -2472,3 +2472,25 @@ a[data-sign-in-note]::after {
     overflow-wrap: anywhere;
 }
 .archive-member, #engine-r8-source-link { overflow-wrap: anywhere; }
+
+body a.public-evidence-link[href] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    margin: 3px 5px;
+    padding: 3px 9px;
+    border: 1px solid #75b9ad;
+    border-radius: 6px;
+    color: #074f46;
+    background: #d8fff4;
+    font: 600 12px/1.55 system-ui, sans-serif;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+body a.public-evidence-link[href]:hover, body a.public-evidence-link[href]:focus-visible {
+    color: #fff;
+    background: #086253;
+}
