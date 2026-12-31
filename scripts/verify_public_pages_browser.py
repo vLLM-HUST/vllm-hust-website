@@ -99,6 +99,13 @@ async def verify_bonus_history(page, base):
     await current("scientist-vllm")
     await page.go_back()
     await current("internlumina-u2")
+    # Reproduce the delayed close of the prior dialog after the URL changes
+    # but before the browser dispatches the hashchange that opens it again.
+    await page.evaluate(
+        """() => window.addEventListener("popstate", () => {
+          document.getElementById("scientist-vllm-examples").dispatchEvent(new Event("close"));
+        }, {once: true})"""
+    )
     await page.go_forward()
     await current("scientist-vllm")
     await page.evaluate("location.hash = 'internlumina-u2'")
