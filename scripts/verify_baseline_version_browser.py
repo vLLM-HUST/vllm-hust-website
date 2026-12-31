@@ -15,12 +15,16 @@ from verify_report_history_browser import (
     CAP_FAULTS,
     HLE_BLIND,
     HLE_CAP,
+    HLE_REMAINING,
     HLE_SUPPLEMENT,
+    REMAINING_FAULTS,
     SUPPLEMENT_FAULTS,
     open_invalid_diagnostic,
     read_diagnostics,
+    read_hle_remaining,
     read_hle_supplement,
     verify_cap_section,
+    verify_hle_remaining,
     verify_hle_supplement,
 )
 
@@ -299,7 +303,7 @@ def verify_cap_dialog(page, report, baseline, commit, linked=False, blind=None):
         expect(button).to_be_focused()
 
 
-def verify_hle_supplement_dialog(page, report, commit, linked=False):
+def verify_hle_supplement_dialog(page, report, commit, remaining, linked=False):
     button = page.locator('button[data-detail="hle-supplement"]')
     if report is None:
         expect(button).to_have_count(0)
@@ -309,6 +313,7 @@ def verify_hle_supplement_dialog(page, report, commit, linked=False):
         button.press("Enter")
     dialog = page.locator("#comparison-detail-dialog[open]")
     verify_hle_supplement(dialog, report, commit)
+    verify_hle_remaining(dialog, remaining, commit)
     assert dialog.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
@@ -436,7 +441,7 @@ def verify_original_hle_grades(page, result, baselines, has_recheck):
 
 
 def verify_cap_rejections(
-    page, publication, cap, blind, report, descriptor, baselines, supplement
+    page, publication, cap, blind, report, descriptor, baselines, supplement, remaining
 ):
     """A rejected follow-up must leave both the archived score and the first regrade intact."""
     base = args.base_url.rstrip("/")
@@ -446,17 +451,21 @@ def verify_cap_rejections(
         cases.extend((HLE_BLIND, blind, fault) for fault in B0_BLIND_FAULTS)
     if supplement is not None:
         cases.extend((HLE_SUPPLEMENT, supplement, fault) for fault in SUPPLEMENT_FAULTS)
+    if remaining is not None:
+        cases.extend((HLE_REMAINING, remaining, fault) for fault in REMAINING_FAULTS)
     for index, (source, diagnostic, fault) in enumerate(cases):
         baseline = HLE_BASELINES[index % len(HLE_BASELINES)]
         release, detail = (
             ("r11", "hle-supplement")
-            if source == HLE_SUPPLEMENT
+            if source in (HLE_SUPPLEMENT, HLE_REMAINING)
             else ("r10", "hle-cap")
         )
         path = f"b0-b1.html?release={release}&b0={baseline}#{detail}"
         open_invalid_diagnostic(
             page, base, path, publication, source, diagnostic, fault
         )
+        if source == HLE_REMAINING:
+            verify_hle_supplement_dialog(page, supplement, commit, None, linked=True)
         if source == HLE_BLIND:
             verify_cap_dialog(page, cap, baseline, commit, linked=True)
         expect(page.locator("#comparison-detail-dialog[open]")).to_have_count(0)
@@ -1456,6 +1465,9 @@ with sync_playwright() as playwright:
         hle_supplement = read_hle_supplement(
             page.request, args.base_url, publication, recheck_report, blind
         )
+        remaining = read_hle_remaining(
+            page.request, args.base_url, publication, hle_supplement
+        )
         supplement_verified = set()
         if cap is not None:
             assert (
@@ -1581,7 +1593,7 @@ with sync_playwright() as playwright:
             has_cap = cap is not None and baseline in HLE_BASELINES
             assert page.locator('[data-detail="hle-cap"]').count() == int(has_cap)
             if release == "r11":
-                verify_hle_supplement_dialog(page, hle_supplement, commit)
+                verify_hle_supplement_dialog(page, hle_supplement, commit, remaining)
                 if hle_supplement is not None:
                     supplement_verified.add(baseline)
             controller = page.locator("#controller-comparison")
@@ -2230,7 +2242,9 @@ with sync_playwright() as playwright:
             page.goto(
                 args.base_url.rstrip("/") + "/b0-b1.html?release=r11#hle-supplement"
             )
-            verify_hle_supplement_dialog(page, hle_supplement, commit, linked=True)
+            verify_hle_supplement_dialog(
+                page, hle_supplement, commit, remaining, linked=True
+            )
         verify_stable_default(page, catalog)
         if coverage_descriptor:
             verify_coverage(
@@ -2275,6 +2289,7 @@ with sync_playwright() as playwright:
                     recheck_descriptor,
                     independent_baselines,
                     hle_supplement,
+                    remaining,
                 )
             if r11_descriptor:
                 verify_r11_supplement_isolation(
@@ -2312,6 +2327,12 @@ assert len(checked_matrix) == len(expected_matrix)
             hle_blind_baselines=sorted(cap_verified) if blind is not None else [],
             hle_blind_invalid_sources_rejected=B0_BLIND_FAULTS
             if blind is not None
+            else [],
+            hle_remaining_pairs=sorted(remaining["pairs"])
+            if remaining is not None
+            else [],
+            hle_remaining_invalid_sources_rejected=REMAINING_FAULTS
+            if remaining is not None
             else [],
             hle_supplement_baselines=sorted(supplement_verified),
             hle_supplement_invalid_sources_rejected=SUPPLEMENT_FAULTS
