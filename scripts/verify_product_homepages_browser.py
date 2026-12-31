@@ -458,6 +458,18 @@ def verify_home_product_navigation(browser, args, rows):
             for language in ("en", "zh"):
                 if page.locator("html").get_attribute("lang") != language:
                     page.locator("#langToggle").click()
+                credit = page.locator("#home-maintainer a:visible")
+                expect(credit).to_have_text(
+                    "华中科技大学计算机科学与技术学院张书豪课题组"
+                    if language == "zh"
+                    else "Shuhao Zhang Research Group"
+                )
+                expect(credit).to_have_attribute(
+                    "href", "https://me.sage.org.ai/team.html"
+                )
+                study = page.locator("#group-research p:visible")
+                expect(study).to_contain_text("BidKV")
+                expect(study).to_contain_text("LatchMoE")
                 expect(page.locator("#ecosystem-details-link")).to_have_attribute(
                     "href", "./ecosystem-archive.html"
                 )

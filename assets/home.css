@@ -536,6 +536,23 @@ body[data-page="home"] .lang-toggle {
 .execution-home-compact .execution-hero h1 { font-size: 80px; line-height: 1; }
 .execution-home-compact .execution-kicker { margin: 14px 0 0; font-size: 24px; line-height: 1.45; }
 .execution-home-compact .execution-actions { margin-top: 24px; }
+
+/* Keep both languages in the source, matching the shared language switch. */
+html:lang(zh) :is(.home-byline, .home-group-research) > [lang="en"],
+html:not(:lang(zh)) :is(.home-byline, .home-group-research) > [lang="zh-CN"] { display: none; }
+.home-byline { margin: 10px 0 0; color: #c4d0cf; font-size: clamp(14px, 1.35vw, 16px); line-height: 1.55; text-wrap: balance; }
+.home-byline a:lang(en) { white-space: nowrap; }
+.home-group-research { margin: 0 0 24px; max-width: 78ch; }
+.home-group-research p { margin: 0; color: #d3dfdc; font-size: 16px; line-height: 1.65; }
+:is(.home-byline, .home-group-research) a {
+  color: var(--exec-amber);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+:is(.home-byline, .home-group-research) a:hover { color: var(--exec-white); }
+:is(.home-byline, .home-group-research) a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
 .execution-home-compact .execution-section { padding-block: 46px; }
 .execution-home-compact .execution-section-head { margin-bottom: 23px; gap: 16px 36px; }
 .execution-home-compact .execution-section-head h2 { font-size: 37px; line-height: 1.15; }
