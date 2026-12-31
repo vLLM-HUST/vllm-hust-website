@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278 # pragma: allowlist secret
+          ref: 68b15c0bb5cb4818578104b08920f444d9401b82 # pragma: allowlist secret
           path: .benchmark-source
           persist-credentials: false
           sparse-checkout: |
@@ -49,6 +49,7 @@ jobs:
             reports/b1-sr1-20261118/request-metrics.csv
             reports/b1-sr4-20261120/*.json
             reports/sr-rate-inputs-v1/*.json
+            reports/serving-coverage-v1/replay/
             reports/five-datasets-r6-20261114/*.json
             reports/five-datasets-standard-20261113/*.json
             reports/official-b0-023-c8-20261121-v1/*.json
@@ -80,9 +81,9 @@ jobs:
       - name: Project and verify the committed benchmark publication
         run: |
           python .benchmark-source/scripts/sync_website_publication.py publish \
-            --revision 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278 --website .
+            --revision 68b15c0bb5cb4818578104b08920f444d9401b82 --website .
           python .benchmark-source/scripts/sync_website_publication.py check \
-            --revision 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278 --website .
+            --revision 68b15c0bb5cb4818578104b08920f444d9401b82 --website .
       - name: Assemble pinned benchmark navigation
         env:
           GH_TOKEN: ${{ github.token }}
@@ -111,7 +112,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278 # pragma: allowlist secret
+          ref: 68b15c0bb5cb4818578104b08920f444d9401b82 # pragma: allowlist secret
           path: .publication-policy
           persist-credentials: false
           sparse-checkout: scripts/build_public_site.py
@@ -120,7 +121,7 @@ jobs:
         run: |
           python .publication-policy/scripts/build_public_site.py \
             --website . --output "$RUNNER_TEMP/public-site" \
-            --policy-revision 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278
+            --policy-revision 68b15c0bb5cb4818578104b08920f444d9401b82
 
       - name: Package and recompute the public measurement snapshot
         run: python scripts/reproduction/build.py "$RUNNER_TEMP/public-site" .benchmark-source .publication-policy/scripts/build_public_site.py
@@ -161,7 +162,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278 # pragma: allowlist secret
+          ref: 68b15c0bb5cb4818578104b08920f444d9401b82 # pragma: allowlist secret
           path: .benchmark-source
           persist-credentials: false
           sparse-checkout: |
@@ -171,9 +172,9 @@ jobs:
       - name: Project and verify the committed benchmark publication
         run: |
           python .benchmark-source/scripts/sync_website_publication.py publish \
-            --revision 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278 --website .
+            --revision 68b15c0bb5cb4818578104b08920f444d9401b82 --website .
           python .benchmark-source/scripts/sync_website_publication.py check \
-            --revision 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278 --website .
+            --revision 68b15c0bb5cb4818578104b08920f444d9401b82 --website .
       - name: Install browser test dependencies
         run: |
           python -m pip install playwright

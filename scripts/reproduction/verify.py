@@ -52,7 +52,7 @@ def integrity(root, seal):
         checked[name] = code
         if f.suffix == ".json":
             load(f)
-    for prefix in ("data", "assets", "expected"):
+    for prefix in ("data", "assets", "expected", "replay"):
         for p in (root / prefix).rglob("*"):
             if p.is_file():
                 require(
@@ -282,6 +282,10 @@ def calculate(root):
     hle = runpy.run_path(str(root / "hle.py"))
     data = root / "data"
     matrix, validation = matrices(data)
+    archived = [dict(row) for row in validation]
+    service = runpy.run_path(str(root / "serving.py"))
+    service["verify_sessions"](data)
+    serving, resolved = service["collect"](data, validation)
     result = {
         "ratios": pairs,
         "pair_inputs": inputs,
@@ -292,7 +296,10 @@ def calculate(root):
         "hle_diagnostics": hle["diagnostics"](root)
         + pair_checks["diagnostic_rows"](root),
         "accuracy": matrix,
+        "validation_archive": archived,
         "validation": validation,
+        "serving": serving,
+        "serving_history": service["history"](data),
         "leaderboard": leaderboards(data),
         "trials": trials(data),
     }
@@ -306,6 +313,8 @@ def calculate(root):
         measurement_status=dict(Counter(r["status"] for r in arms)),
         sr_status=dict(Counter(r["status"] for r in sr)),
         validation_status=dict(Counter(r["status"] for r in validation)),
+        historical_status=dict(Counter(r["status"] for r in archived)),
+        serving_resolution=resolved,
     )
     return {name + ".csv": csv_bytes(rows) for name, rows in result.items()}, stats
 
@@ -337,6 +346,7 @@ def verify(root, seal=SEAL):
     )
     print("SR evidence:", stats["sr_status"])
     print("Validation cells:", stats["validation_status"])
+    print("Historical placeholders:", stats["serving_resolution"])
     print(
         "See results/. Missing values stay blank. Arithmetic and coverage checks only."
     )

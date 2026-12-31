@@ -1,10 +1,10 @@
 (function () {
     const DEFAULT_DATA_URL = './data/dataset_validation_v1.empty.json';
-    const STATUS_ORDER = ['not_tested', 'baseline_only', 'queued', 'running', 'passed', 'failed', 'not_applicable'];
+    const STATUS_ORDER = ['not_tested', 'baseline_only', 'queued', 'running', 'passed', 'failed', 'not_applicable', 'restricted'];
     const TREND_ORDER = ['improved', 'regressed', 'unchanged', 'not_comparable'];
     const STATUS_LABELS = {
-        en: { not_tested: 'Not tested', baseline_only: 'Control only', queued: 'Queued', running: 'Running', passed: 'Passed', failed: 'Failed', not_applicable: 'N/A' },
-        zh: { not_tested: '未测试', baseline_only: '仅对照', queued: '排队中', running: '运行中', passed: '通过', failed: '失败', not_applicable: '不适用' },
+        en: { restricted: 'Restricted', not_tested: 'Not tested', baseline_only: 'Control only', queued: 'Queued', running: 'Running', passed: 'Passed', failed: 'Failed', not_applicable: 'N/A' },
+        zh: { restricted: '实测受限', not_tested: '未测试', baseline_only: '仅对照', queued: '排队中', running: '运行中', passed: '通过', failed: '失败', not_applicable: '不适用' },
     };
     const TEXT = {
         en: { all: 'All statuses', noValue: 'No result', filtered: 'Filtered', allDatasets: 'All datasets', searchDataset: 'Search datasets', page: 'Page', of: 'of', previous: 'Previous', next: 'Next', noDataTitle: 'No dataset results yet', noDataBody: 'The validation service has not published a result for this scenario. Empty cells are intentionally shown as Not tested.', sourcePending: 'Awaiting validation service artifact', sourceCellEvidence: 'Cell-level evidence in details', detailTitle: 'Cell detail', baseline: 'Recorded control', current: 'Current', delta: 'Delta', reason: 'Reason', note: 'Note', tracking: 'Tracking', updated: 'Updated', model: 'Model', hardware: 'Hardware', provenance: 'Provenance', candidates: 'B1 candidates', selected: 'Selected', exercised: 'Exercised', notExercised: 'Not exercised', notRecorded: 'Not recorded', viewSource: 'View report', notProvided: 'Not provided', timestampUnavailable: 'Timestamp unavailable', freshPrefix: 'Updated', stalePrefix: 'Stale' },
@@ -220,7 +220,7 @@
         const query = state.query.trim().toLowerCase();
         return state.data.datasets.filter((dataset) => {
             const matchesGroup = state.group === 'all' || dataset.group === state.group;
-            const haystack = `${dataset.label} ${dataset.description || ''}`.toLowerCase();
+            const haystack = `${dataset.id} ${dataset.label} ${dataset.description || ''}`.toLowerCase();
             return matchesGroup && (!query || haystack.includes(query));
         });
     }
@@ -266,7 +266,7 @@
             if (hidden) return `<td class="validation-cell" data-filtered="true"><span class="validation-filtered-cell">${t('filtered')}</span></td>`;
             const trend = TREND_ORDER.includes(cell.comparison?.trend) ? cell.comparison.trend : 'not_comparable';
             const trendText = cell.comparison?.trend ? `${cell.comparison.trend}${delta ? ` ${delta}` : ''}` : delta;
-            return `<td class="validation-cell"><button class="validation-cell-button" type="button" data-cell="${escapeHtml(key)}" aria-label="${escapeHtml(dataset.label)} ${escapeHtml(metric.label)}"><span class="validation-cell-pair"><span><small>Native</small>${formatBaselineValue(cell, metric)}</span><span><small>B1</small>${formatValue(cell, metric)}</span></span>${trendText ? `<span class="validation-cell-delta validation-trend--${trend}">${escapeHtml(trendText)}</span>` : ''}<span class="validation-status validation-status--${cell.status}">${statusLabel(cell.status)}</span></button></td>`;
+            return `<td class="validation-cell"><button class="validation-cell-button" type="button" data-cell="${escapeHtml(key)}" aria-label="${escapeHtml(dataset.label)} ${escapeHtml(metric.label)}"><span class="validation-cell-pair"><span><small>${cell.coverage==='measured'?(lang()==='zh'?'独立补测':'New test'):cell.coverage==='reused'?(lang()==='zh'?'已有基线':'Linked B0'):'Native'}</small>${formatBaselineValue(cell, metric)}</span><span><small>B1</small>${formatValue(cell, metric)}</span></span>${trendText ? `<span class="validation-cell-delta validation-trend--${trend}">${escapeHtml(trendText)}</span>` : ''}<span class="validation-status validation-status--${cell.status}">${statusLabel(cell.status)}</span></button></td>`;
         }).join('')}</tr>`).join('');
         const visible = [...body.querySelectorAll('[data-cell]')];
         if (state.selected && !visible.some(button => button.dataset.cell === state.selected)) state.selected = null;
@@ -301,7 +301,7 @@
         const noteText = detailNote(cell);
         const note = noteText ? `<dt>${t('note')}</dt><dd>${escapeHtml(noteText)}</dd>` : '';
         const tracking = cell.tracking_url ? `<dt>${t('tracking')}</dt><dd>${escapeHtml(cell.tracking_url)}</dd>` : '';
-        $('validation-detail-meta').innerHTML = `<dt>${t('baseline')}</dt><dd>${escapeHtml(cell.baseline_value ?? t('notProvided'))}</dd><dt>${t('current')}</dt><dd>${escapeHtml(cell.current_value ?? cell.value ?? t('noValue'))}</dd><dt>${t('delta')}</dt><dd>${escapeHtml(formatDelta(cell) || t('notProvided'))}</dd>${candidateValuesHtml(cell, metric)}${reason}${note}${tracking}<dt>${t('updated')}</dt><dd>${escapeHtml(cell.updated_at || state.data.generated_at || t('notProvided'))}</dd><dt>${t('model')}</dt><dd>${escapeHtml(metadata.model)}</dd><dt>${t('hardware')}</dt><dd>${escapeHtml(metadata.hardware)}</dd><dt>${t('provenance')}</dt><dd>${provenanceHtml(metadata.provenance)}</dd>`;
+        $('validation-detail-meta').innerHTML = `<dt>${t('baseline')}</dt><dd>${escapeHtml(cell.baseline_value ?? t('notProvided'))}</dd><dt>${t('current')}</dt><dd>${escapeHtml(cell.current_value ?? cell.value ?? t('noValue'))}</dd><dt>${t('delta')}</dt><dd>${escapeHtml(formatDelta(cell) || t('notProvided'))}</dd>${candidateValuesHtml(cell, metric)}${reason}${note}${tracking}<dt>${t('updated')}</dt><dd>${escapeHtml(cell.updated_at || (cell.coverage ? '' : state.data.generated_at) || t('notProvided'))}</dd><dt>${t('model')}</dt><dd>${escapeHtml(metadata.model)}</dd><dt>${t('hardware')}</dt><dd>${escapeHtml(metadata.hardware)}</dd><dt>${t('provenance')}</dt><dd>${provenanceHtml(metadata.provenance)}</dd>`;
         panel.hidden = false;
     }
 
@@ -318,6 +318,7 @@
             ? `${escapeHtml(state.data.source.service)} · <strong>${escapeHtml(state.data.source.commit)}</strong>`
             : hasCellEvidence ? t('sourceCellEvidence') : t('sourcePending');
         renderFreshness();
+        showReview();
         for (const selector of ['.validation-summary', '.validation-toolbar', '.validation-legend', '.validation-table-wrap', '.validation-pagination']) {
             document.querySelector(selector).hidden = !hasResults;
         }
@@ -347,6 +348,89 @@
         });
     }
 
+    function applyCoverage(data, doc) {
+        if (doc.schema !== 'serving-coverage/v1') throw Error('Unexpected coverage schema');
+        const id = data.scenario?.id;
+        const named = id === doc.reference;
+        const key = named ? '35b' : Object.keys(doc.scenarios).find(k => doc.scenarios[k] === id);
+        if (!key || data.scenario.model !== doc.profiles[key].model) throw Error('Wrong coverage model');
+        const metrics = new Set(data.metrics.map(row => row.id));
+        if (doc.metrics.length !== 6 || new Set(doc.metrics).size !== 6 || doc.metrics.some(k => !metrics.has(k))) throw Error('Wrong metric set');
+        const cells = new Map(data.results.map(cell => [cell.dataset_id+':'+cell.metric_id,cell]));
+        const datasets = data.datasets.slice();
+        const items = new Set(datasets.map(row => row.id));
+        const pending = new Set(data.results.filter(r => r.status==='not_tested').map(r=>r.dataset_id+':'+r.metric_id));
+        const used = new Set();
+        for (const row of doc.groups.filter(row => row.model === key)) {
+            if (used.has(row.dataset)) throw Error('Duplicate coverage group');
+            used.add(row.dataset);
+            const added = row.kind === 'measured';
+            const linked = row.kind === 'reused';
+            if ((added || linked) && (!Array.isArray(row.values) || row.values.length!==doc.metrics.length || !row.values.every(Number.isFinite))) throw Error('Missing measurement');
+            if (!added && !linked && row.values !== undefined) throw Error('Unexpected value in an unmeasured cell');
+            if (named && !added && !linked) continue;
+            if (named && added && !items.has(row.dataset)) {
+                datasets.push({id:row.dataset,label:row.label,group:row.section,description:row.dataset});
+                items.add(row.dataset);
+            }
+            if (!items.has(row.dataset)) throw Error('Unregistered dataset');
+            doc.metrics.forEach((metric, pos) => {
+                const address = row.dataset+':'+metric;
+                const prior = cells.get(address);
+                if (named && linked) {
+                    if (prior?.baseline_value !== row.values[pos]) throw Error('Linked measurement changed');
+                    return;
+                }
+                if (named ? prior : !pending.delete(address)) throw Error('Cannot replace an existing result');
+                const status = {specialist:'not_applicable', missing:'not_tested', restricted:'restricted', measured:'baseline_only', reused:'baseline_only'}[row.kind];
+                if (!status) throw Error('Unknown resolution');
+                cells.set(address, {dataset_id:row.dataset,metric_id:metric,status,baseline_value:row.values?.[pos]??null,value:null,
+                    coverage:row.kind,note:row.note,note_zh:row.note_zh,updated_at:row.run?.end||row.date,
+                    provenance:{artifact:'serving-coverage-v1.json · '+row.profile}});
+            });
+        }
+        if (pending.size) throw Error('Incomplete coverage');
+        return {...data, datasets, results:[...cells.values()], reviewed:true};
+    }
+
+    async function reviewed(data) {
+        if (new URLSearchParams(window.location.search).get('archive') === '1') return data;
+        if (!['qwen35-35b-a3b-bf16-tp2-dataset-matrix-v1','qwen25-14b-instruct-fp16-ascend-single',
+            'qwen35-35b-a3b-bf16-tp2-ep-on-ctx32k-apc-off-full-decode-only-inf-out256'].includes(data.scenario?.id)) return data;
+        const path = 'data/serving-coverage-v1.json';
+        const manifest = await fetchJson('./data/benchmark-source-manifest.json');
+        const entry = manifest.files.find(f=>f.website_path===path);
+        if (!entry) return data;
+        const response = await fetch('./'+path,{cache:'no-cache'});
+        if (!response.ok || response.redirected) throw Error('Unavailable coverage');
+        const bytes = await response.arrayBuffer();
+        const digest = await crypto.subtle.digest('SHA-256',bytes);
+        if (bytes.byteLength!==entry.bytes || Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,'0')).join('')!==entry.sha256) throw Error('Unverified coverage');
+        return applyCoverage(data,JSON.parse(new TextDecoder().decode(bytes)));
+    }
+
+    function showReview() {
+        const zh = lang()==='zh';
+        $('matrix-serving-link').textContent = zh ? '逐项核对服务性能与缺项' : 'Review serving metrics and gaps';
+        $('matrix-detail-link').textContent = zh ? '展开实测矩阵与历史配置' : 'View measurements and archived configurations';
+        const count = [...state.data.results.values()].filter(c=>c.status==='restricted').length;
+        const toggle = $('validation-archive');
+        const url = new URL(window.location.href);
+        url.searchParams.set('model',state.scenarioId);
+        const archived = url.searchParams.get('archive')==='1';
+        toggle.hidden = !state.data.reviewed && !archived;
+        if (archived) url.searchParams.delete('archive'); else url.searchParams.set('archive','1');
+        url.hash='validation-scenario';
+        toggle.href=url.href;
+        toggle.textContent = archived ? (zh?'查看补测':'Include new runs') : (zh?'仅看历史原表':'Original matrix');
+        $('validation-overview').textContent = zh ? '35B 完整覆盖表' : 'All 35B datasets';
+        $('validation-coverage').textContent = zh ? '查看逐项核对与下载' : 'Coverage and downloads';
+        $('validation-review').textContent = state.data.reviewed ? (zh ?
+            '含独立服务补测。点开单元格查看版本和条件。历史候选仍按原规则配对。受限指标 '+count+' 格。' :
+            'Includes independent serving runs. Select a cell for the version and conditions. Original pairing rules apply. Restricted cells: '+count+'.') : '';
+    }
+
+
     let latestLoad = 0;
     function loadScenario(scenario, updateUrl = false) {
         const load = ++latestLoad;
@@ -363,12 +447,16 @@
             url.searchParams.set('model', scenario.id);
             window.history.replaceState(null, '', url);
         }
-        return fetchJson(scenario.data_url).then((data) => {
+        return fetchJson(scenario.data_url).then(reviewed).then((data) => {
             if (load !== latestLoad) return;
             const demo = new URLSearchParams(window.location.search).get('demo') === '1';
             const payload = demo && Array.isArray(data._demo_results) ? { ...data, results: data._demo_results } : data;
             if (payload.scenario?.id && payload.scenario.id !== scenario.id) throw new Error('Validation scenario identity mismatch');
             state.data = normalize(payload);
+            if (!updateUrl && new URLSearchParams(window.location.search).has('model') && !window.location.hash) {
+                const fold = $('validation-scenario').closest('details');
+                if (fold) fold.open = true;
+            }
             $('validation-loading').hidden = true;
             $('validation-content').hidden = false;
             render();
@@ -379,6 +467,14 @@
 
     function renderFreshness() {
         const node = $('validation-freshness');
+        if (state.data.reviewed) {
+            const zh = lang()==='zh';
+            const latest = [...state.data.results.values()].filter(c=>c.coverage==='measured').map(c=>c.updated_at).sort().pop();
+            node.dataset.state = 'unknown';
+            node.textContent = (zh?'原表日期 ':'Archive ')+state.data.generated_at.slice(0,10)+(latest?(zh?' · 最新补测 ':' · Latest additional run ')+latest.slice(0,10)+' UTC':'');
+            $('validation-source').textContent = zh?'历史原表与分配置补测，证据见各单元格':'Original observations and independent controls. See each cell for evidence.';
+            return;
+        }
         const timestamp = Date.parse(state.data.generated_at || '');
         if (!Number.isFinite(timestamp)) {
             node.textContent = t('timestampUnavailable');

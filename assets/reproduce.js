@@ -106,12 +106,116 @@
     renderPairs();
   }
   let kit, manifestHash;
+  let audit;
+  function showAudit() {
+    const zh = lang === 'zh';
+    $('coverage-jump').textContent = zh ? '逐项查看数据集覆盖 ↓' : 'Explore dataset coverage ↓';
+    if (!audit || !kit) return;
+    const counts = kit.checks.serving_resolution;
+    const labels = zh ? {all:'全部状态', reused:'已有基线', measured:'独立补测', specialist:'需专项评测', missing:'缺少原件', restricted:'受限实测'}
+      : {all:'All statuses', reused:'Linked control', measured:'New test', specialist:'Specialist protocol', missing:'Missing input', restricted:'Restricted'};
+    const names = zh ? ['请求/s','输出 tok/s','总 tok/s','TTFT 毫秒','TPOT 毫秒','成功率 %'] : ['Req/s','Output tok/s','Total tok/s','TTFT ms','TPOT ms','Success %'];
+    const optionList = (id, pairs) => {
+      const el = $(id), prior = el.value;
+      el.replaceChildren(...pairs.map(([key,label]) => new Option(label,key)));
+      if (pairs.some(([key]) => key === prior)) el.value = prior;
+    };
+    const groups = audit.groups;
+    const total = kit.checks.rows.serving;
+    $('audit-label').textContent = zh ? '服务测试' : 'Serving tests';
+    $('audit-title').textContent = zh ? '逐项核对原有 '+total+' 个未测指标' : 'Review of '+total+' previously untested cells';
+    $('audit-summary').textContent = (zh ? groups.length+' 个模型与数据集组合，每组 '+names.length+' 项。' : groups.length+' model and dataset combinations × '+names.length+' metrics. ') +
+      Object.entries(labels).slice(1).filter(([key]) => counts[key]).map(([key,label]) => label+' '+counts[key]).join(' · ');
+    $('audit-model').textContent = zh ? '模型' : 'Model';
+    $('audit-type').textContent = zh ? '核对结果' : 'Disposition';
+    $('audit-name').textContent = zh ? '搜索数据集' : 'Search datasets';
+    optionList('audit-order',[['all',zh?'全部模型':'All models'],...Object.entries(audit.profiles).map(([key,v]) => [key,v.model])]);
+    optionList('audit-filter',Object.entries(labels).filter(([k])=>k==='all'||counts[k]));
+    const search = $('audit-query').value.trim().toLowerCase();
+    const selectedRows = groups.filter(row =>
+        ($('audit-order').value === 'all' || row.model === $('audit-order').value) &&
+        ($('audit-filter').value === 'all' || row.kind === $('audit-filter').value) &&
+        (row.dataset+' '+row.label).toLowerCase().includes(search));
+    $('audit-count').textContent = zh ? '当前 '+selectedRows.length+' 组，共 '+selectedRows.length*names.length+' 个指标。' : selectedRows.length+' groups · '+selectedRows.length*names.length+' cells';
+    $('audit-head').replaceChildren(...[zh?'模型 / 数据集':'Model / dataset',zh?'证据':'Evidence',...names].map(v=>node('th',v)));
+    const content = document.createDocumentFragment();
+    selectedRows.forEach(group => {
+      const tr=node('tr'), th=node('th',group.model.toUpperCase()+' · '+group.dataset);
+      th.scope='row';
+      const values = group.values || names.map(()=>null);
+      tr.append(th,node('td',labels[group.kind]),...values.map((n,i)=>{
+        const cell=node('td',n==null?'—':n.toFixed(2));
+        cell.dataset.unit=names[i];
+        return cell;
+      }));
+      const detail=node('tr'), cell=node('td'), sub=group.run||group;
+      cell.colSpan=names.length+2;
+      cell.className='audit-detail';
+      const prefix = sub.planned ? sub.completed+'/'+sub.planned+(zh?' 次完成 · ':' completed · ') : '';
+      cell.append(node('span',prefix+field(group,'note')));
+      detail.append(cell);
+      content.append(tr,detail);
+    });
+    $('audit-rows').replaceChildren(content);
+    $('audit-note').textContent = zh ?
+      '各组只统计一次。已有基线可追溯到原配置。补测每组 200 次请求，不限制到达率，未给历史 B1 配对。TTFT 为含排队等待的平均首 token 延迟，TPOT 为后续每 token 的平均耗时。横线表示没有可公开的通用数值。下载 CSV 可看原精度和逐格依据。'
+      : 'Each group is counted once. The supplementary runs do not establish any B1 pair. Each new run sends 200 requests at an unbounded arrival rate. Mean TTFT includes queue time. TPOT is also a mean. A dash indicates no public serving value. Download the CSV for original precision and reasons.';
+    $('audit-download').textContent = zh ? '下载逐格清单 · CSV' : 'Download cell ledger · CSV';
+    $('audit-download').href = './downloads/reproduction/serving.csv?sha256='+kit.tables['serving.csv'].sha256;
+    $('audit-evidence').textContent = zh ? '查看测试依据 · JSON' : 'View evidence · JSON';
+    $('audit-matrix').textContent = zh ? '打开评测矩阵' : 'Open evaluation matrix';
+    $('audit-matrix').href = './dataset-validation.html?model='+encodeURIComponent(audit.scenarios[$('audit-order').value==='14b'?'14b':'35b'])+'#validation-scenario';
+    $('coverage').hidden=false;
+  }
+  const auditParams = {'audit-filter':'resolution', 'audit-order':'model'};
+  function readAuditLocation() {
+    if (!audit) return;
+    const query = new URLSearchParams(location.search);
+    for (const [id,key] of Object.entries(auditParams)) {
+      const el = $(id);
+      const value = query.get(key);
+      el.value = Array.from(el.options).some(o=>o.value===value) ? value : 'all';
+    }
+    $('audit-query').value = '';
+    showAudit();
+  }
+  $('audit-query').addEventListener('input',showAudit);
+  for (const id of Object.keys(auditParams)) {
+    $(id).addEventListener('change',() => {
+      const url = new URL(location.href);
+      url.search = '';
+      url.hash = 'coverage';
+      for (const [key,param] of Object.entries(auditParams)) {
+        if ($(key).value !== 'all') url.searchParams.set(param,$(key).value);
+      }
+      history.replaceState(history.state,'',url);
+      showAudit();
+    });
+  }
+  async function loadAudit() {
+    try {
+      if (!kit || !publication.files.some(row=>row.website_path==='data/serving-coverage-v1.json')) throw Error('Missing coverage');
+      const data = await verified('serving-coverage-v1.json','data/');
+      const doc = JSON.parse(new TextDecoder().decode(data.bytes));
+      if (doc.schema!=='serving-coverage/v1' || doc.groups.length*doc.metrics.length!==kit.checks.rows.serving ||
+          !(kit.tables && kit.tables['serving.csv'])) throw Error('Invalid coverage');
+      audit=doc;
+      showAudit();
+      readAuditLocation();
+    } catch {
+      audit=null;
+      $('coverage').hidden=false;
+      $('audit-title').textContent=lang==='zh'?'无法核对清单，请刷新页面。':'Could not verify the coverage file. Refresh the page.';
+    }
+  }
+
   function displayKit() {
     if (!kit) return;
     const count = kit.checks.rows;
     const zh = lang === 'zh';
     const mib = (kit.bytes/1048576).toFixed(2) + ' MiB';
     const states = kit.checks.validation_status;
+    showAudit();
     $('kit-coverage').textContent = zh
       ? mib + ' · ' + count.measurements + ' 条单臂记录、' + count.ratios + ' 组吞吐对照、' + count.hle + ' 组 HLE 与 ' + count.hle_diagnostics + ' 组独立诊断，另附分组准确率、数据集验证、排行榜和调优实验。'
       : mib + ' · ' + count.measurements + ' arm records, ' + count.ratios + ' paired comparisons, ' + count.hle + ' HLE groups and ' + count.hle_diagnostics + ' separate diagnostics, plus accuracy, validation, leaderboard and tuning tables.';
@@ -120,8 +224,8 @@
       ? '对照组和候选组共 ' + checked + ' 条吞吐记录，均可用输出 token 数和实测耗时复算。轻量版只用原目录，部分速率经过舍入。R10 初版可复算整段吞吐，缺少逐窗计时。原版 4.1 未通过算量核验的记录只保留计时。'
       : 'All ' + checked + ' rates in the comparisons can be checked from measured output counts and elapsed time. The smaller download uses the original published precision. Early R10 has full-phase rates only. Failed 4.1 accounting checks remain timing-only.';
     $('kit-scope').textContent = zh
-      ? '历史验证矩阵共 ' + count.validation + ' 个指标格，含 ' + states.passed + ' 个通过、' + states.baseline_only + ' 个仅基线、' + states.not_tested + ' 个未测、' + states.not_applicable + ' 个不适用。各批次有重叠，不能相加为独立试验。'
-      : 'Across historical validation matrices, ' + states.passed + ' cells passed, ' + states.baseline_only + ' have only a baseline, ' + states.not_tested + ' were not tested and ' + states.not_applicable + ' are not applicable. Repeated records are not independent trials.';
+      ? '核对后共 ' + count.validation + ' 格，含 ' + states.passed + ' 个配对、' + states.baseline_only + ' 个仅基线、' + (states.not_tested || 0) + ' 个仍未测、' + states.not_applicable + ' 个不适用、' + (states.restricted || 0) + ' 个受限。原表在 validation_archive.csv 中保留。引用同一实测的格子不能累加为独立试验。'
+      : 'After review, ' + states.passed + ' paired, ' + states.baseline_only + ' control-only, ' + (states.not_tested || 0) + ' still untested, ' + states.not_applicable + ' inapplicable and ' + (states.restricted || 0) + ' restricted. See validation_archive.csv for the original cells. Linked measurements are shared.';
     for (const id of ['kit-download','kit-alt']) {
       $(id).textContent = text('download') + ' · ' + mib;
     }
@@ -200,15 +304,15 @@
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
   });
-  window.addEventListener('popstate', () => { if (rows) {readLocation(); renderSelected();} });
+  window.addEventListener('popstate', () => { if (rows) {readLocation(); renderSelected();readAuditLocation();} });
   window.addEventListener('vllm-hust:langchange',render);
   async function get(path) {
     const response = await fetch('./' + path,{cache:'no-cache'});
     if (!response.ok || response.redirected) throw Error('Missing public evidence');
     return response;
   }
-  async function verified(file) {
-    const path = directory + file;
+  async function verified(file, prefix = directory) {
+    const path = prefix + file;
     const entries = publication.files.filter(r => r.website_path === path);
     if (entries.length !== 1) throw Error('Unregistered evidence');
     const entry = entries[0];
@@ -238,9 +342,11 @@
     $('file-hashes').textContent = 'SHA-256  records.json  ' + catalog.hex + '\nSHA-256  recompute.py  ' + checker.hex;
     render();
     await loadKit();
+    await loadAudit();
     const current = $('record-list').querySelector('[aria-current="true"]');
     if (current) $('record-list').scrollTop = current.offsetTop - $('record-list').offsetTop;
     if (location.hash === '#offline') $('offline').scrollIntoView();
+    else if (location.hash === '#coverage') $('coverage').scrollIntoView();
     else if (location.search && selected && matchMedia('(max-width:840px)').matches) {
       $('record').scrollIntoView({block:'start'});
     }

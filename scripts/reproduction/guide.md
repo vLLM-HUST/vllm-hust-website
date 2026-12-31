@@ -44,7 +44,15 @@ CSV。可以重复运行。若文件不一致，原文件会保留，请在新�
   归档只有阶段汇总和已报窗口比，可重算全程的平均输出速率。缺少早期逐窗计数和时钟，无法独立恢复逐窗口分位数。修订版的 32K 全部窗口可核对。未将候选实验替换成正式结果。
 - hle 分列原始、复判、补充三种口径。hle_diagnostics 单列控制器、BF16 和 PegaFlow 的独立诊断，保留未决项，不补分。accuracy
   另核指定数据集矩阵的分组正确数和分母。
-- validation 逐项保留
+- replay 文件夹提供自备原件后的输入重建脚本。复算成绩无需运行这些脚本。重建时按子目录说明取得授权数据、分词器和对应依赖。企业原始请求、生成文本和原始日志不随包分发。
+- serving.csv 逐格解释原有未测项。按 model、dataset、metric 定位。reused 引用具体配置中已有的实测， measured 为新增独立服务测试，specialist
+  表示普通服务指标不适用，missing 表示缺输入， restricted 表示仅公开核验状态。查看 data/serving-coverage-v1.json 可核对取样、运行参数、来源和摘要。
+  两个模型分别使用对应的分词器。InfiniteBench 仅测 math_find 首尾截断输入，BurstGPT 回放长度， BFCL、SchemaStore
+  等只测文本服务。均不推断任务准确率。旧版 GSM8K 工程配对在 serving_history.csv 单列，三项吞吐和成功率按计数复算，两项延迟取原均值。
+- 新测每批 200 个请求，不限制到达率，最多并行 16 个序列。TTFT 包括排队时间。以会话日志核对请求数、服务配置、时间范围和退出状态。
+- 新测请求按成功次数及输入、输出 token 总量除以同一次压测的时长计算三项吞吐。成功率分母为计划数。 requests 每行依次是输入 token 数和首 token 延迟（秒）。TTFT
+  取平均并换算为毫秒。固定输出长度下， TPOT 为客户端平均端到端时间减平均 TTFT 后除以每条输出 token 数减一。客户端预检不计入样本。
+- validation.csv 展示核对结果，original_status 记录原状态。引用已有配置时，不再算一次新实测。 validation_archive.csv 逐项保留
   passed、baseline_only、not_tested、not_applicable。未测、缺少候选和不适用均不填零。不同契约的同名任务分别列出。leaderboard
   逐项列出已发布指标，未重新评定参榜资格。trials 保留失败记录。
 - 其他归档由清单逐文件核对，未逐项重做统计。所有检查均为离线核对，不能证明硬件资格或推理可重复性。
@@ -64,5 +72,13 @@ rebuilt from counts and elapsed times. The flags in ratios refer only to the lig
 Rounded published rates may yield slightly different deltas. The SR tables identify reused controls
 and distinguish judge traffic. No hardware qualification, inference, answer grading or official
 score change is performed.
+
+Use serving.csv to trace each former gap by model, dataset and metric. The resolved validation.csv
+adds references, independent measurements, specialist applicability and unresolved inputs.
+validation_archive.csv preserves the published cells. Linked controls recur in different views. The
+service tests use fixed output lengths. Mean TPOT uses the client mean end-to-end time minus mean
+TTFT, divided by output length minus one. The InfiniteBench subset uses middle truncation. BurstGPT
+uses length replay. These measurements assess serving performance only. Each new run submits 200
+requests with no arrival rate limit and at most 16 active sequences. TTFT includes queue time.
 
 Benchmark revision · @REVISION@
