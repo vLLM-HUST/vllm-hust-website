@@ -2473,7 +2473,7 @@ a[data-sign-in-note]::after {
 }
 .archive-member, #engine-r8-source-link { overflow-wrap: anywhere; }
 
-a.public-evidence-link {
+body a.public-evidence-link[href] {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2490,7 +2490,7 @@ a.public-evidence-link {
     text-decoration: underline;
     text-underline-offset: 3px;
 }
-a.public-evidence-link:hover, a.public-evidence-link:focus-visible {
+body a.public-evidence-link[href]:hover, body a.public-evidence-link[href]:focus-visible {
     color: #fff;
     background: #086253;
 }
