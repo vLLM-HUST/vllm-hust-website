@@ -204,8 +204,12 @@
     };
 
     function detectDefaultLang() {
-        const stored = localStorage.getItem('vllm-hust_lang');
-        if (stored === 'zh' || stored === 'en') return stored;
+        try {
+            const stored = localStorage.getItem('vllm-hust_lang');
+            if (stored === 'zh' || stored === 'en') return stored;
+        } catch {
+            // Blocked site storage still allows a browser-language default.
+        }
         const nav = (navigator.language || 'en').toLowerCase();
         return nav.startsWith('zh') ? 'zh' : 'en';
     }
@@ -248,7 +252,11 @@
         document.documentElement.lang = lang;
         window['vllm-hustCurrentLang'] = lang;
         window['vllm-hustPageI18n'] = mergedI18n;
-        localStorage.setItem('vllm-hust_lang', lang);
+        try {
+            localStorage.setItem('vllm-hust_lang', lang);
+        } catch {
+            // A quota or privacy restriction must not interrupt the current switch.
+        }
 
         setText('nav-home', common.navHome);
         setText('nav-archive', common.navArchive);
@@ -377,24 +385,21 @@
         if (languageButton) inner.appendChild(languageButton);
         nav.classList.add('enhanced');
 
+        const mobile = window.matchMedia('(max-width: 860px)');
         const setOpen = (open) => {
             nav.classList.toggle('nav-open', open);
             document.body.classList.toggle('nav-menu-open', open);
             button.setAttribute('aria-expanded', String(open));
-            if (open && window.matchMedia('(max-width: 860px)').matches) {
-                links.querySelectorAll('.nav-group').forEach((group) => {
-                    group.open = group.classList.contains('active');
-                });
-            }
+            links.querySelectorAll('.nav-group').forEach((group) => {
+                group.open = open && mobile.matches && group.classList.contains('active');
+            });
             const common = I18N[getCurrentLang()] || I18N.en;
             button.setAttribute('aria-label', open ? common.navMenuClose : common.navMenu);
         };
         button.addEventListener('click', () => setOpen(!nav.classList.contains('nav-open')));
+        mobile.addEventListener('change', () => setOpen(false));
         links.addEventListener('click', (event) => {
-            if (event.target.closest('a')) {
-                setOpen(false);
-                links.querySelectorAll('.nav-group').forEach((group) => { group.open = false; });
-            }
+            if (event.target.closest('a')) setOpen(false);
         });
         links.querySelectorAll('.nav-group').forEach((group) => {
             group.addEventListener('toggle', () => {
@@ -404,10 +409,15 @@
                 });
             });
         });
-        document.addEventListener('click', (event) => {
-            if (nav.contains(event.target)) return;
-            links.querySelectorAll('.nav-group').forEach((group) => { group.open = false; });
-        });
+        const closeOutside = (event) => {
+            if (!nav.contains(event.target) &&
+                (nav.classList.contains('nav-open') || links.querySelector('.nav-group[open]'))) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener('click', closeOutside);
+        // Never leave keyboard focus hidden behind the full-height mobile menu.
+        document.addEventListener('focusin', closeOutside);
         document.addEventListener('keydown', (event) => {
             if (event.key !== 'Escape') return;
             const openGroup = links.querySelector('.nav-group[open]');

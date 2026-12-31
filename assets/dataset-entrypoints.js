@@ -8,7 +8,7 @@
   let catalog;
   let terminalEvidence;
   let terminalSource;
-  let lang = localStorage.getItem('vllm-hust_lang') === 'zh' ? 'zh' : 'en';
+  let lang = window.vllmHustSite?.getCurrentLang() || 'en';
   const t = (en, zh) => lang === 'zh' ? zh : en;
   const el = (tag, text, cls) => {
     const node = document.createElement(tag);

@@ -276,7 +276,7 @@
   }
   function bindDetails(content, scope=root) {
     const dialog=scope.querySelector('dialog');
-    const hleScores=scope===root && selectedRelease==='r11' ? hleCap?.supplement?.(t) : null;
+    const hleScores=scope===root && (selectedRelease==='r11'||hleCap?.hasSupplementFor?.(selectedRelease)) ? hleCap?.supplement?.(t) : null;
     if(hleScores){
       const button=`<button type="button" data-detail="hle-supplement" aria-haspopup="dialog">${hleScores.title} ↗</button>`;
       const recheck=scope.querySelector('[data-hle-recheck-overview]');
@@ -315,7 +315,7 @@
       return;
     }
     if(root.getAttribute('aria-busy')==='true')return;
-    if(location.hash==='#acceptance-stages'){
+    if(location.hash==='#acceptance-stages'||location.hash==='#submission-v2'){
       const assessment=root.querySelector('#submission-v2');
       if(assessment){
         scrollLinkedSection(assessment);
@@ -334,7 +334,18 @@
     if(key==='compute'&&selectedRelease==='r6'&&originalBaselineSelected())key='goal-3.4.1';
     if(!key)return;
     const button=root.querySelector(`[data-detail="${key}"]`),dialog=root.querySelector('dialog');
-    if(button&&dialog&&!dialog.open)button.click();
+    if(!button||!dialog||dialog.open)return;
+    const linkedHash=location.hash;
+    button.click();
+    if(!dialog.open)return;
+    // Consume only the fragment that opened this dialog. A later selection
+    // must not reopen it or remove a destination chosen in the meantime.
+    dialog.addEventListener('close',()=>{
+      if(!dialog.isConnected||dialog.open||location.hash!==linkedHash)return;
+      const url=new URL(location.href);
+      url.hash='';
+      history.replaceState(history.state,'',url);
+    },{once:true});
   }
   function frozenProfile(release, cann, mods, settings) {
     return `<section class="frozen-profile"><div class="section-heading"><h2>${t('本轮冻结组合','Frozen combination')}</h2><button type="button" data-detail="configuration">${t('版本与配置详情','Versions and configuration')} ↗</button><button type="button" data-detail="controller-progress">${t('限流层实验与更新记录','Controller experiments and changelog')} ↗</button></div><div class="runtime-pair"><div><strong>B0</strong><span>vLLM 0.18 / Ascend 0.18 · CANN ${esc(cann.B0)}</span></div><div><strong>B1 · ${esc(release)}</strong><span>vLLM 0.28.1 / Ascend 0.25.1rc2 · CANN ${esc(cann.B1)}</span></div></div><div class="mod-tags">${mods.map(c=>`<span>${esc(c)}</span>`).join('')}</div><p class="frozen-settings">${esc(settings)}</p></section>`;
@@ -383,7 +394,7 @@
     return './b0-b1.html?'+params;
   }
   const stableAssessment=entry=>stableAssessments.get(entry);
-  let baselineFallback = false, releaseFallback = false, controllerFallback = false;
+  let baselineFallback = false, releaseFallback = false, controllerFallback = false, revisionFallback = false;
   function readComparisonLocation() {
     const url=new URL(location.href), params=url.searchParams;
     if(params.get('release')==='sr5'){
@@ -396,6 +407,7 @@
     const controller=params.get('controlplane');
     selectedRelease=validRelease(requested)?requested:null;
     selectedRevision=params.get('revision');
+    revisionFallback=false;
     automaticRelease=!selectedRevision&&!params.has('comparison')&&
       (!requested||requested==='latest'||(validRelease(requested)&&url.hash==='#submission-v2'));
     releaseFallback=!!requested&&requested!=='latest'&&!validRelease(requested);
@@ -1425,6 +1437,7 @@
       </div>
     </div>${baselineFallback?`<p class="baseline-fallback" role="status">${t('链接中的基线版本无效，已显示固定送测 B0。','The baseline in the link is unknown. Showing the fixed submission B0.')}</p>`:''}
     ${releaseFallback?`<p class="release-fallback" role="status">${t('链接中的 B1 版本无效，已显示最新正式版。','The B1 version in the link is unknown. Showing the latest frozen release.')}</p>`:''}
+    ${revisionFallback?`<p class="revision-fallback" role="status">${t('链接中的 R10 修订号无效，已显示当前修订版。','Unknown R10 revision in this link. Showing the current revision.')}</p>`:''}
     ${controllerFallback?`<p class="controller-fallback" role="status">${t('链接中的控制面无效，已选无。','The control plane in the link is unknown. None is selected.')}</p>`:''}`;
   }
 
@@ -1537,6 +1550,7 @@
     root.querySelector('#comparison-release-select').addEventListener('change',event=>{
       selectedRelease=event.target.value;
       selectedRevision=selectedRelease==='r10'?currentR10Version():null;
+      revisionFallback=false;
       automaticRelease=false;
       releaseFallback=false;
       const url=new URL(location.href);url.searchParams.set('release',selectedRelease);
@@ -3844,9 +3858,16 @@
         url.searchParams.set('release',selectedRelease);
         url.searchParams.set('revision',selectedRevision);
       }
-      if(!archivedR10Selected()&&(selectedRelease!=='r10'||selectedRevision!==currentR10Version())){
-        selectedRevision=null;
-        url.searchParams.delete('revision');
+      const currentRevision=selectedRelease==='r10'?currentR10Version():null;
+      if(!archivedR10Selected()&&selectedRevision!==currentRevision){
+        if(currentRevision&&selectedRevision){
+          revisionFallback=true;
+          selectedRevision=currentRevision;
+          url.searchParams.set('revision',currentRevision);
+        }else{
+          selectedRevision=null;
+          url.searchParams.delete('revision');
+        }
       }
       if(controllerFallback)url.searchParams.delete('controlplane');
       if(!comparisonBaselines.some(item=>item.id===selectedBaseline)){
