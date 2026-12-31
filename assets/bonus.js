@@ -155,6 +155,13 @@
     const close = el("button", t("关闭 ×", "Close ×"));
     close.type = "button";
     close.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => {
+      // A queued close from a previous hash must not erase a newer destination.
+      const target = document.getElementById(location.hash.slice(1));
+      if (!dialog.open && dialog.contains(target)) {
+        history.replaceState(history.state, "", location.pathname + location.search);
+      }
+    });
     heading.append(title, close);
     dialog.append(heading, el("p", entry.platform + "  ·  " + entry.date, "meta"));
     if (task) dialog.append(el("p", local(task.summary)));
@@ -266,10 +273,16 @@
       ["bio-compose-examples", "scientist-vllm-examples"]
     ]);
     const target = document.getElementById(aliases.get(key) || key);
+    const dialog = content.contains(target) ? target.closest("dialog") : null;
+    for (const current of content.querySelectorAll("dialog[open]")) {
+      if (current !== dialog) current.close();
+    }
     if (!target || !content.contains(target)) return;
     if (aliases.has(key)) history.replaceState(history.state, "", "#" + target.id);
-    const dialog = target.closest("dialog");
-    if (dialog && !dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    }
     target.scrollIntoView();
   }
   window.addEventListener("hashchange", revealTarget);

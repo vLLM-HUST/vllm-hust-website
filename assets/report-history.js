@@ -197,7 +197,12 @@
     ]);
     catalog = value;
     render();
-    if (location.hash === '#r4-hle-recheck') document.getElementById('r4-hle-recheck')?.scrollIntoView();
+    // Date sections and HLE details only exist after the verified archive renders.
+    const id = location.hash.slice(1);
+    if (id === 'r4-hle-recheck' || /^date-\d{4}-\d{2}-\d{2}$/.test(id)) {
+      const target = document.getElementById(id);
+      if (target && root.contains(target)) target.scrollIntoView();
+    }
   }
 
   window.addEventListener('vllm-hust:langchange', render);

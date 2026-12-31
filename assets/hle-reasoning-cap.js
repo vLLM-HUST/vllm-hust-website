@@ -294,7 +294,61 @@
     return doc;
   }
 
-  function renderRemaining(doc, commit, t, table, cells, mark) {
+  const decisionPath = 'data/hle-r10-decision-20261231-v1.json';
+
+  // The archived blind votes stay intact. Only the supplemental view can apply this ruling.
+  async function loadDecision(manifest, prior, read) {
+    if (!manifest.files.some(f => f.website_path === decisionPath)) return null;
+    const doc = await read(decisionPath);
+    const {review: r, total, pairs, sources} = doc;
+    const parents = manifest.files.filter(f => f.website_path === remainingPath);
+    check(doc.schema === 'hle-r10-decision/v1' && doc.date === prior.date &&
+      doc.denominator === prior.denominator && doc.formal_pair === false &&
+      doc.score_updates === 0 && doc.official_changed === false &&
+      parents.length === 1 && Object.keys(sources).length === 1 &&
+      sources[remainingPath] === parents[0].sha256 && digest(doc.review_sha256) && digest(doc.ledger_sha256));
+    check(r.run === 'r10B0' && r.track === 'revision' &&
+      [r.prompt_sha256, r.judge_record_sha256, r.solver_record_sha256].every(digest) &&
+      r.review_1 === 'incorrect' && r.review_2 === 'correct' &&
+      r.solver_finish === 'stop' && r.judge_finish === 'length' && r.judge_status === 'invalid_judge' &&
+      r.judge_max_tokens === 8192 && r.judge_completion_tokens === r.judge_max_tokens &&
+      r.correct_field_present === false && r.explicit_answers === 4 && r.matches_extracted === r.explicit_answers &&
+      r.special_case_in_explanation === true && r.special_case_in_extracted_answer === false &&
+      r.rule === 'exact_final_answer' && r.reason === 'undefined_at_required_case' && r.decision === 'incorrect');
+    let yes = 0, no = 0;
+    check(Object.keys(pairs).length === remainingRuns.length);
+    for (const id of remainingRuns) {
+      for (const side of ['B0', 'B1']) {
+        const old = prior.pairs[id][side], current = pairs[id][side];
+        check(old.missing === 0 && old.split === Number(id + side === r.run) &&
+          current.pending === 0 && current.correct === old.correct &&
+          current.incorrect === doc.denominator - current.correct);
+        yes += old.added_correct;
+        no += old.added_incorrect;
+      }
+      check(pairs[id].gap_pp === prior.pairs[id].gap_pp);
+    }
+    check(total.rows === prior.rows && total.pending === 0 && total.adjudicated === 1 &&
+      total.correct === yes && total.incorrect === no + 1 && total.rows === yes + no + 1);
+    return doc;
+  }
+
+  function renderDecision(doc, commit, t, mark, signed) {
+    const {review, pairs: {r10}, total} = doc;
+    const url = `https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/${commit}/reports/hle-r10-decision-20261231/README.md`;
+    return `<div data-hle-decision>
+      <p><strong>${t('R10 修订版 B0 最后一份判错，补充成绩已无未决。', 'The last revised R10 B0 answer was marked incorrect. No supplemental grades remain pending.')}</strong> ${t(
+        `B0 仍为 ${mark(r10.B0.correct)}，B1 仍为 ${mark(r10.B1.correct)}，差值 ${signed(r10.gap_pp)} 个百分点。原未决题已计入分母，本次只增加一条确认错误。共 ${total.rows} 条记录，复核后 ${total.correct} 对、${total.incorrect} 错、${total.pending} 未决。`,
+        `B0 remains at ${mark(r10.B0.correct)} and B1 at ${mark(r10.B1.correct)}, a gap of ${signed(r10.gap_pp)} pp. The answer was already in the denominator. The ${total.rows} records now comprise ${total.correct} correct, ${total.incorrect} incorrect and ${total.pending} pending.`)}</p>
+      <p data-decision-basis>${t(
+        `正文写对了特例，但 ${review.explicit_answers} 处明确提交的答案都只给了通式。原裁判提取的最终答案与通式一致，在该特例下要取零的对数，没有定义。原规则要求最终答案与参考答案等价，因此本次复核判错。原裁判输出达到 ${review.judge_max_tokens} token 上限，未生成 correct 字段，正式记录仍保留原判。`,
+        `The explanation covered the special case, but all ${review.explicit_answers} explicit answers gave only the general formula. The original judge extracted that formula, which takes the logarithm of zero in the special case. The final answer therefore fails the original equivalence criterion. The original judge reached its ${review.judge_max_tokens}-token limit before returning a correct field. The incorrect verdict belongs to this supplemental review only.`)}</p>
+      <p><a data-decision-report href="${url}">${t('复核依据与计分方法', 'Decision and scoring method')}</a> ·
+      <a data-decision-json href="./${decisionPath}">${t('最新补充成绩', 'Updated supplemental scores')} (JSON)</a></p>
+    </div>`;
+  }
+
+  function renderRemaining(doc, commit, t, table, cells, mark, decision) {
     if (!doc) return '';
     const {rows, pairs, unique_prompts: prompts, denominator: n} = doc;
     const report = `https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/${commit}/reports/hle-remaining-20261231/README.md`;
@@ -314,17 +368,18 @@
     const score = a => (a.added_correct ? `${a.original} → ` : '') + mark(a.correct);
     const title = t('R6 至 R11 的 HLE 补充成绩', 'Supplemental HLE scores from R6 to R11');
     const heads = ['B0', 'B1', t('B1 − B0（百分点）', 'B1 − B0 (pp)'), t('剩余未决 B0 / B1', 'Pending B0 / B1')];
+    const left = (id, side) => decision ? decision.pairs[id][side].pending : pending(pairs[id][side]);
     const body = remainingRuns.map(id => {
       const {B0, B1, original_gap_pp, gap_pp} = pairs[id];
       return `<tr data-remaining-run="${id}"><th scope="row">${label[id]}</th>${cells(heads,
-        [score(B0), score(B1), change(signed(original_gap_pp), signed(gap_pp)), `${pending(B0)} / ${pending(B1)}`])}</tr>`;
+        [score(B0), score(B1), change(signed(original_gap_pp), signed(gap_pp)), `${left(id, 'B0')} / ${left(id, 'B1')}`])}</tr>`;
     }).join('');
     const same = remainingRuns.every(id => Math.sign(pairs[id].original_gap_pp) === Math.sign(pairs[id].gap_pp));
     const shifts = remainingRuns.filter(id => pairs[id].original_gap_pp !== pairs[id].gap_pp).map(id => {
       const p = pairs[id];
       return `${label[id]} ${change(signed(p.original_gap_pp), signed(p.gap_pp))}`;
     });
-    const bounds = remainingRuns.filter(id => pairs[id].min_gap_pp !== pairs[id].max_gap_pp).map(id => {
+    const bounds = decision ? [] : remainingRuns.filter(id => pairs[id].min_gap_pp !== pairs[id].max_gap_pp).map(id => {
       const p = pairs[id];
       return t(`${label[id]} ${signed(p.min_gap_pp)} 至 ${signed(p.max_gap_pp)}`,
         `${signed(p.min_gap_pp)} to ${signed(p.max_gap_pp)} for ${label[id]}`);
@@ -340,7 +395,10 @@
         ${shifts.length ? t(`差值变化（百分点）见 ${shifts.join('、')}。`, `Gaps changed for ${shifts.join(', ')} (pp).`) : ''}</p>
       <p>${t('每组沿用各自的 B0。箭头从原成绩指向补充成绩，未变化的数值只列一次。', 'Each run keeps its own B0. Arrows show original → supplemental values. Unchanged values appear once.')}</p>
       ${table(title, heads, body)}
-      <p data-remaining-review>${t(
+      ${decision ? renderDecision(decision, commit, t, mark, signed) : ''}
+      <p data-remaining-review>${decision ? t(
+        `复核前，同一模型用两个隔离会话盲审了 ${prompts} 份不同请求。按原批次计回 ${rows} 条记录，${yes} 条一致判对、${agreed-yes} 条一致判错、${split} 条分歧。两轮原始判断均已保留。`,
+        `Before adjudication, two isolated sessions of the same model reviewed ${prompts} distinct requests. Across ${rows} records, the reviews agreed on ${yes} correct and ${agreed-yes} incorrect, with ${split} disagreement. Both original votes are preserved.`) : t(
         `原有 ${rows} 条未决记录。同一模型在两个隔离上下文中对 ${prompts} 份去重后的评分请求分别盲审，按原答卷计回各组，共一致判对 ${yes} 条、判错 ${agreed-yes} 条，分歧 ${split} 条。未做人工裁决。`,
         `Of ${rows} pending records, ${prompts} distinct grading requests were each reviewed twice in isolated sessions of the same model. Across the original runs, both reviews agreed on ${yes} correct and ${agreed-yes} incorrect records. They differed on ${split}. There was no human adjudication.`)}
         ${missing ? t(`另有 ${missing} 条未找到可核对的原答卷，保留未决。`, `Original responses could not be verified for ${missing} records, which remain pending.`) : ''}</p>
@@ -351,11 +409,11 @@
         `Pending answers remain in the ${n}-question denominator without credit or an incorrect verdict. The possible B1 minus B0 gap in percentage points is ${bounds.join(', ')}.`)}</p>` : ''}
       ${renderDevelopment(doc, t)}
       <p><a data-remaining-report href="${report}">${t('各版本盲审与复算报告', 'Blind review and score calculations')}</a> ·
-      <a data-remaining-json href="./${remainingPath}">${t('各版补充成绩', 'Supplemental comparisons')} (JSON)</a></p>
+      <a data-remaining-json href="./${remainingPath}">${decision ? t('复核前的补充成绩', 'Before adjudication') : t('各版补充成绩', 'Supplemental comparisons')} (JSON)</a></p>
     </section>`;
   }
 
-  function renderScores(doc, commit, t, remaining) {
+  function renderScores(doc, commit, t, remaining, decision) {
     const {scores, references, denominator: n} = doc;
     const title = t('HLE 补充成绩与版本对照', 'Supplemental HLE scores by version');
     const report = `https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/${commit}/reports/hle-supplement-20261231/README.md`;
@@ -386,7 +444,7 @@
     const yes = sum(runs.map(id => scores[id].added_correct));
     const no = sum(runs.map(id => scores[id].added_incorrect));
     const bodyHTML = `<section data-hle-supplement>
-      ${renderRemaining(remaining, commit, t, table, cells, mark)}
+      ${renderRemaining(remaining, commit, t, table, cells, mark, decision)}
       ${remaining ? `<p><strong>${t('首批补充 · 独立 B0 与历史 R4', 'Earlier review · Independent B0 runs and historical R4')}</strong></p>` : ''}
       <p><strong>${t('正式成绩不变。', 'Official scores are unchanged.')}</strong> ${t(
         `复用原答卷，只给前次复判仍未决的 ${yes+no} 份计入两轮盲审的一致结论（${yes} 对、${no} 错），每份只计一次。下列五组均已判完，每组分母仍为 ${n}。`,
@@ -469,7 +527,16 @@
           } catch (error) {
             console.warn('HLE additional comparisons rejected', error);
           }
-          view.supplement = t => renderScores(scores, manifest.commit, t, remaining);
+          let decision = null;
+          if (remaining) {
+            try {
+              decision = await loadDecision(manifest, remaining, read);
+            } catch (error) {
+              console.warn('HLE R10 decision rejected', error);
+            }
+          }
+          view.hasSupplementFor = id => id === 'r11' || !!remaining?.pairs?.[id];
+          view.supplement = t => renderScores(scores, manifest.commit, t, remaining, decision);
         }
       } catch (error) {
         console.warn('HLE supplemental scores rejected', error);

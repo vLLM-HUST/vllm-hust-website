@@ -315,9 +315,12 @@ def verify_hle_supplement_dialog(page, report, commit, remaining, linked=False):
     verify_hle_supplement(dialog, report, commit)
     verify_hle_remaining(dialog, remaining, commit)
     assert dialog.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+    closed_url = page.url.split("#", 1)[0]
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
-    if not linked:
+    if linked:
+        expect(page).to_have_url(closed_url)
+    else:
         expect(button).to_be_focused()
 
 
@@ -1307,7 +1310,7 @@ def verify_stable_default(page, catalog):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
 
-def verify_r10_revision_routes(page, catalog):
+def verify_r10_revision_routes(page, catalog, remaining):
     current = next(row for row in catalog["entries"] if row["id"] == "r10")
     version = current.get("r10_revision", {}).get("pypi_version")
     archive = catalog.get("archived_r10")
@@ -1340,10 +1343,35 @@ def verify_r10_revision_routes(page, catalog):
                 page.locator("#comparison-controlplane-select").input_value() == control
             )
 
+    if remaining is not None:
+        for revision in (version, archived_version):
+            query = urlencode(
+                {
+                    "release": "r10",
+                    "revision": revision,
+                    "b0": fixed,
+                    "controlplane": controller,
+                }
+            )
+            selected_url = base + "?" + query
+            page.goto(selected_url + "#hle-supplement")
+            dialog = root.locator("#comparison-detail-dialog[open]")
+            expect(dialog.locator('[data-remaining-run="r10"]')).to_be_visible()
+            dialog.locator(".dialog-close").click()
+            expect(page).to_have_url(selected_url)
+            reveal_options(page)
+            page.select_option("#comparison-baseline-select", alternate)
+            check(alternate, revision, control=controller)
+            expect(dialog).to_have_count(0)
+        page.goto(base + "?release=r10&revision=unknown")
+        expect(root.locator('.revision-fallback[role="status"]')).to_be_visible()
+        check(fixed, version)
+
     query = urlencode({"release": "r10", "revision": version, "b0": fixed})
     page.goto(base + "?" + query + "#submission-v2")
     check(fixed, version)
     live_report.wait_for()
+    verify_section_offset(page, "#submission-v2")
     page.reload()
     check(fixed, version)
     live_report.wait_for()
@@ -1379,21 +1407,26 @@ def verify_legacy_links(page, catalog):
         "b0": [catalog["baseline"]["id"]],
     }
     for alias, target in (
+        ("submission-v2", "#submission-v2"),
         ("acceptance-stages", "#submission-v2"),
         ("method-4", "[data-rental-cost][open]"),
         ("metric-4", "[data-rental-cost][open]"),
     ):
         page.goto(base + "?release=" + catalog["default_release"] + "#" + alias)
-        page.locator(target).wait_for()
-        page.wait_for_function(
-            """selector => {
-                const element = document.querySelector(selector);
-                const nav = document.querySelector('.site-nav');
-                const top = element?.getBoundingClientRect().top;
-                return top >= nav.getBoundingClientRect().bottom - 1 && top < innerHeight;
-            }""",
-            arg=target,
-        )
+        verify_section_offset(page, target)
+
+
+def verify_section_offset(page, target):
+    page.locator(target).wait_for()
+    page.wait_for_function(
+        """selector => {
+            const element = document.querySelector(selector);
+            const nav = document.querySelector('.site-nav');
+            const top = element?.getBoundingClientRect().top;
+            return top >= nav.getBoundingClientRect().bottom - 1 && top < innerHeight;
+        }""",
+        arg=target,
+    )
 
 
 checked_matrix = []
@@ -1592,6 +1625,8 @@ with sync_playwright() as playwright:
         def record_matrix(baseline, release):
             has_cap = cap is not None and baseline in HLE_BASELINES
             assert page.locator('[data-detail="hle-cap"]').count() == int(has_cap)
+            if remaining is not None and release in remaining["pairs"]:
+                expect(page.locator('[data-detail="hle-supplement"]')).to_be_visible()
             if release == "r11":
                 verify_hle_supplement_dialog(page, hle_supplement, commit, remaining)
                 if hle_supplement is not None:
@@ -2254,7 +2289,9 @@ with sync_playwright() as playwright:
                 indicators,
                 width == 1366 and scheme == "light",
             )
-        verify_r10_revision_routes(page, catalog)
+        verify_r10_revision_routes(
+            page, catalog, remaining if scheme == "light" else None
+        )
         if width == 1366 and scheme == "light":
             if r10_archive:
                 base = args.base_url.rstrip("/") + "/b0-b1.html"

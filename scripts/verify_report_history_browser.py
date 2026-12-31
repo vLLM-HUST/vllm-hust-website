@@ -17,6 +17,17 @@ HLE_CAP = "data/hle-reasoning-cap-20261230-v1.json"
 HLE_BLIND = "data/hle-blind-review-20261231-v1.json"
 HLE_SUPPLEMENT = "data/hle-supplement-20261231-v1.json"
 HLE_REMAINING = "data/hle-remaining-20261231-v1.json"
+HLE_DECISION = "data/hle-r10-decision-20261231-v1.json"
+DECISION_FAULTS = (
+    "unpublished",
+    "digest",
+    "official",
+    "rebind",
+    "award",
+    "extraction",
+    "scope",
+    "prior",
+)
 REMAINING_FAULTS = ("reference", "gap", "credit")
 R4_REMAINING_FAULTS = (
     *REMAINING_FAULTS,
@@ -234,6 +245,36 @@ def read_hle_remaining(request, base, manifest, previous):
         assert pair["min_gap_pp"] == gap - (b0["split"] + b0["missing"]) / 2
         assert pair["max_gap_pp"] == gap + (b1["split"] + b1["missing"]) / 2
     assert report["rows"] == total and 0 < report["unique_prompts"] <= total
+    ruling = read_diagnostic(request, base, manifest, HLE_DECISION)
+    if ruling is not None:
+        assert (
+            ruling["schema"] == "hle-r10-decision/v1"
+            and ruling["official_changed"] is False
+        )
+        assert ruling["sources"] == {HLE_REMAINING: digests[HLE_REMAINING]}
+        assert ruling["total"] == dict(
+            rows=29, correct=3, incorrect=26, pending=0, adjudicated=1
+        )
+        r = ruling["review"]
+        assert (r["run"], r["track"], r["decision"]) == (
+            "r10B0",
+            "revision",
+            "incorrect",
+        )
+        assert (
+            r["correct_field_present"] is False
+            and r["matches_extracted"] == r["explicit_answers"] == 4
+        )
+        assert r["judge_finish"] == "length" and r["judge_completion_tokens"] == 8192
+        for name, pair in report["pairs"].items():
+            current = ruling["pairs"][name]
+            assert current["gap_pp"] == pair["gap_pp"]
+            for side in ("B0", "B1"):
+                original = pair[side]["correct"]
+                assert current[side] == dict(
+                    correct=original, incorrect=200 - original, pending=0
+                )
+        report = {**report, "_ruling": ruling}
     return report
 
 
@@ -262,6 +303,25 @@ def verify_hle_remaining(parent, report, commit):
     def signed(value):
         return f"{value:+.1f}" if value else "0.0"
 
+    ruling = report.get("_ruling")
+    note = section.locator("[data-hle-decision]")
+    if ruling:
+        expect(note).to_be_visible()
+        expect(section.locator("[data-remaining-bounds]")).to_have_count(0)
+        for item in ("48/200", "64/200", "+8.0", "8192", "correct"):
+            expect(note).to_contain_text(item)
+        expect(note.locator("[data-decision-basis]")).to_contain_text(
+            re.compile("零的对数|logarithm of zero")
+        )
+        expect(note.locator("[data-decision-json]")).to_have_attribute(
+            "href", "./" + HLE_DECISION
+        )
+        expect(note.locator("[data-decision-report]")).to_have_attribute(
+            "href",
+            f"https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/{commit}/reports/hle-r10-decision-20261231/README.md",
+        )
+    else:
+        expect(note).to_have_count(0)
     for key, pair in report["pairs"].items():
         b0, b1 = pair["B0"], pair["B1"]
         gap = signed(pair["gap_pp"])
@@ -272,10 +332,12 @@ def verify_hle_remaining(parent, report, commit):
                 score(b0),
                 score(b1),
                 gap,
-                f"{b0['split'] + b0['missing']} / {b1['split'] + b1['missing']}",
+                "0 / 0"
+                if ruling
+                else f"{b0['split'] + b0['missing']} / {b1['split'] + b1['missing']}",
             ]
         )
-        if pair["min_gap_pp"] != pair["max_gap_pp"]:
+        if not ruling and pair["min_gap_pp"] != pair["max_gap_pp"]:
             bounds = section.locator("[data-remaining-bounds]")
             expect(bounds).to_contain_text(signed(pair["min_gap_pp"]))
             expect(bounds).to_contain_text(signed(pair["max_gap_pp"]))
@@ -483,6 +545,16 @@ def open_invalid_diagnostic(page, base, path, manifest, source, report, fault):
         key = f"{fault}_sha256"
         digest = changed[key]
         changed[key] = ("0" if digest[0] != "0" else "1") + digest[1:]
+    elif fault == "rebind":
+        changed["review"]["run"] = "r10B1"
+    elif fault == "award":
+        changed["review"]["decision"] = "correct"
+    elif fault == "extraction":
+        changed["review"]["correct_field_present"] = True
+    elif fault == "scope":
+        changed["pairs"]["r8"]["B1"]["pending"] = 1
+    elif fault == "prior":
+        changed["sources"][HLE_REMAINING] = "0" * 64
     elif fault == "batch":
         changed["added"]["differences"][1] += 1
     elif fault == "duplicate":
@@ -549,6 +621,13 @@ def open_invalid_diagnostic(page, base, path, manifest, source, report, fault):
         page.locator(
             "#report-history[data-loaded], #comparison-export"
         ).first.wait_for()
+        if source == HLE_DECISION:
+            expect(page.locator("[data-hle-decision]")).to_have_count(0)
+            expect(page.locator("[data-remaining-bounds]")).to_be_visible()
+            expect(page.locator('tr[data-remaining-run="r10"] td').last).to_have_text(
+                "1 / 0"
+            )
+            return
         if source == HLE_REMAINING:
             expect(page.locator("[data-hle-supplement]")).to_be_visible()
             expect(page.locator("[data-hle-remaining]")).to_have_count(0)
@@ -692,6 +771,11 @@ def main():
                 )
             if remaining is not None and "development" in remaining:
                 cases.append((HLE_REMAINING, remaining, "development"))
+            if remaining and "_ruling" in remaining:
+                cases.extend(
+                    (HLE_DECISION, remaining["_ruling"], fault)
+                    for fault in DECISION_FAULTS
+                )
             for source, report, fault in cases:
                 page = context.new_page()
                 page.add_init_script("localStorage.setItem('vllm-hust_lang','zh')")
@@ -852,6 +936,10 @@ def main():
                     page.locator('a[href="#r4-hle-recheck"]').click()
                     expect(page.locator("[data-r4-hle-recheck]")).to_be_in_viewport()
                     page.screenshot(path=str(args.output / f"r4-{lang}-{width}.png"))
+                # A new document cannot rely on native fragment navigation before the archive is ready.
+                day = days[len(days) // 2]
+                page.goto(args.url + f"/report-history.html?archive=1#date-{day}")
+                expect(page.locator(f"#date-{day} h2")).to_be_in_viewport()
                 page.goto(args.url + "/b0-b1.html#method-1")
                 expect(page).to_have_url(args.url + "/b0-b1.html#method-1")
                 catalog = context.request.get(

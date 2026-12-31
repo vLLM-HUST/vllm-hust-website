@@ -29,6 +29,96 @@ async def verify_version_snapshot(page, lang):
         await expect(status).to_contain_text("不是实时" if lang == "zh" else "not live")
 
 
+async def verify_mobile_navigation(browser, url):
+    for locale, blocked in (("en-US", True), ("zh-CN", False)):
+        page = await browser.new_page(
+            viewport={"width": 390, "height": 844}, locale=locale
+        )
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        try:
+            await page.add_init_script(
+                """Object.defineProperty(window, "localStorage", {
+                    get() { throw new DOMException("Storage denied", "SecurityError"); }
+                })"""
+                if blocked
+                else """Storage.prototype.setItem = function () {
+                    throw new DOMException("Storage full", "QuotaExceededError");
+                }"""
+            )
+            await page.goto(f"{url}/dataset-introductions.html")
+            button = page.locator("#navToggle")
+            language = page.locator("#langToggle")
+            title = page.locator("#entry-title")
+            await expect(title).to_have_text(
+                "Test datasets" if blocked else "测试数据集"
+            )
+            await expect(page.locator("#entry-load-status")).to_contain_text(
+                "guides loaded" if blocked else "已加载"
+            )
+            await expect(button).to_have_accessible_name(
+                "Open navigation" if blocked else "打开导航"
+            )
+            await button.click()
+            await language.click()
+            await expect(title).to_have_text(
+                "测试数据集" if blocked else "Test datasets"
+            )
+            await expect(button).to_have_accessible_name(
+                "关闭导航" if blocked else "Close navigation"
+            )
+            await language.press("Tab")
+            await expect(button).to_have_attribute("aria-expanded", "false")
+            await expect(page.locator("#site-navigation")).to_be_hidden()
+            assert await page.evaluate("!document.activeElement.closest('.site-nav')")
+            await button.click()
+            await expect(page.locator(".nav-group[open]")).to_have_count(1)
+            await page.set_viewport_size({"width": 1024, "height": 768})
+            await expect(button).to_have_attribute("aria-expanded", "false")
+            await expect(page.locator(".nav-group[open]")).to_have_count(0)
+            await page.set_viewport_size({"width": 390, "height": 844})
+            await expect(page.locator("#site-navigation")).to_be_hidden()
+            await expect(page.locator("body.nav-menu-open")).to_have_count(0)
+            assert not errors, errors
+        finally:
+            await page.close()
+
+
+async def verify_bonus_history(page, base):
+    url = f"{base.rstrip('/')}/bonus.html?from=engine"
+    dialogs = page.locator("#bonus-content dialog[open]")
+
+    async def current(example):
+        await expect(page).to_have_url(f"{url}#{example}-examples")
+        await expect(dialogs).to_have_count(1)
+        await expect(dialogs).to_have_id(f"{example}-examples")
+
+    await page.goto(f"{url}#internlumina-u2-examples")
+    await current("internlumina-u2")
+    await page.evaluate("location.hash = 'bio-compose-examples'")
+    await current("scientist-vllm")
+    await page.go_back()
+    await current("internlumina-u2")
+    await page.go_forward()
+    await current("scientist-vllm")
+    await page.evaluate("location.hash = 'internlumina-u2'")
+    await expect(dialogs).to_have_count(0)
+    await expect(page).to_have_url(f"{url}#internlumina-u2")
+    await page.go_back()
+    await current("scientist-vllm")
+    await page.keyboard.press("Escape")
+    await expect(page).to_have_url(url)
+    await expect(dialogs).to_have_count(0)
+    await page.reload()
+    await expect(page.locator("#bonus-content")).to_have_attribute("aria-busy", "false")
+    await expect(dialogs).to_have_count(0)
+    await page.evaluate("location.hash = 'swarmevolve-examples'")
+    await current("swarmevolve")
+    await dialogs.locator("header button").click()
+    await expect(page).to_have_url(url)
+    await expect(dialogs).to_have_count(0)
+
+
 async def run(args):
     root = Path(__file__).resolve().parents[1]
     pages = sorted(p.name for p in root.glob("*.html"))
@@ -36,6 +126,7 @@ async def run(args):
     receipts = []
     async with async_playwright() as pw:
         browser = await pw.chromium.launch()
+        await verify_mobile_navigation(browser, args.url)
         semaphore = asyncio.Semaphore(3)
 
         async def inspect(filename, width, lang, theme):
@@ -296,6 +387,8 @@ async def run(args):
                         assert await page.evaluate(
                             "document.documentElement.scrollWidth <= innerWidth + 1"
                         )
+                        if theme == "light":
+                            await verify_bonus_history(page, args.url)
                     if filename == "versions.html":
                         await verify_version_snapshot(page, lang)
                         await expect(

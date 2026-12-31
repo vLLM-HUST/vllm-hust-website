@@ -6351,11 +6351,7 @@
             return;
         }
         const { page } = pagination;
-        const lang = localStorage.getItem('vllm-hust_lang') || 'en';
-        // Build page indicator text (zh: "第 X / Y 页", en: "Page X / Y")
-        const pageText = lang === 'zh'
-            ? `${t('paginationPage')} <strong>${page}</strong> / ${totalPages} &nbsp;(${totalItems} ${t('paginationRows')})`
-            : `${t('paginationPage')} <strong>${page}</strong> / ${totalPages} &nbsp;(${totalItems} ${t('paginationRows')})`;
+        const pageText = `${t('paginationPage')} <strong>${page}</strong> / ${totalPages} &nbsp;(${totalItems} ${t('paginationRows')})`;
         el.innerHTML = `
             <div class="pagination-controls">
                 <button class="pagination-btn" id="pagination-prev" ${page <= 1 ? 'disabled' : ''}>← ${t('paginationPrev')}</button>
