@@ -230,6 +230,33 @@ def trials(data):
     return rows
 
 
+def reconcile(arms, sr):
+    """Resolve SR measurements using the original candidate or frozen control."""
+    refs = {r["publication"]: r for r in sr}
+    require(len(refs) == len(sr), "Duplicate SR record")
+    for row in arms:
+        row["supplement"] = None
+        if row["status"] != "reported_rate_only":
+            continue
+        key = row["source"] + "#" + row["pointer"]
+        ref = refs.pop(key)
+        require(
+            ref["task"] == row["task"] and ref["reported_tok_s"] == row["output_tok_s"],
+            key,
+        )
+        row["supplement"] = ref["check_source"]
+        row.update(
+            requests=ref["check_requests"],
+            output_tokens=ref["check_tokens"],
+            seconds=ref["check_seconds"],
+            checked_tok_s=ref["check_tok_s"],
+            status="reused_control_verified"
+            if ref["status"] == "reused_control_verified"
+            else "supplement_verified",
+        )
+    require(not refs, "Unlinked SR evidence")
+
+
 def calculate(root):
     catalog = load(root / "records.json")
     pairs, rates, (archives, changes) = runpy.run_path(str(root / "recompute.py"))[
@@ -247,15 +274,23 @@ def calculate(root):
             "Pair arithmetic",
         )
     arms = runpy.run_path(str(root / "arms.py"))["collect"](root)
+    sr_checks = runpy.run_path(str(root / "sr_rates.py"))
+    sr = sr_checks["collect"](root)
+    reconcile(arms, sr)
+    pair_checks = runpy.run_path(str(root / "pair_inputs.py"))
+    inputs = pair_checks["collect"](root, catalog, pairs, sr)
     hle = runpy.run_path(str(root / "hle.py"))
     data = root / "data"
     matrix, validation = matrices(data)
     result = {
         "ratios": pairs,
+        "pair_inputs": inputs,
         "measurements": arms,
-        "sr_inputs": runpy.run_path(str(root / "sr_rates.py"))["collect"](root),
+        "sr_inputs": sr,
+        "sr_additional": sr_checks["additional"](root),
         "hle": hle["collect"](root),
-        "hle_diagnostics": hle["diagnostics"](root),
+        "hle_diagnostics": hle["diagnostics"](root)
+        + pair_checks["diagnostic_rows"](root),
         "accuracy": matrix,
         "validation": validation,
         "leaderboard": leaderboards(data),
@@ -264,9 +299,12 @@ def calculate(root):
     stats = dict(
         rows={k: len(v) for k, v in result.items()},
         token_time_checks=rates,
+        full_pair_side_checks=2 * len(inputs),
+        diagnostic_unresolved=sum(x["unresolved"] for x in result["hle_diagnostics"]),
         archive_fields=archives,
         c15_deltas=changes,
         measurement_status=dict(Counter(r["status"] for r in arms)),
+        sr_status=dict(Counter(r["status"] for r in sr)),
         validation_status=dict(Counter(r["status"] for r in validation)),
     )
     return {name + ".csv": csv_bytes(rows) for name, rows in result.items()}, stats
@@ -293,6 +331,11 @@ def verify(root, seal=SEAL):
     print("PASS", info["publication"])
     print("CSV rows:", stats["rows"])
     print("Measurement status:", stats["measurement_status"])
+    print(
+        "Paired rates checked from output counts and elapsed time:",
+        stats["full_pair_side_checks"],
+    )
+    print("SR evidence:", stats["sr_status"])
     print("Validation cells:", stats["validation_status"])
     print(
         "See results/. Missing values stay blank. Arithmetic and coverage checks only."

@@ -25,19 +25,26 @@ CSV。可以重复运行。若文件不一致，原文件会保留，请在新�
 
 @COUNTS@
 
-- ratios 比较输出吞吐。变化率按候选与对照的差值除以对照计算，以百分比展示。单卡费率与用卡数均相同时，单位成本比为对照吞吐 ÷ 候选吞吐。两列 recomputed 标明是否由 token
-  数和计时独立复算。
-- measurements 按版本、任务和运行侧列出 B0/B1 等数据。单臂、正式配对与开发对照不可拼接。rate_verified 表示核过输出数和实际耗时。reported_rate_only
-  只保留报告速率。interval_arithmetic_verified 仅核算量区间的算术，timing_only_4.1_ineligible 不具备有效算量。SWE 与 Terminal
-  的回放吞吐不代表解题通过率。不同表可能引用同一轮实验。
-- sr_inputs 继续核查 measurements 中只给速率的 SR 数据。sr1_csv_count_and_report_clock
-  用请求统计和报告计时复算。matching_control_metrics_only 只说明公开对照指标相符，未证明来自同一份封存。missing
-  开头的状态列明缺少计数、计时或两者。未用报告速率反推输入。
+- 推荐先看 pair_inputs。每组都有两侧输出 token
+  数、秒数、公布速率、复算速率与来源。变化率按候选与对照的差值除以对照计算，以百分比展示。单卡费率与用卡数均相同时，单位成本比为对照吞吐除以候选吞吐。verified_at_published_precision
+  表示按原表的小数位核对。
+- ratios 保留轻量版的显示精度。两列 recomputed 只说明单用 records.json 能否重算速率。完整包用附加证据逐侧复算，详见
+  pair_inputs。两个表的变化率可能因原表舍入有细微差异。
+- measurements 按版本、任务和运行侧列出 B0/B1 等数据。单臂、正式配对与开发对照不可拼接。rate_verified
+  表示核过输出数和实际耗时，supplement_verified 使用补充来源，reused_control_verified
+  表示核对了复用的原始对照。interval_arithmetic_verified 仅核算量区间的算术，timing_only_4.1_ineligible 不具备有效算量。SWE 与
+  Terminal 的回放吞吐不代表解题通过率。不同表可能引用同一轮实验。
+- sr_inputs 逐行说明 SR 的复算依据。分别用 SR1 请求分布、SR2 和 SR4
+  归档的输出长度分布及原始计时核对吞吐。复用的对照核对原始封存摘要，不重复计算为新实验。sr_additional 单列 SR2 早期 C8、SR4 无配对的 C1 和裁判流量。SR2
+  裁判只有复算速率，传输量包括未解析响应，不能作为有效判分数。
+- data/extra/sr/paired.json 收录项目对照、PegaFlow 的延迟和裁判统计、单独的 C8 阶段以及 GDN 的 MMLU
+  摘要。固定观测窗只计窗内输出，另列排空数。连续请求的正式阶段包含排空。各记录保留原计时口径。
 - data/extra/reports 是基准仓库中 B0、B1 和 R8 至 R11 等归档的补充数字摘编。按 index.json 中的 SHA-256 对照
   snapshot.json，空值可能表示源文件本来为空或文本未导出。多个来源存在重叠，测量资格和最终成绩以官网对应版本为准。
-- R5 在服务就绪前失败。R10 初版 4.1 沿用连续写回 V2 结果，后续补丁对照单列。初版 4.3 归档只有阶段汇总和已报窗口比，不能从中恢复逐窗口分位数。修订版的 32K
-  全部窗口可核对。未将候选实验替换成正式结果。
-- hle 分列原始、复判、补充三种口径。hle_diagnostics 是独立诊断，未决项不补分。accuracy 另核指定数据集矩阵的分组正确数和分母。
+- R5 在服务就绪前失败。R10 初版 4.1 沿用连续写回 V2 结果，后续补丁对照单列。初版 4.3
+  归档只有阶段汇总和已报窗口比，整段吞吐可重算。缺少早期逐窗计数和时钟，无法独立恢复逐窗口分位数。修订版的 32K 全部窗口可核对。未将候选实验替换成正式结果。
+- hle 分列原始、复判、补充三种口径。hle_diagnostics 单列控制器、BF16 和 PegaFlow 的独立诊断，保留未决项，不补分。accuracy
+  另核指定数据集矩阵的分组正确数和分母。
 - validation 逐项保留
   passed、baseline_only、not_tested、not_applicable。未测、缺少候选和不适用均不填零。不同契约的同名任务分别列出。leaderboard
   逐项列出已发布指标，未重新评定参榜资格。trials 保留失败记录。
@@ -53,8 +60,10 @@ with this snapshot. Outputs in results can be regenerated without overwriting di
 The source inventory distinguishes published digests from sanitized exports. The tables cover paired
 arithmetic, individual measurements, HLE grading stages and separate diagnostics, dataset quality
 and coverage, published leaderboard metrics and tuning trials. Blanks indicate missing or
-inapplicable fields. Shared observations are not independent trials. Reported-only rates lack counts
-or times. No hardware qualification, inference, answer grading or official score change is
-performed.
+inapplicable fields. Shared observations are not independent trials. Use pair_inputs for rates
+rebuilt from counts and elapsed times. The flags in ratios refer only to the lightweight export.
+Rounded published rates may yield slightly different deltas. The SR tables identify reused controls
+and distinguish judge traffic. No hardware qualification, inference, answer grading or official
+score change is performed.
 
 Benchmark revision · @REVISION@

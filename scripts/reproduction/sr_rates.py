@@ -1,13 +1,14 @@
-"""Recover missing SR1 rate inputs and cross-check reused r8 controls.
+"""Recover SR rate inputs and cross-check reused r8 controls.
 
 Additional checks only. The primary release table and SR status stay unchanged.
-A matching control is not an independent measurement or a verified shared seal.
+Control reuse is established by source identifiers, independently of the rate.
 """
 
 import csv
 import hashlib
 import json
 import math
+import re
 from collections import Counter
 
 SR1 = "b1-sr1-20261118"
@@ -94,9 +95,60 @@ def prepare(reports):
             for p in (a, b, c)
         },
         sr1=groups,
+        control_seals={
+            "mmlu": sr1["mmlu_pro_pair"]["r8"]["seal_sha256"],
+            "sr2_c8": sr1["continuous_pair"]["r8"]["seal_sha256"],
+            "sr4_c8": [v["baseline_seal"] for v in sr4["c8_verification"]],
+            **{
+                r["id"]: r["arms"][1]["source_seal_sha256"]
+                for r in json.loads(
+                    (
+                        reports / "r8-fixed-five-20261118/summary-public-v2.json"
+                    ).read_bytes()
+                )["measurements"][1:]
+            },
+        },
+        sr4_seals={
+            **{k: v["seal_sha256"] for k, v in sr4["five_suite_verification"].items()},
+            "run1": sr4["c8_verification"][0]["candidate_seal"],
+            "run2": sr4["c8_verification"][1]["candidate_seal"],
+        },
         sr4_r8_controls={r["id"]: r["arms"][0] for r in sr4["rows"][1:5]},
         c1_candidate_only=sr4["c1_candidate_only"],
     )
+
+
+def recover(record, arm, where):
+    """Recount output lengths and compare to the independent published rate."""
+    hist = record["output_length_histogram"]
+    require(
+        hist
+        and all(
+            len(pair) == 2 and all(type(x) is int and x > 0 for x in pair)
+            for pair in hist
+        ),
+        where,
+    )
+    require([x[0] for x in hist] == sorted({x[0] for x in hist}), where)
+    count = sum(n for _, n in hist)
+    tokens = sum(length * n for length, n in hist)
+    seconds = record["duration_seconds"]
+    require(count == record["requests"] == arm.get("requests", count), where)
+    require(
+        tokens == record["output_tokens"] == arm.get("output_tokens", tokens), where
+    )
+    require(seconds > 0 and seconds == arm.get("duration_seconds", seconds), where)
+    require(
+        record["reported_rate"] == arm[RATE]
+        and math.isclose(tokens / seconds, arm[RATE], rel_tol=1e-11),
+        where,
+    )
+    for key in ("archive_sha256", "source_seal_sha256"):
+        require(re.fullmatch("[0-9a-f]{64}", record[key]), where)
+    return tokens, seconds
+
+
+RECOVERED = "data/extra/sr/candidates.json"
 
 
 def collect(root):
@@ -143,6 +195,18 @@ def collect(root):
         sum(r["requests"] for g in extra["sr1"].values() for r in g.values()) == 1251,
         SR1,
     )
+    candidates = read(RECOVERED)
+    require(candidates["schema"] == "sr-rate-inputs-v1", RECOVERED)
+    baselines = {
+        (series, task): v
+        for series, group in candidates["reused_controls"].items()
+        for task, v in group.items()
+    }
+    extra_arms = {
+        (series, task): v
+        for series, group in candidates["observations"].items()
+        for task, v in group.items()
+    }
     results = []
     for i, entry in enumerate(entries):
         for j, row in enumerate(entry["rows"]):
@@ -154,28 +218,33 @@ def collect(root):
                     continue
                 task = row["id"]
                 label = f"{WEB}#/entries/{i}/rows/{j}/arms/{k}"
-                tokens = seconds = rate = source = None
-                status = (
-                    "missing_duration"
-                    if "output_tokens" in arm
-                    else (
-                        "missing_token_count"
-                        if "duration_seconds" in arm
-                        else "missing_count_and_duration"
-                    )
-                )
+                seal = None
                 if i == 0:
                     tokens, seconds, source = observed[
                         ("r8" if k == 0 else "sr1", task)
                     ]
                     status = "sr1_csv_count_and_report_clock"
                 elif k == 0:
-                    # No run identity is inferred from numeric equality. Link the
-                    # corroborating report and leave the original columns intact.
-                    status = "matching_control_metrics_only"
+                    raw = baselines.pop((entry["id"], task))
+                    seal = raw["source_seal_sha256"]
+                    proof = extra["control_seals"]
+                    if i == 1:
+                        expected = proof["sr2_c8" if task in TASKS[1:] else task]
+                    else:
+                        expected = proof["sr4_c8"][int(task.endswith("-repeat"))]
+                        require(
+                            raw["report_sha256"]
+                            == read(R8)["evidence"]["analysis"]["sha256"],
+                            label,
+                        )
+                    require(
+                        seal == expected and raw["reported_rate"] == arm[RATE], label
+                    )
+                    status = "reused_control_verified"
                     if i == 1 and task in TASKS:
                         other = entries[0]["rows"][TASKS.index(task)]["arms"][0]
                         require(other == arm, label)
+                        other = extra["sr1"]["r8"][task]
                         tokens, seconds, source = observed[("r8", task)]
                     elif i == 1:
                         other = extra["sr4_r8_controls"][task]
@@ -202,10 +271,51 @@ def collect(root):
                         tokens = other["output_tokens"]
                         seconds = other["cohort_wall_seconds"]
                         source = f"{R8}#/groups/B1/{baseline}"
-                if source:
-                    require(seconds > 0 and tokens > 0, source)
-                    rate = tokens / seconds
-                    require(math.isclose(rate, arm[RATE], rel_tol=1e-11), label)
+                    require(
+                        tokens == raw["output_tokens"]
+                        and seconds == raw["duration_seconds"]
+                        and raw["requests"] == other["requests"],
+                        label,
+                    )
+                else:
+                    source = f"{RECOVERED}#/observations/{entry['id']}/{task}"
+                    raw = extra_arms.pop((entry["id"], task))
+                    require(raw["variant"] == row["variant"], source)
+                    seal = raw["source_seal_sha256"]
+                    if i == 2:
+                        profile = {
+                            "hle": "hle-solver",
+                            "frontier": "frontier-solver",
+                            "terminal": "terminal-trace",
+                            "swe": "swe-trace",
+                        }.get(task, "run2" if task.endswith("-repeat") else "run1")
+                        require(seal == extra["sr4_seals"][profile], source)
+                    tokens, seconds = recover(raw, arm, source)
+                    status = "archive_count_and_report_clock"
+                require(seconds > 0 and tokens > 0, source)
+                n_requests = (
+                    extra["sr1"]["r8" if k == 0 else "sr1"][task]["requests"]
+                    if i == 0
+                    else raw["requests"]
+                )
+                require(
+                    n_requests == arm.get("requests", n_requests) and n_requests > 0,
+                    label,
+                )
+                if task in ("mmlu", "hle", "frontier", "swe", "terminal"):
+                    require(
+                        n_requests
+                        == {
+                            "mmlu": 200,
+                            "hle": 200,
+                            "frontier": 160,
+                            "swe": 64,
+                            "terminal": 48,
+                        }[task],
+                        label,
+                    )
+                rate = tokens / seconds
+                require(math.isclose(rate, arm[RATE], rel_tol=1e-11), label)
                 results.append(
                     dict(
                         series=entry["id"],
@@ -218,21 +328,67 @@ def collect(root):
                         published_seconds=arm.get("duration_seconds"),
                         status=status,
                         check_source=source,
+                        source_seal_sha256=seal,
+                        check_requests=n_requests,
                         check_tokens=tokens,
                         check_seconds=seconds,
                         check_tok_s=rate,
                     )
                 )
+    require(not extra_arms and not baselines, RECOVERED)
     stats = Counter(r["status"] for r in results)
     require(
         stats
         == {
             "sr1_csv_count_and_report_clock": 6,
-            "matching_control_metrics_only": 11,
-            "missing_count_and_duration": 7,
-            "missing_duration": 4,
-            "missing_token_count": 4,
+            "reused_control_verified": 11,
+            "archive_count_and_report_clock": 15,
         },
         WEB,
     )
     return results
+
+
+def additional(root):
+    """List the separately archived C8 v2, unpaired C1 and judge traffic."""
+    path = "data/extra/sr/additional.json"
+    data = json.loads((root / path).read_bytes())
+    c1 = json.loads((root / EVIDENCE).read_bytes())["c1_candidate_only"]
+    require(set(data) == {"sr2_v2", "sr4_c1", "sr4_judge"}, path)
+    rows = []
+    for group, profiles in data.items():
+        for task, row in profiles.items():
+            judged = task.endswith("-judge")
+            if judged:
+                require(row["resolved"] + row["unresolved"] == row["requests"], task)
+            rate = row["reported_rate"]
+            observed = row["output_tokens"] / row["duration_seconds"]
+            if rate is None:
+                require(judged and group == "sr2_v2", task)
+            if group == "sr4_c1":
+                require(
+                    rate == c1[task][RATE] and row["requests"] == c1[task]["requests"],
+                    task,
+                )
+            tokens, seconds = recover(
+                dict(row, reported_rate=rate if rate is not None else observed),
+                {RATE: rate if rate is not None else observed},
+                path,
+            )
+            rows.append(
+                dict(
+                    group=group,
+                    task=task,
+                    traffic="judge" if judged else "generation",
+                    requests=row["requests"],
+                    output_tokens=tokens,
+                    seconds=seconds,
+                    reported_tok_s=rate,
+                    checked_tok_s=observed,
+                    resolved=row.get("resolved"),
+                    unresolved=row.get("unresolved"),
+                    source=path + "#/" + group + "/" + task,
+                )
+            )
+    require(len(rows) == 8, path)
+    return rows

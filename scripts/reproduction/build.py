@@ -21,6 +21,13 @@ CONTEXT = "reports/r10-3072-context-20261124/summary.json"
 CONTEXT_SHA = "e447eb84322749118b44735c174cdd0023a0e638a4b35f6f4fde01fc936afc2e"  # pragma: allowlist secret - report digest
 
 
+SR_FILES = {
+    "additional.json": "118d219d79a6248c8029c0b104780480eb4841fbe2629ab1f40a14ddb932736a",  # pragma: allowlist secret - measurement source digest
+    "candidates.json": "6fb53a317df859d3878d95c5909f6fa96802105d384fdaf740938bbb2afbed7b",  # pragma: allowlist secret - measurement source digest
+    "paired.json": "f032619395c3f1c23a10ba77e7eb34e295bb0874c17ff82dcb30bafd40b4423f",  # pragma: allowlist secret - measurement source digest
+}
+
+
 def write_guide(dest, info):
     rows = json.loads((dest / "records.json").read_bytes())["records"]
     lines = [
@@ -79,7 +86,13 @@ def prepare_inputs(site, bench, policy, dest):
     (dest / "data/extra/sr/evidence.json").write_bytes(
         encode(sr_prepare(bench / "reports"))
     )
-    for name in ["arms.py", "hle.py", "sr_rates.py"]:
+    for name, digest in SR_FILES.items():
+        source = "reports/sr-rate-inputs-v1/" + name
+        archived = (bench / source).read_bytes()
+        require(sha(archived) == digest, source)
+        info["extra_reports"][source] = digest
+        (dest / "data/extra/sr" / name).write_bytes(archived)
+    for name in ["arms.py", "hle.py", "sr_rates.py", "pair_inputs.py"]:
         shutil.copyfile(HERE / name, dest / name)
     results, stats = calculate(dest)
     info["checks"] = stats

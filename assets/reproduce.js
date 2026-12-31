@@ -10,8 +10,8 @@
       manifest: '查看发布清单', small: '仅复算 80 组吞吐对照',
       verify: '① 下载后在文件所在目录打开终端，运行下方命令。请比对上面的 SHA-256，摘要不一致时不要运行包内脚本。',
       unpack: '② 完整解压到可写的空目录。在含有 verify.py 的目录打开终端，使用 Python 3.10 或更高版本运行下方命令。Windows 也可将 python 换成 py，macOS 和 Linux 可用 python3。无需联网、登录或安装依赖。',
-      done: '③ 看到 PASS 后打开 results 文件夹。程序会逐文件核验、复算并与 expected 中的样例核对。可以重复执行，已有不同结果时会停止，保留原文件。失败时请在新目录解压重试。',
-      limits: 'sources.csv 逐项标明哪些文件随包导出，哪些仅保留来源。缺值保留为空。图文、人员资料和示例不作为测量输入。单臂、开发对照和失败试验分列，完整硬件复跑仍需相应授权。控制器与 BF16 诊断的 HLE 未决项另列，不并入正式成绩。',
+      done: '③ 看到 PASS 后打开 results 文件夹，先看 pair_inputs.csv。程序会逐文件核验、复算并与 expected 中的样例核对。可以重复执行，已有不同结果时会停止，保留原文件。失败时请在新目录解压重试。',
+      limits: 'sources.csv 逐项标明哪些文件随包导出，哪些仅保留来源。缺值保留为空。图文、人员资料和示例不作为测量输入。单臂、开发对照和失败试验分列，完整硬件复跑仍需相应授权。控制器、BF16 与 PegaFlow 的 HLE 未决项另列，不并入正式成绩。',
       kitError: '完整包的版本或清单暂时无法核对，请刷新重试。下方仍可单独下载轻量复算文件。', find: '查找记录', placeholder: '搜索版本、项目或编号',
       all: '全部', config: '配置与协议', project: '项目实测与说明', report: '报告摘编', release: '发行记录', context: '仅有相关资料',
       scope: '使用范围', save: '下载本条 JSON', reference: '查看相关公开资料 ↗', permalink: '本条固定链接',
@@ -31,7 +31,7 @@
       manifest: 'Release manifest', small: 'Only the 80 throughput comparisons',
       verify: '1. Open a terminal in the download directory and run this command. Compare the output with the SHA-256 above before running any bundled code.',
       unpack: '2. Extract everything to an empty writable directory. In the directory containing verify.py, use Python 3.10 or later. Replace python with py on Windows or python3 on macOS and Linux if needed. No sign-in, network or third-party packages are required.',
-      done: '3. After PASS, open results. The program checks the input files and compares the calculations with expected. Reruns preserve different files and stop on a mismatch. Extract to a fresh directory to try again.',
+      done: '3. After PASS, open results. Start with pair_inputs.csv for the full calculation. The program checks the input files and compares the calculations with expected. Reruns preserve different files and stop on a mismatch. Extract to a fresh directory to try again.',
       limits: 'See sources.csv for coverage and exclusions. Missing values stay blank. Presentation assets, personal information and examples are excluded from measurement inputs. Single arms, development comparisons, failures and unresolved HLE diagnostics are kept separate. Hardware reruns still require access.',
       kitError: 'The full package manifest could not be verified. Refresh to retry, or download the smaller files below.', find: 'Find a record', placeholder: 'Search by version, project or number',
       all: 'All', config: 'Configurations', project: 'Project results', report: 'Report extracts', release: 'Releases', context: 'Related material only',
@@ -115,6 +115,10 @@
     $('kit-coverage').textContent = zh
       ? mib + ' · ' + count.measurements + ' 条单臂记录、' + count.ratios + ' 组吞吐对照、' + count.hle + ' 组 HLE 与 ' + count.hle_diagnostics + ' 组独立诊断，另附分组准确率、数据集验证、排行榜和调优实验。'
       : mib + ' · ' + count.measurements + ' arm records, ' + count.ratios + ' paired comparisons, ' + count.hle + ' HLE groups and ' + count.hle_diagnostics + ' separate diagnostics, plus accuracy, validation, leaderboard and tuning tables.';
+    const checked = kit.checks.full_pair_side_checks;
+    $('kit-evidence').textContent = zh
+      ? '对照组和候选组共 ' + checked + ' 条吞吐记录，均可用输出 token 数和实测耗时复算。轻量版只用原目录，部分速率经过舍入。R10 初版可复算整段吞吐，缺少逐窗计时。原版 4.1 未通过算量核验的记录只保留计时。'
+      : 'All ' + checked + ' rates in the comparisons can be checked from measured output counts and elapsed time. The smaller download uses the original published precision. Early R10 has full-phase rates only. Failed 4.1 accounting checks remain timing-only.';
     $('kit-scope').textContent = zh
       ? '历史验证矩阵共 ' + count.validation + ' 个指标格，含 ' + states.passed + ' 个通过、' + states.baseline_only + ' 个仅基线、' + states.not_tested + ' 个未测、' + states.not_applicable + ' 个不适用。各批次有重叠，不能相加为独立试验。'
       : 'Across historical validation matrices, ' + states.passed + ' cells passed, ' + states.baseline_only + ' have only a baseline, ' + states.not_tested + ' were not tested and ' + states.not_applicable + ' are not applicable. Repeated records are not independent trials.';
@@ -131,7 +135,7 @@
           meta.manifest_sha256 !== manifestHash || meta.policy !== publication.projection.revision || meta.manifest_entries !== publication.files.length ||
           !Number.isSafeInteger(meta.bytes) || meta.bytes <= 0 || !/^[a-f0-9]{64}$/.test(meta.sha256) ||
           meta.command !== 'python -I -B -X utf8 verify.py' || !meta.checks?.rows?.measurements ||
-          !meta.checks.validation_status) throw Error('Wrong archive');
+          !meta.checks.validation_status || meta.checks.full_pair_side_checks !== 2*meta.checks.rows.ratios || meta.checks.rows.pair_inputs !== meta.checks.rows.ratios) throw Error('Wrong archive');
       kit = meta;
       $('kit-hash').textContent = 'SHA-256  ' + meta.sha256;
       $('kit-command').textContent = meta.command;
