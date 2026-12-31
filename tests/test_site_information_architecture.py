@@ -51,6 +51,21 @@ def test_engine_explains_mod_first_focus_and_two_supporting_forks() -> None:
     assert "独立的推理引擎" not in HOME
 
 
+def test_homepage_credits_the_group_in_static_bilingual_copy() -> None:
+    data = HOME.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)
+    group = json.loads(data[0])["maintainer"]
+    assert group["@id"] == "https://me.sage.org.ai/team.html#research-group"
+    assert group["url"] == "https://me.sage.org.ai/team.html"
+    byline = HOME.split('id="home-maintainer"', 1)[1].split("</p>", 1)[0]
+    research = HOME.split('id="group-research"', 1)[1].split("</div>", 1)[0]
+    for lang, key in (("en", "name"), ("zh-CN", "alternateName")):
+        credit = byline.split(f'<span lang="{lang}">', 1)[1].split("</span>", 1)[0]
+        assert f'<a href="{group["url"]}">{group[key]}</a>' in credit
+        copy = research.split(f'<p lang="{lang}">', 1)[1].split("</p>", 1)[0]
+        assert group[key] in copy
+        assert all(name in copy for name in ("CGCL", "vLLM-HUST", "BidKV", "LatchMoE"))
+
+
 def test_performance_navigation_keeps_three_steps_and_separate_bonus() -> None:
     groups = SITE_JS.split("const NAV_GROUPS =", 1)[1].split("function navLink", 1)[0]
     performance = groups.split("id: 'performance'", 1)[1].split("id: 'community'", 1)[0]
