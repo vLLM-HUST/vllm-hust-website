@@ -16,6 +16,16 @@ RECHECK = "data/hle-judge-recheck-20261230-v1.json"
 HLE_CAP = "data/hle-reasoning-cap-20261230-v1.json"
 HLE_BLIND = "data/hle-blind-review-20261231-v1.json"
 HLE_SUPPLEMENT = "data/hle-supplement-20261231-v1.json"
+HLE_REMAINING = "data/hle-remaining-20261231-v1.json"
+REMAINING_FAULTS = ("reference", "gap", "credit")
+R4_REMAINING_FAULTS = (
+    *REMAINING_FAULTS,
+    "unpublished",
+    "missing",
+    "digest",
+    "parent",
+    "official",
+)
 SUPPLEMENT_FAULTS = ("missing", "source", "verdict")
 R4_SUPPLEMENT_FAULTS = (*SUPPLEMENT_FAULTS, "unpublished", "digest", "scores")
 R4_BLIND_FAULTS = (
@@ -156,6 +166,146 @@ def read_hle_supplement(request, base, manifest, evidence, blind):
             counts = track["rejudged"]
             assert 0 <= score[name] - counts["correct"] <= counts["unresolved"]
     return report
+
+
+def read_hle_remaining(request, base, manifest, previous):
+    report = read_diagnostic(request, base, manifest, HLE_REMAINING)
+    if report is None:
+        return None
+    assert report["schema"] == "hle-remaining/v1" and previous
+    assert report["official_changed"] is False and report["date"] == previous["date"]
+    assert report["denominator"] == previous["denominator"] == 200
+    digests = {f["website_path"]: f["sha256"] for f in manifest["files"]}
+    source_paths = {
+        HLE_SUPPLEMENT,
+        "data/engine-release-history-v1.json",
+        "data/five-datasets-r6-20261114/summary-public-v3.json",
+        "data/r11-comparison-coverage-v1.json",
+        "data/r10-native-rms-fixed-five-20261121/summary.json",
+        "data/r10-contiguous-restore-fixed-five-20261121/summary.json",
+    }
+    if "development" in report:
+        source_paths.add("data/sr-development-results-v1.json")
+        dev = report["development"]
+        ref = report["pairs"]["r8"]["B1"]
+        assert dev["control"] == "B1-r8"
+        assert (
+            ref["original"]
+            == ref["correct"]
+            == dev["control_correct"]
+            == dev["sr2"]["correct"]
+        )
+        assert ref["unresolved"] == ref["added_incorrect"] == 1
+        for tag, expected in (("sr2", 0), ("sr4", 1)):
+            sr = dev[tag]
+            assert (
+                expected
+                == sr["unresolved"]
+                == sr["added_correct"] + sr["added_incorrect"] + sr["split"]
+            )
+            assert sr["original"] + sr["added_correct"] == sr["correct"]
+    assert set(report["sources"]) == source_paths
+    for path, sha in report["sources"].items():
+        assert sha == digests[path]
+    assert set(report["pairs"]) == set(previous["references"]) | {
+        "r10initial",
+        "r10native",
+        "r10stable",
+    }
+    total = 0
+    for key, pair in report["pairs"].items():
+        for side in ("B0", "B1"):
+            arm = pair[side]
+            if key in previous["references"]:
+                ref = previous["references"][key][side]
+                assert (arm["original"], arm["unresolved"]) == (
+                    ref["correct"],
+                    ref["unresolved"],
+                )
+            assert arm["unresolved"] == sum(
+                arm[k] for k in ("added_correct", "added_incorrect", "missing", "split")
+            )
+            assert arm["correct"] == arm["original"] + arm["added_correct"]
+            total += arm["unresolved"]
+        b0, b1 = pair["B0"], pair["B1"]
+        assert pair["original_gap_pp"] == (b1["original"] - b0["original"]) / 2
+        gap = (b1["correct"] - b0["correct"]) / 2
+        assert pair["gap_pp"] == gap
+        assert pair["min_gap_pp"] == gap - (b0["split"] + b0["missing"]) / 2
+        assert pair["max_gap_pp"] == gap + (b1["split"] + b1["missing"]) / 2
+    assert report["rows"] == total and 0 < report["unique_prompts"] <= total
+    return report
+
+
+def verify_hle_remaining(parent, report, commit):
+    section = parent.locator("[data-hle-supplement] [data-hle-remaining]")
+    if report is None:
+        expect(section).to_have_count(0)
+        return
+    expect(section).to_be_visible()
+    expect(section.locator("[data-remaining-json]")).to_have_attribute(
+        "href", "./" + HLE_REMAINING
+    )
+    expect(section.locator("[data-remaining-report]")).to_have_attribute(
+        "href",
+        f"https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/{commit}/"
+        "reports/hle-remaining-20261231/README.md",
+    )
+    expect(section.locator("tr[data-remaining-run]")).to_have_count(
+        len(report["pairs"])
+    )
+
+    def score(arm):
+        prefix = f"{arm['original']} → " if arm["added_correct"] else ""
+        return prefix + f"{arm['correct']}/200 ({arm['correct'] / 2:.1f}%)"
+
+    def signed(value):
+        return f"{value:+.1f}" if value else "0.0"
+
+    for key, pair in report["pairs"].items():
+        b0, b1 = pair["B0"], pair["B1"]
+        gap = signed(pair["gap_pp"])
+        if pair["gap_pp"] != pair["original_gap_pp"]:
+            gap = signed(pair["original_gap_pp"]) + " → " + gap
+        expect(section.locator(f'tr[data-remaining-run="{key}"] td')).to_have_text(
+            [
+                score(b0),
+                score(b1),
+                gap,
+                f"{b0['split'] + b0['missing']} / {b1['split'] + b1['missing']}",
+            ]
+        )
+        if pair["min_gap_pp"] != pair["max_gap_pp"]:
+            bounds = section.locator("[data-remaining-bounds]")
+            expect(bounds).to_contain_text(signed(pair["min_gap_pp"]))
+            expect(bounds).to_contain_text(signed(pair["max_gap_pp"]))
+    development = section.locator("[data-remaining-development]")
+    if "development" in report:
+        dev = report["development"]
+        sr4 = dev["sr4"]
+        outcome = (
+            r"仍未决|remains pending"
+            if sr4["split"]
+            else r"均判对|marked it correct"
+            if sr4["added_correct"]
+            else r"均判错|marked it incorrect"
+        )
+        expect(development).to_contain_text(re.compile(outcome))
+        for value in (
+            "R8 B1",
+            "SR2 v2",
+            "SR4",
+            f"{dev['control_correct']}/200",
+            f"{sr4['correct']}/200",
+            f"{(sr4['correct'] - dev['control_correct']) / 2:.1f}",
+        ):
+            expect(development).to_contain_text(value)
+    else:
+        expect(development).to_have_count(0)
+    for key in ("rows", "unique_prompts"):
+        expect(section.locator("[data-remaining-review]")).to_contain_text(
+            str(report[key])
+        )
 
 
 def verify_hle_supplement(parent, report, commit):
@@ -340,6 +490,22 @@ def open_invalid_diagnostic(page, base, path, manifest, source, report, fault):
         second.update(run=first["run"], probe=first["probe"])
     elif fault == "passes":
         changed["passes"] = 1
+    elif fault == "reference":
+        # Shift both arms together to preserve gaps, but break the frozen comparison.
+        for side in ("B0", "B1"):
+            arm = changed["pairs"]["r11"][side]
+            arm["original"] += 1
+            arm["correct"] += 1
+    elif fault == "gap":
+        changed["pairs"]["r10"]["min_gap_pp"] -= 0.5
+    elif fault == "credit":
+        changed["pairs"]["r10"]["B0"]["added_correct"] += 1
+    elif fault == "parent":
+        changed["sources"][HLE_SUPPLEMENT] = "0" * 64
+    elif fault == "development":
+        changed["development"]["control"] = "B0"
+    elif fault == "official":
+        changed["official_changed"] = True
     elif fault == "scores":
         changed["score_updates"] += 1
     elif fault == "source":
@@ -383,6 +549,10 @@ def open_invalid_diagnostic(page, base, path, manifest, source, report, fault):
         page.locator(
             "#report-history[data-loaded], #comparison-export"
         ).first.wait_for()
+        if source == HLE_REMAINING:
+            expect(page.locator("[data-hle-supplement]")).to_be_visible()
+            expect(page.locator("[data-hle-remaining]")).to_have_count(0)
+            return
         expect(
             page.locator('[data-detail="hle-supplement"], [data-hle-supplement]')
         ).to_have_count(0)
@@ -503,6 +673,7 @@ def main():
         supplement = read_hle_supplement(
             context.request, args.url, manifest, evidence, blind
         )
+        remaining = read_hle_remaining(context.request, args.url, manifest, supplement)
         if cap is not None:
             assert evidence and cap["decisions_sha256"] == evidence["decisions_sha256"]
             cases = [(HLE_CAP, cap, fault) for fault in CAP_FAULTS]
@@ -515,6 +686,12 @@ def main():
                     (HLE_SUPPLEMENT, supplement, fault)
                     for fault in R4_SUPPLEMENT_FAULTS
                 )
+            if remaining is not None:
+                cases.extend(
+                    (HLE_REMAINING, remaining, fault) for fault in R4_REMAINING_FAULTS
+                )
+            if remaining is not None and "development" in remaining:
+                cases.append((HLE_REMAINING, remaining, "development"))
             for source, report, fault in cases:
                 page = context.new_page()
                 page.add_init_script("localStorage.setItem('vllm-hust_lang','zh')")
@@ -528,7 +705,14 @@ def main():
                     fault,
                 )
                 verify_recheck(page, evidence, "zh")
-                if source in (HLE_BLIND, HLE_SUPPLEMENT) or fault == "ledger":
+                if source == HLE_REMAINING:
+                    verify_hle_supplement(
+                        page.locator(ARCHIVE), supplement, manifest["commit"]
+                    )
+                if (
+                    source in (HLE_BLIND, HLE_SUPPLEMENT, HLE_REMAINING)
+                    or fault == "ledger"
+                ):
                     verify_cap_section(
                         page.locator(ARCHIVE + ' [data-hle-cap="r4"]'),
                         cap,
@@ -536,10 +720,16 @@ def main():
                         "zh",
                         "r4B0",
                         "r4B1",
-                        blind=blind if source == HLE_SUPPLEMENT else None,
+                        blind=blind
+                        if source in (HLE_SUPPLEMENT, HLE_REMAINING)
+                        else None,
                     )
                 page.close()
             checks.append({"r4_cap_invalid_sources_rejected": CAP_FAULTS})
+            if remaining is not None:
+                checks.append(
+                    {"r4_remaining_invalid_sources_rejected": R4_REMAINING_FAULTS}
+                )
             if supplement is not None:
                 checks.append(
                     {"r4_supplement_invalid_sources_rejected": R4_SUPPLEMENT_FAULTS}
@@ -575,6 +765,7 @@ def main():
                 verify_recheck(page, evidence, lang)
                 recheck = root.locator(ARCHIVE + " [data-r4-hle-recheck]")
                 verify_hle_supplement(recheck, supplement, manifest["commit"])
+                verify_hle_remaining(recheck, remaining, manifest["commit"])
                 section = root.locator(
                     ARCHIVE + " [data-r4-hle-recheck] [data-hle-cap]"
                 )
@@ -643,6 +834,7 @@ def main():
                 switched = "en" if lang == "zh" else "zh"
                 verify_recheck(page, evidence, switched)
                 verify_hle_supplement(recheck, supplement, manifest["commit"])
+                verify_hle_remaining(recheck, remaining, manifest["commit"])
                 if cap is not None:
                     verify_cap_section(
                         section,

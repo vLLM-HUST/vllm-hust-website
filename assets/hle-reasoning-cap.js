@@ -208,7 +208,154 @@
     return doc;
   }
 
-  function renderScores(doc, commit, t) {
+  const remainingPath = 'data/hle-remaining-20261231-v1.json';
+  const remainingRuns = ['r11', 'r10', 'r9', 'r8', 'r6', 'r10initial', 'r10native', 'r10stable'];
+  const pending = arm => arm.split + arm.missing;
+
+  const srPath = 'data/sr-development-results-v1.json';
+
+  function validateDevelopment(doc, source) {
+    const {development: d, denominator: n} = doc;
+    const r8 = doc.pairs.r8.B1;
+    check(source.schema === 'vllm-hust-sr-development/v1' && source.control === 'B1-r8' &&
+      d.control === source.control && d.control_correct === r8.correct && r8.correct === r8.original &&
+      r8.added_incorrect === r8.unresolved && r8.unresolved === 1);
+    for (const id of ['sr2', 'sr4']) {
+      const entries = source.entries.filter(e => e.id === id);
+      check(entries.length === 1);
+      const rows = entries[0].rows.filter(row => row.id === 'hle');
+      check(rows.length === 1 && rows[0].arms.length === 2 && rows[0].cards.length === 2);
+      const {cards, arms: [base, candidate], variant} = rows[0];
+      check(cards.every(pair => counts(pair, 2) && new Set(pair).size === 2));
+      const same = cards[0].every(card => cards[1].includes(card));
+      const a = d[id];
+      check(variant === (id === 'sr2' ? 'v2' : '') && same === (id === 'sr4') &&
+        base.requests === n && candidate.requests === n && base.correct === r8.original &&
+        base.unresolved === r8.unresolved && a.original === candidate.correct &&
+        a.unresolved === candidate.unresolved && a.original + a.unresolved <= n &&
+        [a.original, a.unresolved, a.added_correct, a.added_incorrect, a.split, a.correct].every(count) &&
+        a.unresolved === a.added_correct + a.added_incorrect + a.split &&
+        a.correct === a.original + a.added_correct);
+    }
+    check(d.sr2.unresolved === 0 && d.sr2.correct === d.control_correct &&
+      d.sr4.unresolved === 1 && d.sr4.correct > d.control_correct);
+  }
+
+  function renderDevelopment(doc, t) {
+    if (!doc.development) return '';
+    const {development: {control_correct: base, sr2, sr4}, denominator: n, rows} = doc;
+    const gap = ((sr4.correct - base) * 100 / n).toFixed(1);
+    const verdict = sr4.split ? t('两轮盲审有分歧，仍未决', 'the reviews disagreed and it remains pending')
+      : sr4.added_correct ? t('两轮盲审均判对', 'both reviews marked it correct')
+      : t('两轮盲审均判错', 'both reviews marked it incorrect');
+    return `<p data-remaining-development><strong>${t('B1 开发对照，单独统计。', 'Separate B1 development comparisons.')} </strong>${t(
+      `R8 B1 的 ${doc.pairs.r8.B1.unresolved} 条未决记录已计入上述 ${rows} 条，复核后仍为 ${base}/${n}。SR2 v2 跨卡测得 ${sr2.correct}/${n}，与 R8 B1 持平。SR4 与 R8 B1 同卡，另有 ${sr4.unresolved} 份答卷${verdict}。SR4 补充成绩为 ${sr4.correct}/${n}，比 R8 B1 高 ${gap} 个百分点。两组均不计入正式 B0/B1 对比。`,
+      `The ${rows} records above include the pending R8 B1 answer. R8 B1 remains at ${base}/${n}. SR2 v2 tied R8 B1 at ${sr2.correct}/${n} on different cards. SR4 used the same cards as R8 B1. For its additional pending answer, ${verdict}. SR4 scored ${sr4.correct}/${n} after review, ${gap} pp ahead of R8 B1. Both comparisons stay outside formal B0/B1 results.`)}</p>`;
+  }
+
+  async function loadRemaining(manifest, scores, read) {
+    if (!manifest.files.some(f => f.website_path === remainingPath)) return null;
+    const doc = await read(remainingPath);
+    const {pairs, sources, rows, unique_prompts: prompts, denominator: n} = doc;
+    const paths = [scorePath, historyPath, r6Path, r11Path,
+      'data/r10-native-rms-fixed-five-20261121/summary.json',
+      'data/r10-contiguous-restore-fixed-five-20261121/summary.json'];
+    if ('development' in doc) paths.push(srPath);
+    check(doc.schema === 'hle-remaining/v1' && doc.date === scores.date && n === scores.denominator &&
+      doc.formal_pair === false && doc.score_updates === 0 && doc.official_changed === false &&
+      Object.keys(pairs).length === remainingRuns.length && Object.keys(sources).length === paths.length);
+    for (const source of paths) {
+      const entries = manifest.files.filter(f => f.website_path === source);
+      check(entries.length === 1 && digest(sources[source]) && entries[0].sha256 === sources[source]);
+    }
+    let total = 0, missing = 0;
+    for (const id of remainingRuns) {
+      const pair = pairs[id];
+      for (const side of ['B0', 'B1']) {
+        const a = pair[side];
+        check([a.original, a.unresolved, a.added_correct, a.added_incorrect, a.split, a.missing, a.correct].every(count) &&
+          a.original + a.unresolved <= n && a.unresolved === a.added_correct + a.added_incorrect + pending(a) &&
+          a.correct === a.original + a.added_correct);
+        if (referenceRuns.includes(id)) {
+          const ref = scores.references[id][side];
+          check(a.original === ref.correct && a.unresolved === ref.unresolved);
+        }
+        total += a.unresolved;
+        missing += a.missing;
+      }
+      const {B0, B1} = pair;
+      const gap = B1.correct - B0.correct;
+      check(pair.original_gap_pp === (B1.original - B0.original) * 100 / n &&
+        pair.gap_pp === gap * 100 / n && pair.min_gap_pp === (gap - pending(B0)) * 100 / n &&
+        pair.max_gap_pp === (gap + pending(B1)) * 100 / n);
+    }
+    check(rows === total && count(prompts) && prompts > 0 && prompts <= total - missing);
+    if ('development' in doc) validateDevelopment(doc, await read(srPath));
+    return doc;
+  }
+
+  function renderRemaining(doc, commit, t, table, cells, mark) {
+    if (!doc) return '';
+    const {rows, pairs, unique_prompts: prompts, denominator: n} = doc;
+    const report = `https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/${commit}/reports/hle-remaining-20261231/README.md`;
+    const label = {
+      r11: 'R11', r10: t('R10 修订版', 'R10 revised'), r9: t('R9 Qwen（跨卡）', 'R9 Qwen (cross-device)'),
+      r8: 'R8', r6: 'R6', r10initial: t('R10 初版', 'R10 initial'),
+      r10native: t('R10 Native RMS（开发对照）', 'R10 Native RMS (development)'),
+      r10stable: t('R10 连续写回（归档）', 'R10 contiguous writeback (archived)')
+    };
+    const arms = remainingRuns.flatMap(id => [pairs[id].B0, pairs[id].B1]);
+    const missing = sum(arms.map(a => a.missing));
+    const split = sum(arms.map(a => a.split));
+    const agreed = rows - missing - split;
+    const yes = sum(arms.map(a => a.added_correct));
+    const signed = value => (value > 0 ? '+' : '') + value.toFixed(1);
+    const change = (before, after) => before === after ? after : `${before} → ${after}`;
+    const score = a => (a.added_correct ? `${a.original} → ` : '') + mark(a.correct);
+    const title = t('R6 至 R11 的 HLE 补充成绩', 'Supplemental HLE scores from R6 to R11');
+    const heads = ['B0', 'B1', t('B1 − B0（百分点）', 'B1 − B0 (pp)'), t('剩余未决 B0 / B1', 'Pending B0 / B1')];
+    const body = remainingRuns.map(id => {
+      const {B0, B1, original_gap_pp, gap_pp} = pairs[id];
+      return `<tr data-remaining-run="${id}"><th scope="row">${label[id]}</th>${cells(heads,
+        [score(B0), score(B1), change(signed(original_gap_pp), signed(gap_pp)), `${pending(B0)} / ${pending(B1)}`])}</tr>`;
+    }).join('');
+    const same = remainingRuns.every(id => Math.sign(pairs[id].original_gap_pp) === Math.sign(pairs[id].gap_pp));
+    const shifts = remainingRuns.filter(id => pairs[id].original_gap_pp !== pairs[id].gap_pp).map(id => {
+      const p = pairs[id];
+      return `${label[id]} ${change(signed(p.original_gap_pp), signed(p.gap_pp))}`;
+    });
+    const bounds = remainingRuns.filter(id => pairs[id].min_gap_pp !== pairs[id].max_gap_pp).map(id => {
+      const p = pairs[id];
+      return t(`${label[id]} ${signed(p.min_gap_pp)} 至 ${signed(p.max_gap_pp)}`,
+        `${signed(p.min_gap_pp)} to ${signed(p.max_gap_pp)} for ${label[id]}`);
+    });
+    const r11 = pairs.r11;
+    const disputed = split > 0 && pairs.r10.B0.split === split && !missing;
+    return `<section data-hle-remaining>
+      <p data-remaining-summary><strong>${t('正式成绩不变。', 'Official scores are unchanged.')} ${same
+        ? t('补充计分后，各组领先方不变。', 'The leading side in each run stayed the same.')
+        : t('部分组的领先情况发生变化。', 'The lead changed for some comparisons.')}</strong> ${t(
+        `R11 同卡配对中，B1 答对 ${r11.B1.correct}/${n}，原版 0.18 B0 答对 ${r11.B0.correct}/${n}，差值为 ${signed(r11.gap_pp)} 个百分点。`,
+        `On the same cards, R11 B1 scored ${r11.B1.correct}/${n} against ${r11.B0.correct}/${n} for stock 0.18 B0, a gap of ${signed(r11.gap_pp)} pp.`)}
+        ${shifts.length ? t(`差值变化（百分点）见 ${shifts.join('、')}。`, `Gaps changed for ${shifts.join(', ')} (pp).`) : ''}</p>
+      <p>${t('每组沿用各自的 B0。箭头从原成绩指向补充成绩，未变化的数值只列一次。', 'Each run keeps its own B0. Arrows show original → supplemental values. Unchanged values appear once.')}</p>
+      ${table(title, heads, body)}
+      <p data-remaining-review>${t(
+        `原有 ${rows} 条未决记录。同一模型在两个隔离上下文中对 ${prompts} 份去重后的评分请求分别盲审，按原答卷计回各组，共一致判对 ${yes} 条、判错 ${agreed-yes} 条，分歧 ${split} 条。未做人工裁决。`,
+        `Of ${rows} pending records, ${prompts} distinct grading requests were each reviewed twice in isolated sessions of the same model. Across the original runs, both reviews agreed on ${yes} correct and ${agreed-yes} incorrect records. They differed on ${split}. There was no human adjudication.`)}
+        ${missing ? t(`另有 ${missing} 条未找到可核对的原答卷，保留未决。`, `Original responses could not be verified for ${missing} records, which remain pending.`) : ''}</p>
+      ${bounds.length ? `<p data-remaining-bounds>${t(
+        disputed ? 'R10 修订版 B0 的分歧在于正文中提到的特例能否计入最终答案。' : '',
+        disputed ? 'For the revised R10 B0 response, the reviews differed on whether a special case discussed in the text counted as part of the final answer. ' : '')}${t(
+        `未决题仍计入 ${n} 题分母，暂不加分，也不判错。若将未决题分别按对或错计入，B1 减 B0 的差值范围为 ${bounds.join('、')} 个百分点。`,
+        `Pending answers remain in the ${n}-question denominator without credit or an incorrect verdict. The possible B1 minus B0 gap in percentage points is ${bounds.join(', ')}.`)}</p>` : ''}
+      ${renderDevelopment(doc, t)}
+      <p><a data-remaining-report href="${report}">${t('各版本盲审与复算报告', 'Blind review and score calculations')}</a> ·
+      <a data-remaining-json href="./${remainingPath}">${t('各版补充成绩', 'Supplemental comparisons')} (JSON)</a></p>
+    </section>`;
+  }
+
+  function renderScores(doc, commit, t, remaining) {
     const {scores, references, denominator: n} = doc;
     const title = t('HLE 补充成绩与版本对照', 'Supplemental HLE scores by version');
     const report = `https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/${commit}/reports/hle-supplement-20261231/README.md`;
@@ -239,6 +386,8 @@
     const yes = sum(runs.map(id => scores[id].added_correct));
     const no = sum(runs.map(id => scores[id].added_incorrect));
     const bodyHTML = `<section data-hle-supplement>
+      ${renderRemaining(remaining, commit, t, table, cells, mark)}
+      ${remaining ? `<p><strong>${t('首批补充 · 独立 B0 与历史 R4', 'Earlier review · Independent B0 runs and historical R4')}</strong></p>` : ''}
       <p><strong>${t('正式成绩不变。', 'Official scores are unchanged.')}</strong> ${t(
         `复用原答卷，只给前次复判仍未决的 ${yes+no} 份计入两轮盲审的一致结论（${yes} 对、${no} 错），每份只计一次。下列五组均已判完，每组分母仍为 ${n}。`,
         `Two isolated reviews of the same archived answers agreed on ${yes+no} pending grades (${yes} correct, ${no} incorrect). Each counts once. All five groups now have a decision for every answer, with the same denominator of ${n}.`)}</p>
@@ -247,8 +396,8 @@
         `B1 减 B0 的差距从原判、前次复判到补充成绩依次为 ${r4} 个百分点。B1 仍领先。变化来自计分方式，答卷未变。`,
         `The B1 minus B0 gap was ${r4} percentage points across original, regraded and supplemental scores. B1 stays ahead. Only the grading changed.`)}</p>
       <p data-score-r11><strong>${t('R11 正式配对', 'Official R11 pair')}</strong> · ${t(
-        `B1 ${B1.correct}/${n}，同卡原版 0.18 B0 ${B0.correct}/${n}，仍相差 ${gap(B1.correct, B0.correct)} 个百分点。两侧未决分别为 ${B1.unresolved} 和 ${B0.unresolved} 份，均不在本批内。`,
-        `B1 ${B1.correct}/${n} versus stock 0.18 B0 ${B0.correct}/${n} on the same devices, still ${gap(B1.correct, B0.correct)} pp. The ${B1.unresolved} and ${B0.unresolved} unresolved grades respectively are outside this review.`)}</p>
+        `B1 ${B1.correct}/${n}，同卡原版 0.18 B0 ${B0.correct}/${n}，仍相差 ${gap(B1.correct, B0.correct)} 个百分点。原判两侧分别有 ${B1.unresolved} 和 ${B0.unresolved} 份未决，均未纳入首批 ${yes+no} 份盲审。`,
+        `B1 ${B1.correct}/${n} versus stock 0.18 B0 ${B0.correct}/${n} on the same devices, still ${gap(B1.correct, B0.correct)} pp. The original ${B1.unresolved} and ${B0.unresolved} pending grades respectively were outside the first ${yes+no} reviews.`)}</p>
       <p data-score-independent>${t(
         `R11 B1 减去表中前三个 B0 的补充成绩，依次为 ${gaps} 个百分点。三组独立测量仅供横向参考，不构成正式配对。两轮盲审使用同一模型，无法据此排除评分偏差。`,
         `Against the three independent B0 scores above, R11 B1 differs by ${gaps} pp, respectively. These cross-run gaps are descriptive only. Both blinded reviews used the same model and cannot rule out grading bias.`)}</p>
@@ -313,7 +462,15 @@
       const view = (id, t) => ({title: title(t), body: render(data, manifest.commit, id, t, next)});
       try {
         const scores = await loadScores(manifest, previous, next, read);
-        if (scores) view.supplement = t => renderScores(scores, manifest.commit, t);
+        if (scores) {
+          let remaining = null;
+          try {
+            remaining = await loadRemaining(manifest, scores, read);
+          } catch (error) {
+            console.warn('HLE additional comparisons rejected', error);
+          }
+          view.supplement = t => renderScores(scores, manifest.commit, t, remaining);
+        }
       } catch (error) {
         console.warn('HLE supplemental scores rejected', error);
       }
