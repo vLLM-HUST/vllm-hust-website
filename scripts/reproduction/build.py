@@ -1,0 +1,182 @@
+"""Make a self-contained, verified download after the public visibility step."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import zipfile
+
+from export_inputs import clean, encode, materialize, sha
+from prepare_hle import prepare
+from sr_rates import prepare as sr_prepare
+from reports import supplements
+from verify import calculate, COMMAND, require
+
+HERE = Path(__file__).resolve().parent
+ZIP = "vllm-hust-public-measurements-v1.zip"
+CONTEXT = "reports/r10-3072-context-20261124/summary.json"
+CONTEXT_SHA = "e447eb84322749118b44735c174cdd0023a0e638a4b35f6f4fde01fc936afc2e"  # pragma: allowlist secret - report digest
+
+
+SR_FILES = {
+    "additional.json": "118d219d79a6248c8029c0b104780480eb4841fbe2629ab1f40a14ddb932736a",  # pragma: allowlist secret - measurement source digest
+    "candidates.json": "6fb53a317df859d3878d95c5909f6fa96802105d384fdaf740938bbb2afbed7b",  # pragma: allowlist secret - measurement source digest
+    "paired.json": "f032619395c3f1c23a10ba77e7eb34e295bb0874c17ff82dcb30bafd40b4423f",  # pragma: allowlist secret - measurement source digest
+}
+
+
+def write_guide(dest, info):
+    rows = json.loads((dest / "records.json").read_bytes())["records"]
+    lines = [
+        "# 公开复核资料 · Public evidence",
+        "",
+        "编号与官网目录一致。下列链接需要联网，包内复算可完全离线。",
+        "",
+    ]
+    for row in rows:
+        n = row["number"]
+        lines.extend(
+            [
+                f"## [{n:02} · {row['title_zh']}](https://vllm-hust.sage.org.ai/reproduce.html?item={n})",
+                "",
+                row["summary_zh"],
+                "",
+                row["omitted_zh"],
+                "",
+                row["title_en"],
+                "",
+                row["summary_en"],
+                "",
+                row["omitted_en"],
+                "",
+            ]
+        )
+    (dest / "50项公开复核清单.md").write_bytes(("\n".join(lines) + "\n").encode())
+    totals = "\n".join(
+        "- " + k + ".csv · " + str(n) for k, n in info["checks"]["rows"].items()
+    )
+    guide = (
+        (HERE / "guide.md")
+        .read_text("utf8")
+        .replace("@COUNTS@", totals)
+        .replace("@REVISION@", info["publication"])
+    )
+    require(COMMAND in guide, "Keep the documented command in sync")
+    (dest / "README.md").write_bytes(guide.encode())
+
+
+def prepare_inputs(site, bench, policy, dest):
+    info = materialize(site, dest)
+    # These reports are in the same merged benchmark checkout but outside
+    # website-publication. Export fixed fields only, never the input reports.
+    hle = prepare(bench)
+    (dest / "hle-evidence.json").write_bytes(encode(hle))
+    report = (bench / CONTEXT).read_bytes()
+    require(sha(report) == CONTEXT_SHA, CONTEXT)
+    (dest / "data/extra").mkdir()
+    (dest / "data/extra/r10-context.json").write_bytes(
+        encode(clean(json.loads(report)))
+    )
+    info["extra_reports"] = {**hle["sources"], CONTEXT: CONTEXT_SHA}
+    supplements(bench, policy, dest, info)
+    (dest / "data/extra/sr").mkdir()
+    (dest / "data/extra/sr/evidence.json").write_bytes(
+        encode(sr_prepare(bench / "reports"))
+    )
+    for name, digest in SR_FILES.items():
+        source = "reports/sr-rate-inputs-v1/" + name
+        archived = (bench / source).read_bytes()
+        require(sha(archived) == digest, source)
+        info["extra_reports"][source] = digest
+        (dest / "data/extra/sr" / name).write_bytes(archived)
+    for name in ["arms.py", "hle.py", "sr_rates.py", "pair_inputs.py"]:
+        shutil.copyfile(HERE / name, dest / name)
+    results, stats = calculate(dest)
+    info["checks"] = stats
+    (dest / "expected").mkdir()
+    for name, value in results.items():
+        (dest / "expected" / name).write_bytes(value)
+    write_guide(dest, info)
+    (dest / "snapshot.json").write_bytes(encode(info))
+    sums = "".join(
+        f"{sha(p.read_bytes())}  {p.relative_to(dest).as_posix()}\n"
+        for p in files(dest)
+    ).encode()
+    (dest / "SHA256SUMS").write_bytes(sums)
+    program = (
+        (HERE / "verify.py").read_bytes().replace(b"@SHA256SUMS@", sha(sums).encode())
+    )
+    (dest / "verify.py").write_bytes(program)
+    return info
+
+
+def files(dest):
+    return sorted(
+        (p for p in dest.rglob("*") if p.is_file()),
+        key=lambda p: p.relative_to(dest).as_posix(),
+    )
+
+
+def build(site, bench, policy):
+    out = site / "downloads/reproduction"
+    with TemporaryDirectory() as tmp:
+        dest = Path(tmp) / "kit"
+        dest.mkdir()
+        info = prepare_inputs(site, bench, policy, dest)
+        target = Path(tmp) / ZIP
+        with zipfile.ZipFile(target, "w") as archive:
+            for f in files(dest):
+                item = zipfile.ZipInfo(f.relative_to(dest).as_posix())
+                item.create_system = 3
+                item.external_attr = 0o100644 << 16
+                archive.writestr(
+                    item,
+                    f.read_bytes(),
+                    compress_type=zipfile.ZIP_DEFLATED,
+                    compresslevel=7,
+                )
+        test = Path(tmp) / "offline test"
+        with zipfile.ZipFile(target) as archive:
+            require(archive.testzip() is None, "Corrupt ZIP")
+            archive.extractall(test)
+        subprocess.run([sys.executable, *COMMAND.split()[1:]], cwd=test, check=True)
+        # Exercise the same command twice and prove that missing and altered
+        # input files fail before any user results can be overwritten.
+        execute = [sys.executable, *COMMAND.split()[1:]]
+        subprocess.run(execute, cwd=test, check=True, stdout=subprocess.PIPE)
+        exported = test / "records.json"
+        raw = exported.read_bytes()
+        exported.rename(test / "unavailable")
+        for case in ("missing", "modified"):
+            if case == "modified":
+                exported.write_bytes(raw + b" ")
+            rc = subprocess.run(execute, cwd=test, capture_output=True)
+            require(
+                rc.returncode != 0 and b"Missing or changed: records.json" in rc.stderr,
+                case,
+            )
+        meta = dict(
+            file=ZIP,
+            sha256=sha(target.read_bytes()),
+            bytes=target.stat().st_size,
+            command=COMMAND,
+            **{k: v for k, v in info.items() if k != "extra_reports"},
+            reports=len(info["extra_reports"]),
+        )
+        out.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(target, out / ZIP)
+        (out / "bundle.json").write_bytes(encode(meta))
+        print("Verified", meta["file"], meta["sha256"], meta["bytes"])
+        return meta
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("site", type=Path)
+    parser.add_argument("benchmark", type=Path)
+    parser.add_argument("policy", type=Path)
+    args = parser.parse_args()
+    build(args.site, args.benchmark, args.policy)

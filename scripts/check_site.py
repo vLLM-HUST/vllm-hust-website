@@ -240,6 +240,29 @@ async def audit(args, base):
                     await page.wait_for_load_state("networkidle", timeout=55000)
                     await policy.ready(page, name, lang)
                     await page.evaluate("document.fonts.ready.then(()=>true)")
+                    if name == "/reproduce.html":
+                        download = page.locator("#kit-download")
+                        await download.wait_for(state="visible", timeout=12000)
+                        target = await download.get_attribute("href")
+                        if not target or target != await page.locator(
+                            "#kit-alt"
+                        ).get_attribute("href"):
+                            failures.append("inconsistent offline package links")
+                        elif lang == "zh":
+                            async with page.expect_download(timeout=60000) as result:
+                                await download.click()
+                            archive = await result.value
+                            path = await archive.path()
+                            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                            if (
+                                not target.endswith("?sha256=" + digest)
+                                or digest
+                                not in await page.locator("#kit-hash").inner_text()
+                            ):
+                                failures.append(
+                                    "downloaded ZIP does not match its digest"
+                                )
+                            await archive.delete()
                     state = await page.evaluate(CAPTURE, sorted(PRIVATE))
                     for source, alternate in state["evidence"]:
                         key = hashlib.sha256(source.encode()).hexdigest()

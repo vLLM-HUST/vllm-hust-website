@@ -28,12 +28,52 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 8a899c01105afb9a7242e32eaf69ea475b10fcf3 # pragma: allowlist secret
+          ref: 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278 # pragma: allowlist secret
           path: benchmark
           persist-credentials: false
           sparse-checkout: |
             website-publication
             scripts/sync_website_publication.py
+            reports/hle-judge-recheck-20261230/decisions.csv
+            reports/hle-reasoning-cap-20261230/pairs.csv
+            reports/hle-blind-review-20261231/reviews.csv
+            reports/hle-remaining-20261231/reviews.csv
+            reports/hle-remaining-20261231/arms.json
+            reports/hle-remaining-20261231/sr4.json
+            reports/b0-baseline-metrics-20261101/*.json
+            reports/b0-compute-comparison-20261102/*.json
+            reports/b0-reference-compute-20261101/*.json
+            reports/b1-sr1-20261118/*.json
+            reports/b1-sr1-20261118/request-metrics.csv
+            reports/b1-sr4-20261120/*.json
+            reports/sr-rate-inputs-v1/*.json
+            reports/five-datasets-r6-20261114/*.json
+            reports/five-datasets-standard-20261113/*.json
+            reports/official-b0-023-c8-20261121-v1/*.json
+            reports/official-b0-023-full-report-20261122-v1/*.json
+            reports/official-b0-028-source-full-report-20261123-v1/*.json
+            reports/official-b0-030-full-report-20261122-v1/*.json
+            reports/r10-3072-context-20261124/*.json
+            reports/r10-35b-paired-full-20261125/*.json
+            reports/r10-contiguous-restore-fixed-five-20261121/*.json
+            reports/r10-fixed-five-20261120/*.json
+            reports/r10-native-rms-20261121/*.json
+            reports/r10-native-rms-fixed-five-20261121/*.json
+            reports/r10-plugin-paired-mmlu10-20261125/*.json
+            reports/r10-plugin-paired-mmlu10-20261125/measurements/*.json
+            reports/r10-revised-mod-candidate-screen-20261124/*.json
+            reports/r10-revised-mod-candidate-screen-20261124/measurements/*.json
+            reports/r10-revised-mod-candidate-screen-20261125/*.json
+            reports/r10-revised-mod-candidate-screen-20261125/measurements/*.json
+            reports/r10-stable-patched-b0-ft-20261123-v1/*.json
+            reports/r11-35b-steady-mixed-1536-full-20261126/*.json
+            reports/r11-35b-synthetic-c8-20261230/*.json
+            reports/r11-isolated-1226/*.json
+            reports/r11-three-model-context-20261125/*.json
+            reports/r8-context-tenant-20261119/*.json
+            reports/r8-fixed-five-20261118/*.json
+            reports/r9-qwen-partial-20261121/*.json
+            reports/r9-qwen-run29-20261121/*.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
@@ -71,7 +111,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 8a899c01105afb9a7242e32eaf69ea475b10fcf3 # pragma: allowlist secret
+          ref: 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278 # pragma: allowlist secret
           path: publication-policy
           persist-credentials: false
           sparse-checkout: scripts/build_public_site.py
@@ -80,7 +120,9 @@ jobs:
         run: |
           python publication-policy/scripts/build_public_site.py \
             --website website --output public-site \
-            --policy-revision 8a899c01105afb9a7242e32eaf69ea475b10fcf3
+            --policy-revision 7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278
+      - name: Package and recompute the public measurement snapshot
+        run: python website/scripts/reproduction/build.py public-site benchmark publication-policy/scripts/build_public_site.py
       - name: Build a responsive view of the frozen R10 report
         run: python website/scripts/build_r10_view.py public-site
       - name: Attach verified deployment provenance
