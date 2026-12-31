@@ -466,9 +466,10 @@
         {
             id: 'resources',
             label: 'navResources',
-            pages: ['resources', 'versions', 'archive'],
+            pages: ['resources', 'reproduce', 'versions', 'archive'],
             links: [
                 ['resources', './resources.html', 'navComputeResources'],
+                ['reproduce', './reproduce.html', 'navReproduce'],
                 ['versions', './versions.html', 'navVersions'],
                 ['archive', './archive.html', 'navArchive'],
                 ['', 'https://github.com/vLLM-HUST', 'navGithub', true],
@@ -582,8 +583,7 @@
                 </div>
                 <nav class="site-directory-links" aria-label="Footer navigation">
                     ${NAV_GROUPS.map(({ id, label, links }) => {
-                        const entries = id === 'products' ? [...links, MOD_LINK]
-                              : id === 'performance' ? [...links, ['reproduce', './reproduce.html', 'navReproduce']] : links;
+                        const entries = id === 'products' ? [...links, MOD_LINK] : links;
                         const items = entries.map(([, href, key, external]) => {
                             const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
                             return `<a href="${href}" data-i18n-common="${key}"${attrs}>${I18N.en[key]}</a>`;
