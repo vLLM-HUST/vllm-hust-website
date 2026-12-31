@@ -25,7 +25,7 @@ CSV。可以重复运行。若文件不一致，原文件会保留，请在新�
 
 @COUNTS@
 
-- ratios 比较输出吞吐。吞吐变化为（候选 ÷ 对照 − 1）× 100%。单卡费率与用卡数均相同时，单位成本比为对照吞吐 ÷ 候选吞吐。两列 recomputed 标明是否由 token
+- ratios 比较输出吞吐。变化率按候选与对照的差值除以对照计算，以百分比展示。单卡费率与用卡数均相同时，单位成本比为对照吞吐 ÷ 候选吞吐。两列 recomputed 标明是否由 token
   数和计时独立复算。
 - measurements 按版本、任务和运行侧列出 B0/B1 等数据。单臂、正式配对与开发对照不可拼接。rate_verified 表示核过输出数和实际耗时。reported_rate_only
   只保留报告速率。interval_arithmetic_verified 仅核算量区间的算术，timing_only_4.1_ineligible 不具备有效算量。SWE 与 Terminal
