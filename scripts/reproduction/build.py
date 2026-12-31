@@ -92,8 +92,34 @@ def prepare_inputs(site, bench, policy, dest):
         require(sha(archived) == digest, source)
         info["extra_reports"][source] = digest
         (dest / "data/extra/sr" / name).write_bytes(archived)
-    for name in ["arms.py", "hle.py", "sr_rates.py", "pair_inputs.py"]:
+    for name in ["arms.py", "hle.py", "sr_rates.py", "pair_inputs.py", "serving.py"]:
         shutil.copyfile(HERE / name, dest / name)
+    # Supplemental input preparation is optional and never runs during verification.
+    replay = json.loads((dest / "data/serving-coverage-v1.json").read_bytes())["replay"]
+    for name, digest in replay.items():
+        parts = Path(name).parts
+        require(
+            len(parts) == 2
+            and parts[0] in {"inputs", "other", "b0"}
+            and parts[1]
+            in {
+                "README.md",
+                "README.zh-CN.md",
+                "sources.json",
+                "inputs.json",
+                "math_find.json",
+                "rebuild_inputs.py",
+                "rebuild_math_find.py",
+            },
+            "Unexpected replay file",
+        )
+        source = "reports/serving-coverage-v1/replay/" + name
+        contents = (bench / source).read_bytes()
+        require(sha(contents) == digest, source)
+        info["extra_reports"][source] = digest
+        dst = dest / "replay" / name
+        dst.parent.mkdir(exist_ok=True, parents=True)
+        dst.write_bytes(contents)
     results, stats = calculate(dest)
     info["checks"] = stats
     (dest / "expected").mkdir()
@@ -168,6 +194,13 @@ def build(site, bench, policy):
         )
         out.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(target, out / ZIP)
+        for name in ("serving.csv", "validation.csv", "validation_archive.csv"):
+            contents = (test / "results" / name).read_bytes()
+            meta.setdefault("tables", {})[name] = {
+                "bytes": len(contents),
+                "sha256": sha(contents),
+            }
+            (out / name).write_bytes(contents)
         (out / "bundle.json").write_bytes(encode(meta))
         print("Verified", meta["file"], meta["sha256"], meta["bytes"])
         return meta

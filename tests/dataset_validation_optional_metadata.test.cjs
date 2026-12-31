@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const SCRIPT_PATH = path.join(__dirname, '..', 'assets', 'dataset-validation.js');
 const SOURCE = fs.readFileSync(SCRIPT_PATH, 'utf8').replace(
     /\}\)\(\);\s*$/,
-    'window.__datasetValidationTest = { normalize, normalizeIndex, normalizeProgram, selectScenario, selectableScenarios, coverageSummary, detailMetadata, provenanceHtml, detailNote, candidateValuesHtml };\n})();'
+    'window.__datasetValidationTest = { applyCoverage, normalize, normalizeIndex, normalizeProgram, selectScenario, selectableScenarios, coverageSummary, detailMetadata, provenanceHtml, detailNote, candidateValuesHtml };\n})();'
 );
 
 function loadTestApi(locale = 'en') {
@@ -220,4 +220,32 @@ test('candidate sets are validated and rendered without hiding non-selected MODs
 
     artifact.results[0].selected_candidate_id = 'missing';
     assert.throws(() => api.normalize(artifact), /Selected candidate mismatch/);
+});
+
+test('review links only empty cells and keeps the archive and independent controls separate', () => {
+    const api = loadTestApi('zh');
+    const keys = ['a','b','c','d','e','f'];
+    const data = {
+        scenario:{id:'legacy',model:'test'},
+        datasets:[{id:'sample'}],
+        metrics:keys.map(id=>({id})),
+        results:keys.map(metric_id=>({dataset_id:'sample',metric_id,status:'not_tested',value:null,baseline_value:null})),
+    };
+    const doc = {
+        schema:'serving-coverage/v1',scenarios:{key:'legacy'},profiles:{key:{model:'test'}},
+        metrics:keys,groups:[{model:'key',dataset:'sample',kind:'measured',values:[1,2,3,4,5,6]}],
+    };
+    const result = api.applyCoverage(data, doc);
+    assert.equal(result.results.length, keys.length);
+    assert.ok(result.results.every((r,i)=>r.status==='baseline_only' && r.value===null && r.baseline_value===i+1));
+    assert.ok(data.results.every(r=>r.status==='not_tested' && r.baseline_value===null));
+    assert.throws(()=>api.applyCoverage(result,doc),/replace/);
+    assert.throws(()=>api.applyCoverage(data,{...doc,groups:[]}),/Incomplete/);
+    assert.throws(()=>api.applyCoverage(data,{...doc,groups:[...doc.groups,...doc.groups]}),/Duplicate/);
+    for (const [kind,status] of Object.entries({restricted:'restricted',missing:'not_tested',specialist:'not_applicable'})) {
+        const groups=[{model:'key',dataset:'sample',kind}];
+        const reviewed=api.applyCoverage(data,{...doc,groups});
+        assert.ok(reviewed.results.every(r=>r.status===status && r.baseline_value===null && r.value===null));
+        assert.throws(()=>api.applyCoverage(data,{...doc,groups:[{...groups[0],values:[0,0,0,0,0,0]}]}),/Unexpected value/);
+    }
 });

@@ -1,3 +1,3 @@
 # Reviewed public Git commits, independent data and visibility-policy locks.
-publication_revision = "7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278" # pragma: allowlist secret
-visibility_policy_revision = "7aa7cdd3afe0d99fcd6c206986ef0b71aae2e278" # pragma: allowlist secret
+publication_revision = "68b15c0bb5cb4818578104b08920f444d9401b82" # pragma: allowlist secret
+visibility_policy_revision = "68b15c0bb5cb4818578104b08920f444d9401b82" # pragma: allowlist secret
