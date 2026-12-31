@@ -89,7 +89,6 @@
         'intellistream/cccf-domestic-inference-engine-survey',
         'vllm-hust/extension-manager',
         'vllm-hust/pegaflow-hust',
-        'vllm-hust/superload',
         'vllm-hust/vllm-ascend-mapped-kv-offload-hust',
         'vllm-hust/vllm-hust-bidkv',
         'vllm-hust/vllm-hust-colonels-moe',
@@ -102,13 +101,94 @@
         'vllm-hust/vllm-hust-scheduler-policy-lab',
     ]);
 
+    // Only rewrite exact, byte-verified profiles in the rendered UI. Source
+    // manifests and exported receipts keep their original repository URLs.
+    const engineBlob = 'https://github.com/vLLM-HUST/vllm-hust-engine/blob/';
+    const frozen = engineBlob + 'bd5448c9f266cc0301c3d4cef2a10b9ab98f7205/'; // pragma: allowlist secret - public commit
+    const earlier = engineBlob + '29ed9a834eef377d52ec710fbedbcafb7e19c3c6/'; // pragma: allowlist secret - public commit
+    const publicKit = 'https://github.com/DeepLinkNext/DLEngine/blob/1771470e02709804c4f61d710ffe2e82a13c185b/benchmark/one-click-kit/'; // pragma: allowlist secret - public commit
+    const publicFiles = new Map();
+    for (const path of ['engines/b0-vllm-v018.json', 'mods/active-stack-r8.json', 'engines/b1-r8-overlay.json']) {
+        publicFiles.set(frozen + path, publicKit + path);
+    }
+    for (const path of ['engines/b1-r4.json', 'engines/b1-r6-overlay.json']) {
+        publicFiles.set(earlier + path, publicKit + path);
+    }
+    const r9Evidence = 'r9-qwen-completed-evidence-projection-20261121-v1.tar.gz';
+    publicFiles.set('https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261119-r9/' + r9Evidence,
+        './data/r9-qwen-run29-20261121/' + r9Evidence);
+    publicFiles.set('https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/performance-exploration-20261115-r1/r8-context-tenant-publication-v1.json',
+        './data/r8-context-tenant-20261119/summary-public-v1.json');
+    publicFiles.set('https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261124-r10/qwen35b-paired-full-acceptance-20261125.json',
+        'https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/409761e8cafb1a2519b08b795272f778b11da597/reports/r10-35b-paired-full-20261125/summary.json'); // pragma: allowlist secret - public commit
+    const tools = 'https://github.com/DeepLinkNext/DLEngine/releases/download/r8-runtime-dependencies-20261119-v1/tools-r4.tar.gz';
+    const archivedFiles = new Map([[frozen + 'engines/b1-r8.json', 'engines/b1-r8.json']]);
+
+    function updatePublicFile(link, zh) {
+        const file = archivedFiles.get(link.href);
+        if (file) {
+            link.href = tools;
+            link.dataset.archiveMember = file;
+        } else if (publicFiles.has(link.href)) {
+            link.href = publicFiles.get(link.href);
+        }
+        if (!link.dataset.archiveMember) return;
+        let note = link.querySelector('.archive-member');
+        if (link.href !== tools) {
+            delete link.dataset.archiveMember;
+            note?.remove();
+            return;
+        }
+        if (!note) {
+            note = document.createElement('span');
+            note.className = 'archive-member';
+            link.append(note);
+        }
+        const path = 'vllm-hust-engine/' + link.dataset.archiveMember;
+        const text = (zh ? ' · 下载工具包，解压后查看 ' : ' · Download tools and extract ') + path;
+        if (note.textContent !== text) note.textContent = text;
+    }
+
+    function updateCommandAccess(zh) {
+        const text = zh
+            ? '此命令需要仓库权限。请先在终端配置 GitHub 访问凭据，网页登录不会自动授权命令行。'
+            : 'Repository access required. Authenticate the command line separately from your GitHub browser session.';
+        document.querySelectorAll('pre').forEach((pre) => {
+            const matches = pre.textContent.matchAll(/github\.com[/:]([\w.-]+)\/([\w.-]+)/gi);
+            const restricted = Array.from(matches).some(([, owner, name]) => {
+                const repo = name.toLowerCase().replace(/\.git$/, '');
+                const slug = owner.toLowerCase() + '/' + repo;
+                return SIGN_IN_REQUIRED.has(slug) || slug === 'vllm-hust/llm-serving-cost-pricing-model'
+                    || (owner.toLowerCase() === 'vllm-hust' && RESTRICTED_REPOSITORIES.has(repo));
+            });
+            let note = pre.previousElementSibling;
+            if (!note?.classList.contains('command-access-note')) note = null;
+            if (!restricted) {
+                note?.remove();
+                return;
+            }
+            if (!note) {
+                note = document.createElement('span');
+                note.className = 'command-access-note';
+                pre.before(note);
+            }
+            if (note.textContent !== text) note.textContent = text;
+        });
+    }
+
     function updateRepositoryAccess() {
-        const label = getCurrentLang() === 'zh' ? '需仓库权限' : 'Repository access required';
-        document.querySelectorAll('a[href]').forEach((link) => {
+        const zh = getCurrentLang() === 'zh';
+        const label = zh ? '需仓库权限' : 'Repository access required';
+        const repository = zh ? '需登录 GitHub 并获仓库授权' : 'GitHub sign-in and repository access required';
+        const login = zh ? '需登录 GitHub' : 'GitHub sign-in required';
+        const cluster = zh ? '需 Coder 账号及集群权限' : 'Coder account and cluster access required';
+        document.querySelectorAll('a[href], a[data-sign-in-note]').forEach((link) => {
+            updatePublicFile(link, zh);
             const target = new URL(link.href, location.href);
             const parts = target.pathname.split('/').filter(Boolean);
+            let hint = '';
             if (target.hostname === 'github.com') {
-                let repo = parts.slice(0, 2).join('/').toLowerCase();
+                let repo = parts.slice(0, 2).join('/').toLowerCase().replace(/\.git$/, '');
                 if (repo === 'vllm-hust/cccf-domestic-inference-engine-survey') {
                     target.pathname = target.pathname.replace(/^\/vllm-hust\//i, '/intellistream/');
                     repo = 'intellistream/cccf-domestic-inference-engine-survey';
@@ -118,26 +198,33 @@
                     target.pathname = target.pathname.replace('/vllm-hust-benchmark/', '/llm-workloads-and-benchmarks/');
                     if (link.href !== target.href) link.href = target.href;
                 }
-                if (SIGN_IN_REQUIRED.has(repo)) {
-                    if (!/需仓库权限|repository access required|requires repository access/i.test(link.textContent)) {
-                        link.dataset.signInNote = label;
-                    }
-                    if (link.title !== label) link.title = label;
-                } else if (link.dataset.signInNote) {
-                    delete link.dataset.signInNote;
-                    if (['需仓库权限', 'Repository access required'].includes(link.title)) link.removeAttribute('title');
+                if (SIGN_IN_REQUIRED.has(repo)) hint = repository;
+                else if (parts[2] === 'issues' && parts[3] === 'new') hint = login;
+            } else if (['coder-9443.sage.org.ai', 'coder-9450.sage.org.ai'].includes(target.hostname)) {
+                hint = cluster;
+            }
+            if (hint) {
+                if (!link.dataset.signInNote && link.title) link.dataset.originalTitle = link.title;
+                if (link.dataset.signInNote !== hint) link.dataset.signInNote = hint;
+                if (link.title !== hint) link.title = hint;
+                // CSS-generated text alone is masked by explicit accessible names.
+                link.setAttribute('aria-description', hint);
+            } else if (link.dataset.signInNote) {
+                if (link.title === link.dataset.signInNote) {
+                    if (link.dataset.originalTitle) link.title = link.dataset.originalTitle;
+                    else link.removeAttribute('title');
                 }
+                if (link.getAttribute('aria-description') === link.dataset.signInNote) link.removeAttribute('aria-description');
+                delete link.dataset.originalTitle;
+                delete link.dataset.signInNote;
             }
             if (target.hostname !== 'github.com' || parts[0]?.toLowerCase() !== 'vllm-hust'
-                || !RESTRICTED_REPOSITORIES.has(parts[1])) return;
+                || !RESTRICTED_REPOSITORIES.has(parts[1]?.toLowerCase())) return;
             link.dataset.repositoryUrl = link.getAttribute('href');
             link.removeAttribute('href');
             link.removeAttribute('target');
             link.setAttribute('aria-disabled', 'true');
             link.dataset.repositoryAccess = 'required';
-            const note = document.createElement('span');
-            note.className = 'repository-access-note';
-            link.append(note);
         });
         document.querySelectorAll('[data-repository-access="required"]').forEach((link) => {
             let note = link.querySelector('.repository-access-note');
@@ -146,10 +233,12 @@
                 note.className = 'repository-access-note';
                 link.append(note);
             }
-            const text = ` · ${label}`;
+            const text = ' · ' + label;
             if (note.textContent !== text) note.textContent = text;
             if (link.title !== label) link.title = label;
+            link.setAttribute('aria-description', repository);
         });
+        updateCommandAccess(zh);
     }
 
     function initRepositoryAccess() {

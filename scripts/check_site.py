@@ -14,11 +14,23 @@ from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urldefrag, urlsplit
 
 import site_rules as policy
+from check_external_links import PRIVATE
 from build_r10_view import render as render_r10
 
 BASE = Path(__file__).resolve().parents[1]
 VIEWS = [(390, "dark", "zh"), (1440, "light", policy.DESKTOP)]
-CAPTURE = """() => ({
+CAPTURE = r"""privateRepos => ({
+  missingAccess: [...document.querySelectorAll('a[href]')].filter(link => {
+    const url = new URL(link.href, document.baseURI);
+    const parts = url.pathname.split('/').filter(Boolean);
+    const slug = parts.slice(0, 2).join('/').toLowerCase().replace(/\.git$/, '');
+    const restricted = url.hostname === 'github.com' && (privateRepos.includes(slug)
+      || (parts[2] === 'issues' && parts[3] === 'new'))
+      || ['coder-9443.sage.org.ai','coder-9450.sage.org.ai'].includes(url.hostname);
+    const note = link.dataset.signInNote;
+    return restricted ? !note || link.getAttribute('aria-description') !== note
+      || !getComputedStyle(link, '::after').content.includes(note) : !!note;
+  }).length,
   title: document.title, language: document.documentElement.lang,
   text: document.body.innerText.trim().length,
   overflow: document.documentElement.scrollWidth - innerWidth,
@@ -222,7 +234,11 @@ async def audit(args, base):
                     await page.wait_for_load_state("networkidle", timeout=55000)
                     await policy.ready(page, name, lang)
                     await page.evaluate("document.fonts.ready.then(()=>true)")
-                    state = await page.evaluate(CAPTURE)
+                    state = await page.evaluate(CAPTURE, sorted(PRIVATE))
+                    if state["missingAccess"]:
+                        failures.append(
+                            f"missing or stale access labels on {state['missingAccess']} links"
+                        )
                     record.update(
                         title=state["title"],
                         landed=urlsplit(page.url).path,

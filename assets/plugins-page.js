@@ -762,13 +762,13 @@
       title_zh: "安装并启动 SuperLoad",
       note_en: "Use the pinned 0.3.0 plugin in a separate environment. The research package uses the same Python name. Prepare kv-transfer.json from the guide. Use the install command here for both configurations. The command above uses single-device dense KV. Qwen3.5-35B-A3B requires SuperLoadHybridConnector, TP2, hybrid cache management and a separate aligned prefix store. Append superload to VLLM_PLUGINS if set.",
       note_zh: "请在独立环境安装指定的 0.3.0 插件，避免与同名研究包混装。按指南准备 kv-transfer.json，单卡和双卡都用本页的固定版本安装命令。上方命令适用于单卡标准 KV。Qwen3.5-35B-A3B 请使用 SuperLoadHybridConnector、TP2 和混合缓存管理，单独生成对齐的前缀库。若已设置 VLLM_PLUGINS，请追加 superload。",
-      guide: `https://github.com/vLLM-HUST/SuperLoad/blob/${superLoadCommit}/README.md#安装与启动`,
+      guide: `https://github.com/KimmoZAG/SuperLoad/blob/${superLoadCommit}/README.md#安装与启动`,
       guide_en: "Configuration and rollback guide →",
       guide_zh: "配置与回滚指南 →",
-      release: `https://github.com/vLLM-HUST/SuperLoad/blob/${superLoadCommit}/docs/qwen35-tp2.md`,
+      release: `https://github.com/KimmoZAG/SuperLoad/blob/${superLoadCommit}/docs/qwen35-tp2.md`,
       release_en: "Qwen3.5-35B-A3B · TP2 configuration and limitations →",
       release_zh: "Qwen3.5-35B-A3B 双卡配置与限制 →",
-      command: String.raw`python -m pip install --no-deps "git+https://github.com/vLLM-HUST/SuperLoad.git@${superLoadCommit}"
+      command: String.raw`python -m pip install --no-deps "git+https://github.com/KimmoZAG/SuperLoad.git@${superLoadCommit}"
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 export VLLM_WORKER_MULTIPROC_METHOD=spawn
 export VLLM_HUST_SUPERLOAD_ENABLE=1
@@ -1973,6 +1973,63 @@ vllm-hust-ext extension check ${extensionId}`
     return panel;
   }
 
+  // Keep archived documentation and measurements distinct from the repository and its issue history.
+  const publicRecordRoot = "https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/74a6e9a09482233dc5ab7d9a6bb57e2ea71d3e4b/";
+  const publicRecords = {
+    "extension-manager": {
+      zh: "公开支持矩阵 · 2026-09", en: "Public support matrix · Sep 2026",
+      href: "https://github.com/vLLM-HUST/vllm-hust-docs/blob/main/operations/extension-manager-support-matrix-20260901.md"
+    },
+    "vllm-hust-bidkv": {
+      zh: "公开五项复核 · 2026-11", en: "Public five-task audit · Nov 2026",
+      href: publicRecordRoot + "reports/tech-outcomes-20261117/bidkv/final-audit-20261116/README.md"
+    },
+    "pegaflow-hust": {
+      zh: "公开五项实测 · 2026-11", en: "Public five-task results · Nov 2026",
+      href: publicRecordRoot + "reports/tech-outcomes-20261117/pegaflow/five-results-v1/README.md"
+    },
+    "vllm-hust-opset": {
+      zh: "公开 GDN 实测 · 2026-12", en: "Public GDN results · Dec 2026",
+      href: publicRecordRoot + "reports/opset-qwen35-gdn-prepost-20261215/README.md"
+    },
+    "vllm-hust-prefill-microflow": {
+      zh: "公开 FA 配对实测 · 2026-10", en: "Public paired FA results · Oct 2026",
+      href: publicRecordRoot + "reports/vllm-hust-midterm-20261019/microflow-school028/README.md"
+    },
+    "vllm-hust-kv-materialization-arrival-control": {
+      zh: "公开 Qwen3.5 实测存档", en: "Public archive · Qwen3.5 results",
+      href: publicRecordRoot + "archive/mod-git-20261022/website-source-vllm-hust-website/snapshot/docs/FRONTIER-QWEN35-KV-MATERIALIZATION.md"
+    },
+    "vllm-hust-kv-transfer-observability": {
+      zh: "公开插件清单存档", en: "Public archive · plugin manifest",
+      href: publicRecordRoot + "archive/mod-targeted-20261023/manager-experiments/snapshot/experiments/real_mod_composition/artifacts/h2-real-source-augmentation-20261013/kv-transfer-observability-manifest.json"
+    },
+    "vllm-hust-request-lifecycle-profiler": {
+      zh: "公开 README 存档", en: "Public archive · README",
+      href: publicRecordRoot + "archive/mod-targeted-20261023/profiler-entry-docs/snapshot/README.md"
+    },
+    "vllm-hust-scheduler-policy-lab": {
+      zh: "公开 README 存档", en: "Public archive · README",
+      href: publicRecordRoot + "archive/mod-targeted-20261023/manager-experiments/snapshot/experiments/real_mod_composition/artifacts/h2-remaining-surfaces-oracle-20261013/snapshots/scheduler-policy-lab-README.md"
+    },
+    "request-throttling-controller": {
+      zh: "公开 R11 限流实测", en: "Public R11 throttling results",
+      href: "https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/08a41eb21c22ec356f96f63e14275c9725921663/reports/controller-r11-20261227/README.md"
+    }
+  };
+
+  function appendPublicRecord(footer, repository) {
+    const prefix = "https://github.com/vLLM-HUST/";
+    if (!repository?.startsWith(prefix)) return;
+    const record = publicRecords[repository.slice(prefix.length)];
+    if (!record) return;
+    const link = element("a", "plugin-repository plugin-public-record", record[language()] + " ↗");
+    link.href = record.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    footer.append(link);
+  }
+
   function renderCard(item, projectItems = [item], releaseItems = []) {
     const isUpstreamFork = item.repository_relationship === "upstream_sync_fork";
     const taxonomy = taxonomyProfile(item);
@@ -2157,6 +2214,7 @@ vllm-hust-ext extension check ${extensionId}`
       detailsLink.href = item.documentation_url;
       footer.append(detailsLink);
     }
+    appendPublicRecord(footer, item.canonical_repository);
     if (item.repository_visibility === "private") {
       footer.append(element("span", "plugin-repository withheld", language() === "zh" ? "私有仓库" : "Private repository"));
     } else if (item.canonical_repository) {
@@ -2275,6 +2333,9 @@ vllm-hust-ext extension check ${extensionId}`
           });
           card.append(components);
         }
+        const footer = element("div", "plugin-card-footer");
+        appendPublicRecord(footer, repository.url);
+        if (footer.childElementCount) card.append(footer);
         grid.append(card);
       });
       section.append(heading, grid);

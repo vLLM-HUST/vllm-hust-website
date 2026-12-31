@@ -32,7 +32,7 @@ RETIRED = {
 
 RETIRED.update(
     {
-        "SuperLoad research branch is not the plugin": r"/vLLM-HUST/SuperLoad(?:\.git(?!@)|#安装与启动|/blob/main/docs/qwen35-tp2\.md)",
+        "SuperLoad research branch is not the plugin": r"/(?:vLLM-HUST|KimmoZAG)/SuperLoad(?:\.git(?!@)|#安装与启动|/blob/main/docs/qwen35-tp2\.md)",
         "install instructions must use the R11 package": (
             r"(?:current default is|当前默认是)\s*R11\s*[（(](?!"
             + re.escape(ENGINE)
@@ -52,7 +52,7 @@ GLOBS = (
 TERMINAL_REF = "980f89884a7036526adca2c5811fd69189c8187d"  # pragma: allowlist secret
 TERMINAL_SHA = "5b468a8a20750148c59f0a112f4bded579bd28abcd0908bea5356c2da6a21871"  # pragma: allowlist secret
 PLUGIN_REF = "7f4f6b8d32b2d4ea4d0a65b74748337b13478f6c"  # pragma: allowlist secret
-SUPERLOAD = "https://github.com/vLLM-HUST/SuperLoad"
+SUPERLOAD = "https://github.com/KimmoZAG/SuperLoad"
 GUIDE = SUPERLOAD + "/blob/${superLoadCommit}/"
 REQUIRED = {
     "resources.html": {

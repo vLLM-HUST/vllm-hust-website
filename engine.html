@@ -7,7 +7,7 @@
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/engine.html" />
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png" />
   <title>Inference engines · vLLM-HUST</title>
-  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227" />
+  <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227&amp;guest=20261231" />
   <link rel="stylesheet" href="./assets/product-home.css?v=20261118" />
   <link rel="stylesheet" href="./assets/engine.css?v=compact-release-20261117" />
   <link rel="stylesheet" href="./assets/r8-mod-stack.css?v=r8-creators-sync-20261119" />
@@ -85,7 +85,7 @@
           </div>
           <h2 id="lumina-title">vllm-hust-engine-lumina</h2>
           <p><span class="lang-zh">单卡运行 R11 文本服务或 U2 多模态服务。U2 支持文生图、图像编辑和看图问答。</span><span class="lang-en">Run R11 text or U2 multimodal on one card. U2 generates and edits images and answers visual questions.</span></p>
-          <p><a class="product-text-link" href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/lumina-v0.1.0.dev3-preview">0.1.0.dev3 · U2 0.5.0 <span class="lang-zh">安装包与说明（需仓库权限）</span><span class="lang-en">Package and guide (repository access required)</span> ↗</a></p>
+          <p><a class="product-text-link" href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/lumina-v0.1.0.dev3-preview">0.1.0.dev3 · U2 0.5.0 <span class="lang-zh">安装包与说明</span><span class="lang-en">Package and guide</span> ↗</a></p>
           <div class="engine-stack" data-engine-stack="lumina"></div>
           <div class="product-actions">
             <a class="product-button" href="./bonus.html#internlumina-u2-examples"><span class="lang-zh">查看实测与样例 →</span><span class="lang-en">Results and examples →</span></a>
@@ -138,7 +138,7 @@ python deeplink.py serve --installation /workspace/deeplink-install \
 <p id="engine-install-deps">Use Linux ARM64, CPython 3.12, CANN 9.1.0, two Ascend 910B2 cards, Torch 2.13.0+cpu, Torch-NPU 2.13.0rc1, Triton-Ascend 3.6.0 and Transformers 5.14.1. Prepare the vendor dependencies first for direct installation.</p>
 <p id="engine-install-sdk-note">The R11 manifest pins Engine 2026.11.26.11 and all three ARM64 runtime wheels. pip checks all four hashes. The command preserves the prepared vendor dependencies and starts no model. The automatic installer accepts --engine-version VERSION, including 2026.11.19.9.post1 for r9.</p>
 <p><a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/r11-pip-requirements.txt" id="engine-install-source">R11 hash-locked installation manifest ↗</a> · <a href="https://pypi.org/project/vllm-hust-engine/2026.11.26.11/">PyPI 2026.11.26.11</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/arm64-clean-install.json"><span class="lang-zh">ARM64 安装验收</span><span class="lang-en">ARM64 installation verification</span> ↗</a>
- · <a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261126-r11"><span class="lang-zh">正式发行及执行日志（需仓库权限）</span><span class="lang-en">Release and execution logs (repository access required)</span> ↗</a></p>
+ · <a href="https://github.com/DeepLinkNext/DLEngine/blob/8be7894a3a3e0b2393fcc6a6da249a5412b2b271/engine/versions/2026.11.26.11.md"><span class="lang-zh">R11 公开版本说明</span><span class="lang-en">Public R11 release notes</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261126-r11"><span class="lang-zh">正式发行及执行日志</span><span class="lang-en">Release and execution logs</span> ↗</a></p>
 <pre style="max-width:100%;overflow-x:auto"><code>python -m pip install --no-cache-dir --force-reinstall --no-deps -r https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/r11-pip-requirements.txt
 vllm-hust-engine verify</code></pre>
 </details>
@@ -178,7 +178,7 @@ python run_all.py --config evaluation.json</code></pre>
 <p><span class="lang-zh">默认配置在两张 Ascend 910B2 上以 BF16、TP2 运行 Qwen3.5-35B-A3B。BetterScale 调度执行席位，Microflow 将预填充拆分到流水线，解码使用两步 MTP 和 FULL 图回放。</span><span class="lang-en">The default profile runs Qwen3.5-35B-A3B in BF16 with TP2 on two Ascend 910B2 cards. BetterScale schedules execution slots, Microflow pipelines prefill chunks, and decoding uses two-step MTP and FULL graph replay.</span></p>
 <p><span class="lang-zh">R11 固定 36 个执行席位和 54 个常驻席位。每卡为主机状态预留 4 GiB，为设备 KV 缓存预留 20 GiB。切换到 9B 或 Intern-S2-Preview 时，请选用对应的模型配置、运行时和权重。</span><span class="lang-en">R11 uses 36 execution slots and 54 resident slots. Each rank reserves 4 GiB for host state and 20 GiB for device KV. For 9B or Intern-S2-Preview, use the matching model profile, runtime and weights.</span></p>
 <p><a href="https://github.com/DeepLinkNext/DLEngine/blob/8be7894a3a3e0b2393fcc6a6da249a5412b2b271/engine/versions/2026.11.26.11.md"><span class="lang-zh">R11 公开版本说明</span><span class="lang-en">Public R11 version notes</span> ↗</a> · <a href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/c78d19ee59ee907d737c40674d58b3977c72997d/reports/r11-35b-steady-mixed-1536-full-20261126/README.md"><span class="lang-zh">35B 验收报告</span><span class="lang-en">35B acceptance report</span> ↗</a> · <a href="./b0-b1.html?release=r11&amp;b0=official-0.30.0"><span class="lang-zh">vLLM 0.30 与 R11 独立实测</span><span class="lang-en">vLLM 0.30 and R11 independent runs</span> →</a></p>
-<p><a id="engine-mod-link" href="./plugins.html#r11-mods"><span class="lang-zh">启用的 MOD 与制作者</span><span class="lang-en">Active MODs and contributors</span> ↗</a> · <a id="engine-source-link" href="https://github.com/vLLM-HUST/vllm-hust-engine/blob/68725af63b5b3f3218c9f93a0825207e7a2c2f0e/engines/b1-r11-overlay.json"><span class="lang-zh">R11 冻结配置（需仓库权限）</span><span class="lang-en">Pinned R11 configuration (repository access required)</span> ↗</a></p>
+<p><a id="engine-mod-link" href="./plugins.html#r11-mods"><span class="lang-zh">启用的 MOD 与制作者</span><span class="lang-en">Active MODs and contributors</span> ↗</a> · <a id="engine-source-link" href="https://github.com/vLLM-HUST/vllm-hust-engine/blob/68725af63b5b3f3218c9f93a0825207e7a2c2f0e/engines/b1-r11-overlay.json"><span class="lang-zh">R11 冻结配置</span><span class="lang-en">Pinned R11 configuration</span> ↗</a></p>
 </section></details>
 <details class="engine-fold">
 <summary id="engine-download-summary">R11 downloads, verification and reproduction</summary>
@@ -190,7 +190,7 @@ python run_all.py --config evaluation.json</code></pre>
 <a class="engine-button" href="https://pypi.org/project/vllm-hust-engine/2026.11.26.11/" id="engine-hero-release">R11 · PyPI ↗</a>
 <a class="engine-button" href="https://github.com/DeepLinkNext/DLEngine/archive/refs/heads/main.zip" id="engine-release-link">Download complete test kit ↗</a>
 </div>
-<p class="engine-note"><a href="#install-runtime"><span class="lang-zh">安装与服务命令</span><span class="lang-en">Install and serve</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/r11-pip-requirements.txt"><span class="lang-zh">R11 安装清单</span><span class="lang-en">R11 install manifest</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/arm64-clean-install.json"><span class="lang-zh">安装核验</span><span class="lang-en">Installation checks</span> ↗</a> · <a id="engine-profile-link" href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261126-r11"><span class="lang-zh">R11 发行文件与校验信息（需仓库权限）</span><span class="lang-en">R11 release and checksums (repository access required)</span> ↗</a></p>
+<p class="engine-note"><a href="#install-runtime"><span class="lang-zh">安装与服务命令</span><span class="lang-en">Install and serve</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/r11-pip-requirements.txt"><span class="lang-zh">R11 安装清单</span><span class="lang-en">R11 install manifest</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-website/releases/download/engine-wheels-r11-v1/arm64-clean-install.json"><span class="lang-zh">安装核验</span><span class="lang-en">Installation checks</span> ↗</a> · <a id="engine-profile-link" href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261126-r11"><span class="lang-zh">R11 发行文件与校验信息</span><span class="lang-en">R11 release and checksums</span> ↗</a></p>
 <p class="engine-note" id="engine-access">Quick mode runs MMLU200. Full mode runs all five fixed workloads.</p>
 </section></details>
 <details class="engine-fold" id="engine-history">
@@ -202,7 +202,7 @@ python run_all.py --config evaluation.json</code></pre>
 <figure style="margin:20px 0"><a aria-label="Open full-size comparison chart" href="./data/r8-continuous-20261117/continuous-B0-r8-v1.svg"><img loading="lazy" alt="B0 and r8 measured throughput, TTFT and TPOT at 4K and 16K" height="1440" src="./data/r8-continuous-20261117/continuous-B0-r8-v1.svg" style="display:block;width:100%;height:auto" width="2160"/></a><figcaption class="engine-note" id="engine-current-caption">C8 closed loop · 871 measured requests · one run per arm. The five-profile results are available on the B0/B1 comparison page.</figcaption></figure>
 <details><summary id="engine-current-method">Method, original data and CPU replay</summary>
 <p id="engine-current-method-copy">Both arms use the same input recipe and 71 unscored warmups, TP2, concurrency8 and 256 output tokens. Each formal phase submits for300s, then drains; throughput includes the drain. TPOT=(end−first token)/(output tokens−1). Both ranks seal Torch Dynamo and Triton before measurement. These stress measurements are separate from dataset quality and compute-reference efficiency.</p>
-<p><a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261117-r8/r8-first-current-B0-B1-continuous-pair-raw-and-CPU-replay-v1.zip" id="engine-current-raw">Original streams and portable CPU replay ↗</a> · <a href="./data/r8-continuous-20261117/summary-v1.json" id="engine-current-stats">Statistics and tail latency ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261117-r8/r8-release-manifest-v3.json" id="engine-current-manifest">Historical r8 release manifest ↗</a></p>
+<p><a href="./data/r8-continuous-20261117/summary-v1.json"><span class="lang-zh">R8 连续负载公开汇总</span><span class="lang-en">Public R8 continuous-load summary</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261117-r8/r8-first-current-B0-B1-continuous-pair-raw-and-CPU-replay-v1.zip" id="engine-current-raw">Original streams and portable CPU replay ↗</a> · <a href="./data/r8-continuous-20261117/summary-v1.json" id="engine-current-stats">Statistics and tail latency ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261117-r8/r8-release-manifest-v3.json" id="engine-current-manifest">Historical r8 release manifest ↗</a></p>
 </details>
 </section>
 <section aria-labelledby="engine-r8-stack-title" class="engine-section" id="r8-composition">
@@ -235,9 +235,9 @@ python run_all.py --config evaluation.json</code></pre>
 <section class="engine-section" id="r8-release">
 <h2><span class="lang-zh">R8 历史发行文件</span><span class="lang-en">Archived R8 release</span> · 2026-11-17</h2>
 <ul>
-<li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261117-r8"><span class="lang-zh">R8 发行文件与校验信息</span><span class="lang-en">R8 release and checksums</span> ↗</a></li>
-<li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/blob/bd5448c9f266cc0301c3d4cef2a10b9ab98f7205/engines/b1-r8.json" id="engine-r8-source-link">Pinned combination</a></li>
-<li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/blob/bd5448c9f266cc0301c3d4cef2a10b9ab98f7205/mods/active-stack-r8.json" id="engine-r8-mod-link">Complete MOD stack</a></li>
+<li><a href="https://github.com/DeepLinkNext/DLEngine/blob/8be7894a3a3e0b2393fcc6a6da249a5412b2b271/engine/versions/2026.11.17.8.post2.md"><span class="lang-zh">R8 公开版本说明</span><span class="lang-en">Public R8 release notes</span> ↗</a> · <a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/tag/full-answer-b1-20261117-r8"><span class="lang-zh">R8 发行文件与校验信息</span><span class="lang-en">R8 release and checksums</span> ↗</a></li>
+<li><a href="https://github.com/DeepLinkNext/DLEngine/releases/download/r8-runtime-dependencies-20261119-v1/tools-r4.tar.gz" id="engine-r8-source-link">Download the tools archive and extract vllm-hust-engine/engines/b1-r8.json</a></li>
+<li><a href="https://github.com/DeepLinkNext/DLEngine/blob/1771470e02709804c4f61d710ffe2e82a13c185b/benchmark/one-click-kit/mods/active-stack-r8.json" id="engine-r8-mod-link">Complete MOD stack</a></li>
 <li><a href="./engine-r8-development.html" id="engine-evidence-link">Historical development evidence</a></li>
 <li><a href="https://github.com/vLLM-HUST/vllm-hust-engine/releases/download/full-answer-b1-20261117-r8/r8-release-manifest-v3.json" id="engine-metrics-link">Historical R8 release manifest</a></li>
 </ul>
@@ -440,7 +440,7 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-release-kicker": "2026-11-26 · Stable release",
     "engine-release-link": "Download complete test kit ↗",
     "engine-access": "Quick mode runs MMLU200. Full mode runs all five fixed workloads.",
-    "engine-r8-source-link": "Pinned combination",
+    "engine-r8-source-link": "Download the tools archive and extract vllm-hust-engine/engines/b1-r8.json",
     "engine-r8-mod-link": "Complete MOD stack",
     "engine-evidence-link": "Historical development evidence",
     "engine-metrics-link": "Historical R8 release manifest",
@@ -493,7 +493,7 @@ python run_all.py --config evaluation.json</code></pre>
     "engine-release-kicker": "2026-11-26 · 正式版",
     "engine-release-link": "下载完整测试套件 ↗",
     "engine-access": "快速模式运行 MMLU200，完整模式运行固定五项测试。",
-    "engine-r8-source-link": "固定组合清单",
+    "engine-r8-source-link": "下载公开工具包，解压后查看 vllm-hust-engine/engines/b1-r8.json",
     "engine-r8-mod-link": "完整 MOD 组合",
     "engine-evidence-link": "历史开发证据",
     "engine-metrics-link": "R8 历史发行清单",
@@ -522,7 +522,7 @@ python run_all.py --config evaluation.json</code></pre>
   }
 };
   </script>
-  <script src="./assets/site.js?v=engine-navigation-20261117&amp;ui=product-workspace-20261119-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231"></script>
+  <script src="./assets/site.js?v=engine-navigation-20261117&amp;ui=product-workspace-20261119-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231&amp;guest=20261231"></script>
   <script src="./assets/engine-mods.js?v=20261224-1"></script>
   <script src="./assets/r11-c24.js?v=20261227"></script>
   <script src="./assets/product-layout.js?v=product-anchors-20261119-r2"></script>

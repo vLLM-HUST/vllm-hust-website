@@ -9,7 +9,7 @@
   <title>标准测试执行指南 · vLLM-HUST</title>
   <link rel="canonical" href="https://vllm-hust.sage.org.ai/dataset-standard.html">
   <link rel="icon" type="image/png" href="./assets/brand/vllm-hust-icon.png">
-  <link rel="stylesheet" href="./assets/site.css?v=public-audit-20261101&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227">
+  <link rel="stylesheet" href="./assets/site.css?v=public-audit-20261101&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227&amp;guest=20261231">
   <link rel="stylesheet" href="./assets/dataset-standard.css?v=engine-page-link-20261118">
 <link rel="stylesheet" href="./assets/benchmark-layout.css?v=20261219">
 </head>
@@ -58,7 +58,7 @@
           <p id="reference-engine-links" class="guide-actions"><a id="engine-instructions" class="guide-text-link" data-guide-copy="engineDocs">打开固定版本的部署与运行说明 ↗</a><a id="runner-source" data-guide-copy="runnerSource">查看执行器源码 ↗</a></p>
         </section>
         <section id="run" class="guide-step">
-          <div class="step-heading"><span class="step-number">03</span><div><h2 data-guide-copy="run">执行配对测试</h2><p data-guide-copy="runLead">将固定版本的参考执行器保存为 one_click.py，在所在目录运行下方命令。填写本机路径、卡号和全新输出目录；终端自动显示日志。</p></div></div>
+          <div class="step-heading"><span class="step-number">03</span><div><h2 data-guide-copy="run">执行配对测试</h2><p data-guide-copy="runLead">将公开引导脚本保存为 one_click.py，按 AI 提示词核对 SHA-256。它会校验工具包并启动其中同名的私有执行器。填入路径、卡号和全新输出目录，在引导脚本所在目录运行下方命令。</p></div></div>
           <div id="mod-run">
             <form id="mod-parameters" class="run-parameters">
               <label><span data-guide-copy="modRepo">MOD 仓库或本地路径</span><input name="mod_repository" placeholder="https://github.com/example-org/candidate-mod" autocomplete="off" spellcheck="false"></label>
@@ -105,9 +105,9 @@
     <noscript><p>本页需要 JavaScript 校验冻结标准。<a href="./data/dataset-standard-v1/README.md">阅读完整协议</a>。</p></noscript>
   </main>
   <footer class="site-footer"><span id="footer-copy">固定标准 · 执行步骤 · 可复核证据</span></footer>
-  <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231"></script>
-  <script src="./assets/dataset-test-prompt.js?v=historical-reference-20261126&amp;audit=20261231"></script>
-  <script src="./assets/dataset-standard-guide.js?v=topic4-v2-20261119&amp;compact=20261219&amp;audit=20261231"></script>
+  <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231&amp;guest=20261231"></script>
+  <script src="./assets/dataset-test-prompt.js?v=historical-reference-20261126&amp;audit=20261231&amp;guest=20261231"></script>
+  <script src="./assets/dataset-standard-guide.js?v=topic4-v2-20261119&amp;compact=20261219&amp;audit=20261231&amp;guest=20261231"></script>
   <script src="./assets/dataset-current-results.js?v=current-acceptance-20261126&amp;compact=20261219"></script>
   <script src="./assets/dataset-standard.js?v=mod-target-20261113&amp;audit=20261231"></script>
 <script src="./assets/test-plan.js?v=topic4-v2-20261119"></script></body>

@@ -13,6 +13,11 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 FILES = [
     (
+        "https://github.com/DeepLinkNext/DLEngine/releases/download/r8-runtime-dependencies-20261119-v1/tools-r4.tar.gz",
+        850304,
+        "060461e6deb35733d13e5024f3e06e5938f6f9cf7c37192a100f8cabb850cf28",  # pragma: allowlist secret - public SHA-256
+    ),
+    (
         "https://vllm-hust.sage.org.ai/downloads/swe-bench-pro/33efa2a4ce065bcd6d25ab387ddffd85b3826a3f/bootstrap_swe_bench_pro.py",  # pragma: allowlist secret - pinned public URL
         28233,
         "f4700673883af8447442c89193881efa314649cb949b2fdca00bf8ea88fecea9",  # pragma: allowlist secret - public SHA-256
