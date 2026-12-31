@@ -15,9 +15,13 @@ from verify_report_history_browser import (
     CAP_FAULTS,
     HLE_BLIND,
     HLE_CAP,
+    HLE_SUPPLEMENT,
+    SUPPLEMENT_FAULTS,
     open_invalid_diagnostic,
     read_diagnostics,
+    read_hle_supplement,
     verify_cap_section,
+    verify_hle_supplement,
 )
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -295,7 +299,25 @@ def verify_cap_dialog(page, report, baseline, commit, linked=False, blind=None):
         expect(button).to_be_focused()
 
 
+def verify_hle_supplement_dialog(page, report, commit, linked=False):
+    button = page.locator('button[data-detail="hle-supplement"]')
+    if report is None:
+        expect(button).to_have_count(0)
+        return
+    expect(button).to_be_visible()
+    if not linked:
+        button.press("Enter")
+    dialog = page.locator("#comparison-detail-dialog[open]")
+    verify_hle_supplement(dialog, report, commit)
+    assert dialog.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    if not linked:
+        expect(button).to_be_focused()
+
+
 def verify_hle_absent(page, payload):
+    expect(page.locator('[data-detail="hle-supplement"]')).to_have_count(0)
     expect(page.locator("[data-blind-followup]")).to_have_count(0)
     expect(page.locator('[data-detail="hle-cap"], [data-hle-cap]')).to_have_count(0)
     expect(page.locator("[data-hle-recheck-overview]")).to_have_count(0)
@@ -413,24 +435,35 @@ def verify_original_hle_grades(page, result, baselines, has_recheck):
     page.keyboard.press("Escape")
 
 
-def verify_cap_rejections(page, publication, cap, blind, report, descriptor, baselines):
+def verify_cap_rejections(
+    page, publication, cap, blind, report, descriptor, baselines, supplement
+):
     """A rejected follow-up must leave both the archived score and the first regrade intact."""
     base = args.base_url.rstrip("/")
     commit = publication["commit"]
     cases = [(HLE_CAP, cap, fault) for fault in CAP_FAULTS]
     if blind is not None:
         cases.extend((HLE_BLIND, blind, fault) for fault in B0_BLIND_FAULTS)
+    if supplement is not None:
+        cases.extend((HLE_SUPPLEMENT, supplement, fault) for fault in SUPPLEMENT_FAULTS)
     for index, (source, diagnostic, fault) in enumerate(cases):
         baseline = HLE_BASELINES[index % len(HLE_BASELINES)]
-        path = f"b0-b1.html?release=r10&b0={baseline}#hle-cap"
+        release, detail = (
+            ("r11", "hle-supplement")
+            if source == HLE_SUPPLEMENT
+            else ("r10", "hle-cap")
+        )
+        path = f"b0-b1.html?release={release}&b0={baseline}#{detail}"
         open_invalid_diagnostic(
             page, base, path, publication, source, diagnostic, fault
         )
         if source == HLE_BLIND:
             verify_cap_dialog(page, cap, baseline, commit, linked=True)
         expect(page.locator("#comparison-detail-dialog[open]")).to_have_count(0)
+        if source == HLE_SUPPLEMENT:
+            verify_cap_dialog(page, cap, baseline, commit, blind=blind)
         result = read_export_blob(page)
-        assert (result["baseline"], result["candidate"]) == (baseline, "r10")
+        assert (result["baseline"], result["candidate"]) == (baseline, release)
         verify_hle_recheck(page, report, descriptor, result, commit)
         verify_original_hle_grades(page, result, baselines, has_recheck=True)
 
@@ -1420,6 +1453,10 @@ with sync_playwright() as playwright:
             assert set(recheck_report["baselines"]) == set(HLE_BASELINES)
         recheck_verified = set()
         cap, blind = read_diagnostics(page.request, args.base_url, publication)
+        hle_supplement = read_hle_supplement(
+            page.request, args.base_url, publication, recheck_report, blind
+        )
+        supplement_verified = set()
         if cap is not None:
             assert (
                 recheck_report
@@ -1543,6 +1580,10 @@ with sync_playwright() as playwright:
         def record_matrix(baseline, release):
             has_cap = cap is not None and baseline in HLE_BASELINES
             assert page.locator('[data-detail="hle-cap"]').count() == int(has_cap)
+            if release == "r11":
+                verify_hle_supplement_dialog(page, hle_supplement, commit)
+                if hle_supplement is not None:
+                    supplement_verified.add(baseline)
             controller = page.locator("#controller-comparison")
             for control in controller_options:
                 reveal_options(page)
@@ -2166,6 +2207,8 @@ with sync_playwright() as playwright:
             assert recheck_verified == set(HLE_BASELINES)
         if cap is not None:
             assert cap_verified == set(HLE_BASELINES)
+        if hle_supplement is not None:
+            assert supplement_verified == expected_baselines
         page.close()
         # Exercise deep links in a fresh download context after the version matrix.
         page = browser.new_page(
@@ -2183,6 +2226,11 @@ with sync_playwright() as playwright:
                 + f"/b0-b1.html?release=r10&b0={OFFICIAL_030}#hle-cap"
             )
             verify_cap_dialog(page, cap, OFFICIAL_030, commit, linked=True, blind=blind)
+        if hle_supplement is not None:
+            page.goto(
+                args.base_url.rstrip("/") + "/b0-b1.html?release=r11#hle-supplement"
+            )
+            verify_hle_supplement_dialog(page, hle_supplement, commit, linked=True)
         verify_stable_default(page, catalog)
         if coverage_descriptor:
             verify_coverage(
@@ -2226,6 +2274,7 @@ with sync_playwright() as playwright:
                     recheck_report,
                     recheck_descriptor,
                     independent_baselines,
+                    hle_supplement,
                 )
             if r11_descriptor:
                 verify_r11_supplement_isolation(
@@ -2263,6 +2312,10 @@ assert len(checked_matrix) == len(expected_matrix)
             hle_blind_baselines=sorted(cap_verified) if blind is not None else [],
             hle_blind_invalid_sources_rejected=B0_BLIND_FAULTS
             if blind is not None
+            else [],
+            hle_supplement_baselines=sorted(supplement_verified),
+            hle_supplement_invalid_sources_rejected=SUPPLEMENT_FAULTS
+            if hle_supplement is not None
             else [],
             r11_coverage_verified=coverage_descriptor is not None,
             independent_r11_supplement_verified=r11_descriptor is not None,

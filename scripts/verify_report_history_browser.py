@@ -15,6 +15,9 @@ from verify_five_dataset_comparison_browser import latest_official_release
 RECHECK = "data/hle-judge-recheck-20261230-v1.json"
 HLE_CAP = "data/hle-reasoning-cap-20261230-v1.json"
 HLE_BLIND = "data/hle-blind-review-20261231-v1.json"
+HLE_SUPPLEMENT = "data/hle-supplement-20261231-v1.json"
+SUPPLEMENT_FAULTS = ("missing", "source", "verdict")
+R4_SUPPLEMENT_FAULTS = (*SUPPLEMENT_FAULTS, "unpublished", "digest", "scores")
 R4_BLIND_FAULTS = (
     "unpublished",
     "missing",
@@ -112,6 +115,85 @@ def read_diagnostics(request, base, manifest):
         assert blind["added"] == blind_totals(added)
         assert blind["combined"] == blind_totals(rows)
     return cap, blind
+
+
+def read_hle_supplement(request, base, manifest, evidence, blind):
+    report = read_diagnostic(request, base, manifest, HLE_SUPPLEMENT)
+    if report is None:
+        return None
+    assert report["schema"] == "hle-supplement/v1" and report["date"] == "2026-12-31"
+    assert report["denominator"] == 200 and blind and not blind["combined"]["split"]
+    digests = {f["website_path"]: f["sha256"] for f in manifest["files"]}
+    sources = (
+        RECHECK,
+        HLE_CAP,
+        HLE_BLIND,
+        "data/engine-release-history-v1.json",
+        "data/five-datasets-r6-20261114/summary-public-v3.json",
+        "data/r11-comparison-coverage-v1.json",
+    )
+    assert report["sources"] == {path: digests[path] for path in sources}
+    assert set(report["references"]) == {"r6", "r8", "r9", "r10", "r11"}
+    records = evidence["baselines"] | {
+        "r4" + arm: row for arm, row in evidence["historical_r4"]["arms"].items()
+    }
+    assert set(report["scores"]) == set(records) and len(blind["rows"]) == 13
+    for run, score in report["scores"].items():
+        tracks = records[run]["tracks"]
+        rows = [row for row in blind["rows"] if row["run"] == run]
+        assert len(rows) == sum(t["rejudged"]["unresolved"] for t in tracks.values())
+        added = sum(r["reviews"] == ["correct", "correct"] for r in rows)
+        revised = sum(t["rejudged"]["correct"] for t in tracks.values())
+        assert all(type(n) is int for n in score.values())
+        assert score["original"] == sum(
+            t["original"]["correct"] for t in tracks.values()
+        )
+        assert score["rejudged"] == revised and score["added_correct"] == added
+        assert score["added_incorrect"] == len(rows) - added
+        assert score["correct"] == revised + added == score["gold"] + score["revision"]
+        assert score["incorrect"] == 200 - score["correct"]
+        for name, track in tracks.items():
+            counts = track["rejudged"]
+            assert 0 <= score[name] - counts["correct"] <= counts["unresolved"]
+    return report
+
+
+def verify_hle_supplement(parent, report, commit):
+    section = parent.locator("[data-hle-supplement]")
+    if report is None:
+        expect(section).to_have_count(0)
+        return
+    expect(section).to_be_visible()
+    expect(section.locator("[data-supplement-json]")).to_have_attribute(
+        "href", "./" + HLE_SUPPLEMENT
+    )
+    expect(section.locator("[data-supplement-report]")).to_have_attribute(
+        "href",
+        f"https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/{commit}/"
+        "reports/hle-supplement-20261231/README.md",
+    )
+    expect(section.locator("tr[data-score-run]")).to_have_count(len(report["scores"]))
+    for run, score in report["scores"].items():
+        expect(section.locator(f'tr[data-score-run="{run}"] td')).to_have_text(
+            [
+                f"{score['original']}/200",
+                f"{score['rejudged']}/200",
+                f"{score['added_correct']} / {score['added_incorrect']}",
+                f"{score['correct']}/200 ({score['correct'] / 2:.1f}%)",
+            ]
+        )
+    for label, values in (
+        ("r4", ("+0.5", "+1.0", "+2.0")),
+        ("r11", ("59/200", "55/200", "+2.0")),
+        ("independent", ("+2.0", "+1.0", "+3.5")),
+    ):
+        summary = section.locator(f"[data-score-{label}]")
+        expect(summary).to_be_visible()
+        text = summary.inner_text()
+        assert all(value in text for value in values), (label, text)
+    references = section.locator("details[data-other-hle] tr[data-reference]")
+    keys = references.evaluate_all("rows => rows.map(row => row.dataset.reference)")
+    assert sorted(keys) == sorted(report["references"])
 
 
 def verify_blind_followup(section, blind, commit, lang):
@@ -260,6 +342,16 @@ def open_invalid_diagnostic(page, base, path, manifest, source, report, fault):
         changed["passes"] = 1
     elif fault == "scores":
         changed["score_updates"] += 1
+    elif fault == "source":
+        changed["sources"][HLE_BLIND] = "0" * 64
+    elif fault == "verdict":
+        # Credit the disputed 0.23 answer while keeping totals and track counts consistent.
+        score = changed["scores"]["official-0.23.0"]
+        score["added_correct"] += 1
+        score["added_incorrect"] -= 1
+        score["revision"] += 1
+        score["correct"] += 1
+        score["incorrect"] -= 1
     elif fault == "counts":
         # Keep the row total valid, but break its agreement with the per-run totals.
         changed["target"]["A1"][1] += 1
@@ -291,7 +383,11 @@ def open_invalid_diagnostic(page, base, path, manifest, source, report, fault):
         page.locator(
             "#report-history[data-loaded], #comparison-export"
         ).first.wait_for()
-        expect(page.locator("[data-blind-followup]")).to_have_count(0)
+        expect(
+            page.locator('[data-detail="hle-supplement"], [data-hle-supplement]')
+        ).to_have_count(0)
+        if source != HLE_SUPPLEMENT:
+            expect(page.locator("[data-blind-followup]")).to_have_count(0)
         if source == HLE_CAP and fault != "ledger":
             expect(
                 page.locator('[data-detail="hle-cap"], [data-hle-cap]')
@@ -307,7 +403,7 @@ def verify_recheck(page, evidence, lang):
         expect(section).to_have_count(0)
         return
     expect(section).to_have_count(1)
-    expect(section.locator("h4")).to_contain_text(
+    expect(section.locator("#r4-hle-heading")).to_contain_text(
         "原判" if lang == "zh" else "original"
     )
     expect(section.locator("[data-hle-json]")).to_have_attribute("href", "./" + RECHECK)
@@ -374,6 +470,7 @@ def verify_rejection(context, base, manifest, evidence):
         expect(page.locator("[data-r4-hle-recheck]")).to_have_count(0)
         expect(page.locator("[data-hle-cap]")).to_have_count(0)
         expect(page.locator("[data-blind-followup]")).to_have_count(0)
+        expect(page.locator("[data-hle-supplement]")).to_have_count(0)
         expect(page.locator('a[href="#r4-hle-recheck"]')).to_have_count(0)
         page.close()
 
@@ -403,6 +500,9 @@ def main():
             context.request.get(args.url + "/" + RECHECK).json() if published else None
         )
         cap, blind = read_diagnostics(context.request, args.url, manifest)
+        supplement = read_hle_supplement(
+            context.request, args.url, manifest, evidence, blind
+        )
         if cap is not None:
             assert evidence and cap["decisions_sha256"] == evidence["decisions_sha256"]
             cases = [(HLE_CAP, cap, fault) for fault in CAP_FAULTS]
@@ -410,6 +510,11 @@ def main():
                 cases.extend((HLE_BLIND, blind, fault) for fault in R4_BLIND_FAULTS)
                 # A different valid parent ledger must invalidate only the linked review.
                 cases.append((HLE_CAP, cap, "ledger"))
+            if supplement is not None:
+                cases.extend(
+                    (HLE_SUPPLEMENT, supplement, fault)
+                    for fault in R4_SUPPLEMENT_FAULTS
+                )
             for source, report, fault in cases:
                 page = context.new_page()
                 page.add_init_script("localStorage.setItem('vllm-hust_lang','zh')")
@@ -423,7 +528,7 @@ def main():
                     fault,
                 )
                 verify_recheck(page, evidence, "zh")
-                if source == HLE_BLIND or fault == "ledger":
+                if source in (HLE_BLIND, HLE_SUPPLEMENT) or fault == "ledger":
                     verify_cap_section(
                         page.locator(ARCHIVE + ' [data-hle-cap="r4"]'),
                         cap,
@@ -431,9 +536,14 @@ def main():
                         "zh",
                         "r4B0",
                         "r4B1",
+                        blind=blind if source == HLE_SUPPLEMENT else None,
                     )
                 page.close()
             checks.append({"r4_cap_invalid_sources_rejected": CAP_FAULTS})
+            if supplement is not None:
+                checks.append(
+                    {"r4_supplement_invalid_sources_rejected": R4_SUPPLEMENT_FAULTS}
+                )
             if blind is not None:
                 checks.append(
                     {
@@ -463,6 +573,8 @@ def main():
                     len(data["entries"])
                 )
                 verify_recheck(page, evidence, lang)
+                recheck = root.locator(ARCHIVE + " [data-r4-hle-recheck]")
+                verify_hle_supplement(recheck, supplement, manifest["commit"])
                 section = root.locator(
                     ARCHIVE + " [data-r4-hle-recheck] [data-hle-cap]"
                 )
@@ -530,6 +642,7 @@ def main():
                 )
                 switched = "en" if lang == "zh" else "zh"
                 verify_recheck(page, evidence, switched)
+                verify_hle_supplement(recheck, supplement, manifest["commit"])
                 if cap is not None:
                     verify_cap_section(
                         section,
@@ -569,6 +682,7 @@ def main():
                         "entries": len(data["entries"]),
                         "r4_hle_cap_verified": cap is not None,
                         "r4_blind_followup_verified": blind is not None,
+                        "r4_hle_supplement_verified": supplement is not None,
                     }
                 )
                 page.close()

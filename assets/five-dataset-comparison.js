@@ -276,8 +276,17 @@
   }
   function bindDetails(content, scope=root) {
     const dialog=scope.querySelector('dialog');
+    const hleScores=scope===root && selectedRelease==='r11' ? hleCap?.supplement?.(t) : null;
+    if(hleScores){
+      const button=`<button type="button" data-detail="hle-supplement" aria-haspopup="dialog">${hleScores.title} ↗</button>`;
+      const recheck=scope.querySelector('[data-hle-recheck-overview]');
+      if(recheck)recheck.insertAdjacentHTML('beforeend',button);
+      else scope.querySelector('.goal-grid')?.insertAdjacentHTML('afterend',
+        `<div class="comparison-meta section-heading" data-hle-score-overview><span>${t('HLE 双轮盲审 · 保留正式成绩','HLE blind reviews · Official scores unchanged')}</span>${button}</div>`);
+    }
     scope.querySelectorAll('[data-detail]').forEach(button=>button.addEventListener('click',()=>{
-      const value=button.dataset.detail==='controller-progress' ? controllerProgressContent() : content(button.dataset.detail);
+      const value=button.dataset.detail==='hle-supplement' ? hleScores :
+        button.dataset.detail==='controller-progress' ? controllerProgressContent() : content(button.dataset.detail);
       dialog.querySelector('.dialog-header h2').textContent=value.title;
       dialog.lastElementChild.innerHTML=value.body;
       dialog.showModal();
@@ -292,6 +301,7 @@
     if(/^#(?:method-b0|b0-baseline)$/.test(hash))return 'configuration';
     if(hash==='#development-comparison')return 'development';
     if(hash==='#hle-cap')return 'hle-cap';
+    if(hash==='#hle-supplement')return 'hle-supplement';
     return null;
   }
   function scrollLinkedSection(section) {
@@ -1040,6 +1050,7 @@
         return null;
       });
       hleCap=await window.vllmHustHleCap?.load(publication,hleRechecks,async path=>
+        path==='data/engine-release-history-v1.json'?value:
         readPublishedJson(publication,path,await fetch('./'+path,{cache:'no-cache',signal:AbortSignal.timeout(10000)})));
       draftAudit=await loadDraftAudit(publication).catch(error=>{
         console.warn('Original 0.30 draft audit rejected',error);
