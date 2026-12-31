@@ -154,13 +154,19 @@
     dialog.setAttribute("aria-labelledby", title.id);
     const close = el("button", t("关闭 ×", "Close ×"));
     close.type = "button";
-    close.addEventListener("click", () => dialog.close());
-    dialog.addEventListener("close", () => {
-      // A queued close from a previous hash must not erase a newer destination.
+    // Only an explicit dismissal consumes the link. A navigation-driven
+    // close event can arrive between a later popstate and its hashchange.
+    function dismiss() {
       const target = document.getElementById(location.hash.slice(1));
-      if (!dialog.open && dialog.contains(target)) {
+      if (dialog.contains(target)) {
         history.replaceState(history.state, "", location.pathname + location.search);
       }
+      dialog.close();
+    }
+    close.addEventListener("click", dismiss);
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      dismiss();
     });
     heading.append(title, close);
     dialog.append(heading, el("p", entry.platform + "  ·  " + entry.date, "meta"));
