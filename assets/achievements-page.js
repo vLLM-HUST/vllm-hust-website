@@ -247,7 +247,7 @@
             author: 'ShuhaoZhangTony',
             updatedAt: '2026-10-08T17:33:37Z',
             headRepository: 'ShuhaoZhangTony/vllm',
-            headSha: '8e15432e2',
+            headSha: '8e15432e',
             href: 'https://github.com/vllm-project/vllm/pull/49504',
         },
         {
@@ -258,7 +258,7 @@
             author: 'ShuhaoZhangTony',
             updatedAt: '2026-12-13T01:38:41Z',
             headRepository: 'ShuhaoZhangTony/vllm',
-            headSha: '009f05a8d',
+            headSha: '009f05a8',
             href: 'https://github.com/vllm-project/vllm/pull/49500',
         },
         {
@@ -269,7 +269,7 @@
             author: 'ShuhaoZhangTony',
             updatedAt: '2026-12-30T09:35:08Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
-            headSha: '5fa62af33',
+            headSha: '5fa62af3',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/29416',
         },
         {
@@ -280,7 +280,7 @@
             author: 'ShuhaoZhangTony',
             updatedAt: '2026-12-26T07:57:05Z',
             headRepository: 'vLLM-HUST/vllm-ascend-hust',
-            headSha: 'f23e64bcd',
+            headSha: 'f23e64bc',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/15545',
         },
         {
@@ -291,7 +291,7 @@
             author: 'ShuhaoZhangTony',
             updatedAt: '2026-12-26T07:57:06Z',
             headRepository: 'vLLM-HUST/vllm-ascend-hust',
-            headSha: '671a2f2fc',
+            headSha: '671a2f2f',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/15544',
         },
         {
@@ -302,7 +302,7 @@
             author: 'ShuhaoZhangTony',
             updatedAt: '2026-12-26T07:57:06Z',
             headRepository: 'vLLM-HUST/vllm-ascend-hust',
-            headSha: '980b1c83c',
+            headSha: '980b1c83',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/15543',
         },
         {
@@ -313,7 +313,7 @@
             author: 'ShuhaoZhangTony',
             updatedAt: '2026-12-26T07:57:15Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
-            headSha: '786280e31',
+            headSha: '786280e3',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12661',
         },
         {
@@ -324,7 +324,7 @@
             author: 'ShuhaoZhangTony',
             updatedAt: '2026-12-26T07:57:16Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
-            headSha: '9c942a672',
+            headSha: '9c942a67',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12344',
         },
         {
@@ -335,7 +335,7 @@
             author: 'ShuhaoZhangTony',
             updatedAt: '2026-12-26T07:57:16Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
-            headSha: 'db67fb9e8',
+            headSha: 'db67fb9e',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12342',
         },
         {
@@ -346,7 +346,7 @@
             author: 'ShuhaoZhangTony',
             updatedAt: '2026-12-26T07:57:16Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
-            headSha: '240654cb3',
+            headSha: '240654cb',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12316',
         },
         {
@@ -700,7 +700,7 @@
                 timeZone: 'UTC',
             }).format(new Date(pullRequest.updatedAt));
             const source = pullRequest.headSha
-                ? `${pullRequest.headRepository}@${pullRequest.headSha.slice(0, 9)}`
+                ? `${pullRequest.headRepository}@${pullRequest.headSha}`
                 : pullRequest.headRepository;
             return `
                 <a class="upstream-pr-row" href="${pullRequest.href}" target="_blank" rel="noreferrer">

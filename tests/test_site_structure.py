@@ -1646,7 +1646,7 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "number: 47793" not in js_text
     assert "number: 49034" not in js_text
     assert "const UPSTREAM_VERIFIED_AT = '2026-12-31T10:39:00Z'" in js_text
-    assert "5fa62af33" in js_text
+    assert "5fa62af3" in js_text
     assert "ready-precise" not in js_text
     assert "status: 'open'" in js_text
     assert "status: 'draft'" in js_text
