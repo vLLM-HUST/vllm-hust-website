@@ -68,7 +68,7 @@
     function filteredRows() { return model.selectRows(state.rows.filter(matches), state.columnFilters, state.sort); }
     function setView(view, updateHash = true) {
         state.view = view;
-        const fragment = view === 'frontier' ? 'settings' : view;
+        const fragment = view === 'frontier' ? 'settings' : (view === 'tasks' && state.selectedTask) || view;
         if (updateHash) history.replaceState(null, '', `${location.pathname}${location.search}#${fragment}`);
         for (const name of ['runs', 'tasks', 'frontier']) {
             $(`${name}-panel`).hidden = view !== name;
@@ -85,7 +85,7 @@
     }
     function valueLabel(row, key) {
         if (key in row.metrics) return row.metrics[key] === null ? '—' : String(row.metrics[key]);
-        if (key === 'model') return `${row.model} · ${row.parallel.label} · ${row.precision} · ${row.parallel.chips ?? '?'} NPU`;
+        if (key === 'model') return `${row.model} · ${row.parallel.label} · ${row.precision} · ${row.parallel.chips ?? '?'} NPU · ${row.hardware || '—'}`;
         if (key === 'task') return row.taskLabel;
         if (key === 'mod') return `${row.modName || t(row.mod === 'none' ? 'noMod' : 'unknown')} · ${t(row.modStatus)}`;
         return String(model.columnValue(row, key) ?? '—');
@@ -283,6 +283,7 @@
             $('runs-loading').hidden = true;
             $('runs-content').hidden = false;
             renderHeaders(); renderRows();
+            if (location.hash.startsWith('#task-')) restoreView();
         } catch (error) {
             $('runs-loading').hidden = true;
             $('runs-error').hidden = false;
@@ -312,6 +313,22 @@
         }
     });
     window.addEventListener('vllm-hust:langchange', translate);
-    setView(['#runs', '#tasks'].includes(location.hash) ? location.hash.slice(1) : 'frontier', !location.hash || ['#runs', '#tasks', '#settings', '#frontier'].includes(location.hash));
+    function restoreView() {
+        const fragment = location.hash.slice(1);
+        if (fragment === 'tasks' || fragment.startsWith('task-')) {
+            state.selectedTask = state.tasks.find(task => task.id === fragment)?.id || '';
+            setView('tasks', false);
+            if (state.ready) renderTasks(filteredRows());
+            if (state.selectedTask) {
+                $(state.selectedTask).scrollIntoView({ block: 'center' });
+                $(state.selectedTask).focus({ preventScroll: true });
+            }
+        } else {
+            // Leave report and evidence fragments intact, including while data is loading.
+            setView(fragment === 'runs' ? 'runs' : 'frontier', !fragment || fragment === 'frontier');
+        }
+    }
+    window.addEventListener('hashchange', restoreView);
+    restoreView();
     initialize();
 })();

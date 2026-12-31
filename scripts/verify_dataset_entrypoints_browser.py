@@ -133,6 +133,19 @@ def main():
                     assert page.evaluate(
                         "document.documentElement.scrollWidth <= innerWidth + 1"
                     )
+                    page.goto(
+                        args.url.rstrip("/")
+                        + "/dataset-introductions.html#terminal-validation",
+                        wait_until="networkidle",
+                    )
+                    expect(page.locator("#terminal-validation")).to_be_in_viewport()
+                    page.locator("#langToggle").click()
+                    expect(page.locator("#terminal-advanced")).to_have_attribute(
+                        "open", ""
+                    )
+                    expect(page.locator("#terminal-validation")).to_have_attribute(
+                        "open", ""
+                    )
                     assert not errors, errors
                     results.append(
                         {

@@ -38,9 +38,30 @@ def verify(url, output):
                         expect(page.locator("#plan-results")).to_be_focused()
                         page.locator('a[href="#plan-conditions"]').click()
                         expect(page.locator("#plan-conditions")).to_be_focused()
+                    labels = page.locator(".value-column").evaluate_all(
+                        """columns => columns.map(column =>
+                        [column.querySelector('b'), column.querySelector('small')]
+                        .map(el => el.textContent).join(' '))"""
+                    )
+                    assert len(set(labels)) == len(labels)
+                    differences = page.locator(".plan-differences dd")
+                    expect(differences).to_have_count(0)
                     page.locator("#cost").fill("1200")
                     page.locator("#days").fill("28")
                     page.locator("#unit").select_option("month")
+                    expect(differences).to_have_count(len(labels))
+                    with page.expect_download() as download:
+                        page.locator("#export").click()
+                    receipt = json.loads(download.value.path().read_bytes())
+                    expected = [
+                        plan["results"]["difference"]
+                        for plan in receipt["plans"]
+                        if plan["results"] is not None
+                    ]
+                    assert len(expected) == len(labels)
+                    for text, value in zip(differences.all_inner_texts(), expected):
+                        shown = text.replace("¥", "").replace(",", "").replace("−", "-")
+                        assert abs(float(shown) - value) < 0.0051
                     before = page.locator("#columns").inner_text()
                     button = page.locator("#open-plan-details")
                     button.click()
@@ -53,6 +74,13 @@ def verify(url, output):
                     assert page.locator("#columns").inner_text() == before
                     page.locator("#langToggle").click()
                     expect(page.locator("#cost")).to_have_value("1200")
+                    expect(differences).to_have_count(len(labels))
+                    for choice in page.locator(".plan-choice").all():
+                        name = choice.locator("label").inner_text()
+                        assert name in choice.locator("input").get_attribute(
+                            "aria-label"
+                        )
+                        assert name in choice.locator("a").get_attribute("aria-label")
                     expect(page.locator("#days")).to_have_value("28")
                     expect(page.locator("#unit")).to_have_value("month")
                     assert page.evaluate(

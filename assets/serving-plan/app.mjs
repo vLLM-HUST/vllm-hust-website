@@ -20,6 +20,15 @@ function number(id, optional = false) {
     throw Error(t("请输入有效的非负数", "Enter a valid non-negative number"));
   return Number(s);
 }
+const planName = (p) => t(p.name, sourceEnglish(p.name));
+function labelPlans() {
+  for (const p of data.plans) {
+    const label = [p.model, p.provider, planName(p)].filter(Boolean).join(" · ");
+    $("plan-" + p.id).setAttribute("aria-label", label);
+    const source = document.querySelector(`[data-benchmark-plan="${CSS.escape(p.id)}"]`);
+    source.setAttribute("aria-label", [label, t("实测", "Results")].join(" · "));
+  }
+}
 function render() {
   if (!data) return;
   try {
@@ -102,7 +111,7 @@ function render() {
         segment.style.height = `${total ? (value / total) * 100 : 0}%`;
         stack.append(segment);
       }
-      col.append(stack, element("b", p.model), element("small", p.provider || t(p.name, sourceEnglish(p.name))));
+      col.append(stack, element("b", p.model), element("small", [p.provider, planName(p)].filter(Boolean).join(" · ")));
       $("columns").append(col);
 
     }
@@ -117,6 +126,30 @@ function render() {
         element("small", t("用户输入 / 同单位", "User input / same unit")),
       );
       $("columns").append(col);
+    }
+    const note = document.querySelector("#computed .verdict");
+    note.replaceChildren(t(
+      "柱高表示各方案按当前售价折算的服务产值。输入综合成本后，成本柱和差额按相同单位折算。",
+      "Bars show service value at the selected prices. The cost bar and differences use the same unit as the plan values.",
+    ));
+    $("plan-difference-summary")?.remove();
+    if (expense !== null) {
+      const summary = element("div");
+      summary.id = "plan-difference-summary";
+      const differences = element("dl", undefined, "plan-differences");
+      for (const { plan, results } of valuedRows) {
+        const label = [plan.model, plan.provider, planName(plan)].filter(Boolean).join(" · ");
+        const value = results.difference;
+        differences.append(
+          element("dt", label),
+          element("dd", `${value < 0 ? "−" : value > 0 ? "+" : ""}¥${fmt(Math.abs(value))}`),
+        );
+      }
+      summary.append(
+        element("strong", t(`产值与成本的差额（元 / ${denom}）`, `Value minus cost (CNY / ${displayDenom})`)),
+        differences,
+      );
+      note.after(summary);
     }
     last = {
       generatedAt: new Date().toISOString(),
@@ -153,7 +186,6 @@ function initialize() {
     check.id = `plan-${p.id}`;
     check.checked = true;
     check.value = p.id;
-    check.setAttribute("aria-label", [p.model, p.provider, p.name].filter(Boolean).join(" · "));
     check.addEventListener("change", () => {
       check.checked ? selected.add(p.id) : selected.delete(p.id);
       render();
@@ -164,7 +196,6 @@ function initialize() {
     const source = element("a", "实测 ↗", "plan-source", "Results ↗");
     source.href = p.source;
     source.dataset.benchmarkPlan = p.id;
-    source.setAttribute("aria-label", [key, p.name, "↗"].join(" · "));
     source.target = "_blank";
     source.rel = "noreferrer";
     source.title = t("查看方案测量来源", "Open measurement source");
@@ -251,10 +282,12 @@ function initialize() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   translate();
+  labelPlans();
   render();
 }
 window.addEventListener("vllm-hust:langchange", () => {
   translate();
+  if (data) labelPlans();
   document.querySelectorAll(".plan-source").forEach(a => { a.title = t("查看方案测量来源", "Open measurement source"); });
   render();
 });

@@ -5,6 +5,7 @@
   const list = root.querySelector('[data-news-list]');
   const status = root.querySelector('[data-news-status]');
   let items = [];
+  let state = 'loading';
 
   const lang = () => document.documentElement.lang.toLowerCase().startsWith('zh') ? 'zh' : 'en';
   const local = (value) => value?.[lang()] || value?.en || value?.zh || '';
@@ -63,24 +64,32 @@
   };
 
   const render = () => {
+    if (state !== 'ready') {
+      status.textContent = state === 'error' ? copy().failed : lang() === 'zh' ? '正在加载动态…' : 'Loading news…';
+      return;
+    }
     list.replaceChildren(...items.map(renderItem));
     status.textContent = `${items.length} ${copy().stories}`;
     root.dataset.ready = 'true';
   };
 
+  render();
   fetch(root.dataset.source, { cache: 'no-cache' })
     .then((response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return response.json();
     })
     .then((payload) => {
-      items = Array.isArray(payload.items) ? payload.items : [];
+      if (!Array.isArray(payload?.items)) throw new Error('Invalid news snapshot');
+      items = payload.items;
       items.sort((a, b) => b.date.localeCompare(a.date));
+      state = 'ready';
       render();
     })
     .catch((error) => {
       console.error('[news]', error);
-      status.textContent = copy().failed;
+      state = 'error';
+      render();
     });
 
   window.addEventListener('vllm-hust:langchange', render);

@@ -187,12 +187,12 @@
   padding: 10px 0;
 }
 .serving-plan .chart {
-  height: 305px;
+  height: 337px;
   position: relative;
 }
 .serving-plan .chart-grid {
   position: absolute;
-  inset: 35px 0 50px;
+  inset: 35px 0 82px;
   color: var(--sub-muted);
   font-size: 10px;
 }
@@ -226,7 +226,7 @@
   justify-content: flex-end;
   position: relative;
   height: 100%;
-  padding-bottom: 50px;
+  padding-bottom: 82px;
 }
 .serving-plan .column strong {
   font-size: 13px;
@@ -260,15 +260,33 @@
 }
 .serving-plan .column b {
   position: absolute;
-  bottom: 25px;
+  bottom: 57px;
   margin: 0;
   font-size: 11px;
   white-space: nowrap;
 }
 .serving-plan .column small {
   position: absolute;
-  bottom: 6px;
-  font-size: 10px;
+  top: calc(100% - 54px);
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.35;
+}
+.serving-plan #plan-difference-summary {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.serving-plan .plan-differences {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  margin-bottom: 0;
+}
+.serving-plan .plan-differences dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .serving-plan .legend {
   display: flex;

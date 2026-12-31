@@ -503,7 +503,8 @@
     const url = new URL(location.href);
     if (scope === "all") url.searchParams.delete("engine");
     else url.searchParams.set("engine", scope);
-    if (catalog.contains(document.getElementById(location.hash.slice(1)))) url.hash = "";
+    const target = document.getElementById(location.hash.slice(1));
+    if (catalog.contains(target) || (scope !== "bio" && target?.closest("#bio-candidates"))) url.hash = "";
     history.replaceState(null, "", url);
   }
 
@@ -2684,6 +2685,13 @@ vllm-hust-ext extension check ${extensionId}`
     document.querySelector("#bio-candidates [aria-current]")?.removeAttribute("aria-current");
     if (engineModel.bio?.candidates.some(c => id === "bio-" + c.id)) {
       if (!document.getElementById(id)) {
+        // A shared candidate link takes precedence over an incompatible product filter.
+        if (!["all", "engine"].includes(selectedProduct)) {
+          selectedProduct = "engine";
+          const url = new URL(location.href);
+          url.searchParams.set("product", selectedProduct);
+          history.replaceState(history.state, "", url);
+        }
         resetCatalogFilters();
         setEngine("bio");
         renderFilters();

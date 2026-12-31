@@ -6,7 +6,7 @@ import json
 import re
 import shlex
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from playwright.sync_api import sync_playwright
 
@@ -271,7 +271,12 @@ with sync_playwright() as play:
                     assert tokens[tokens.index("--b1-python") + 1] == sdk
                     assert tokens[tokens.index("--physical-devices") + 1] == "5,6"
                     page.locator("#copy-run-command").click()
-                    assert page.evaluate("navigator.clipboard.readText()") == command
+                    assert (
+                        page.evaluate("navigator.clipboard.readText()").replace(
+                            "\r\n", "\n"
+                        )
+                        == command
+                    )
                     page.locator('[name="devices"]').fill("5,5")
                     assert page.locator("#copy-run-command").is_disabled()
                     assert not page.locator("#run-command").inner_text()
@@ -323,19 +328,24 @@ with sync_playwright() as play:
                     assert page.locator(".entry-reference-command[open]").count() == 0
                     for detail in page.locator(".entry-reference-command").all():
                         detail.evaluate("element => element.open = true")
-                    assert (
-                        page.locator("#test-mode-quick code")
-                        .inner_text()
-                        .endswith("--datasets mmlu")
-                    )
+                    assert page.locator("#test-mode-quick code").inner_text().replace(
+                        "\\\n", ""
+                    ).split()[-3:] == ["--datasets", "mmlu", "--performance-only"]
                     assert (
                         page.locator("#test-mode-full code")
                         .inner_text()
                         .endswith("--datasets mmlu,hle,frontier,swe,terminal")
                     )
+                    for mode in ("quick", "full"):
+                        command = page.locator(f"#test-mode-{mode} code").inner_text()
+                        assert "--b1-python /path/to/fixed-b1-sdk/bin/python" in command
+                        assert "--physical-devices 0,1" in command
+                        assert ("--performance-only" in command) == (mode == "quick")
                     page.locator("#test-mode-full .entry-copy-command").click()
                     assert (
-                        page.evaluate("navigator.clipboard.readText()")
+                        page.evaluate("navigator.clipboard.readText()").replace(
+                            "\r\n", "\n"
+                        )
                         == page.locator("#test-mode-full code").inner_text()
                     )
                     check_contrast(
@@ -427,6 +437,39 @@ with sync_playwright() as play:
     assert "selected_scope: quick" in quick_content
     assert re.search(r"^selected_profiles: mmlu$", quick_content, re.M)
     page.close()
+    for language in ("en", "zh"):
+        page = browser.new_page(viewport={"width": 390, "height": 850})
+        page.add_init_script(f"localStorage.setItem('vllm-hust_lang', '{language}')")
+        page.goto(
+            urljoin(args.url, "dataset-standard.html?scope=full#run"),
+            wait_until="networkidle",
+        )
+        assert page.locator("#run").evaluate(
+            "e => e.getBoundingClientRect().top >= 0 && e.getBoundingClientRect().top < innerHeight"
+        )
+        page.locator('[name="test-target"][value="reference-engine"]').check()
+        page.locator('input[value="quick"]').check()
+        shared = urlsplit(page.url)
+        assert parse_qs(shared.query) == {
+            "scope": ["quick"],
+            "target": ["reference-engine"],
+        }
+        assert shared.fragment == "run"
+        page.reload(wait_until="networkidle")
+        assert page.locator('input[value="quick"]').is_checked()
+        assert page.locator(
+            '[name="test-target"][value="reference-engine"]'
+        ).is_checked()
+        with page.expect_download() as reference:
+            page.locator("#download-test-prompt").click()
+        prompt = Path(reference.value.path()).read_text(encoding="utf-8-sig")
+        assert "selected_scope: quick" in prompt
+        assert re.search(r"^selected_profiles: mmlu$", prompt, re.M)
+        assert page.locator("#run-command").inner_text() in prompt
+        assert prompt.count("--datasets ") == 1
+        assert "--datasets mmlu," not in prompt
+        assert "--performance-only" in prompt
+        page.close()
     for kind in ("bytes", "population", "missing-target"):
         page = browser.new_page()
         summary = "data/engine-release-history-v1.json"

@@ -6,6 +6,7 @@
     const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const words = {
         en: {
+            missingSetting: 'The requested setting is unavailable. The chart shows the default setting instead.',
             engineering: 'Engineering measurement', dieY: 'Output throughput / logical die',
             rentAxis: 'Normalize by card rent', rentY: 'Output throughput / monthly rent', rentUnit: 'tok/s / CNY 10,000 (monthly card rent)', rentNote: '910B2: CNY 4/card/hour × 24 × 30 = CNY 2,880/card/month. Rent-normalized throughput, not API revenue.',
             selectAll: 'Select all', clearAll: 'Deselect all', rotationDepth: 'Session rotation depth', rotationHelp: 'C1/C2/… is request concurrency; D1/D2 is the number of session states rotated per request lane.', rotationPending: 'Larger rotation depths are under construction.',
@@ -22,6 +23,7 @@
             viewContract: 'View contract', contractTitle: 'Current setting contract', contractScope: 'Setting identity', contractCurves: 'Enabled curve configurations', contractCurve: 'Curve', contractRuntime: 'Runtime', contractTopology: 'Topology', contractMemory: 'Capacity / memory', contractExecution: 'Execution', contractEvidence: 'Evidence identity', modelRevision: 'Model revision', checkpoint: 'Checkpoint', precision: 'Precision / dtype', window: 'Measured window', protocol: 'Protocol', preparedWorkload: 'Canonical prepared workload', workloadHash: 'Workload', tokenizer: 'Canonical tokenizer fingerprint', dataset: 'Source dataset', seconds: 'seconds', chips: 'chips', perChip: 'per chip', varies: 'varies by curve', noCurves: 'No enabled curve configurations.'
         },
         zh: {
+            missingSetting: '链接指定的实验设定不可用。当前图表展示默认设定。',
             engineering: '工程测量', dieY: '每逻辑 die 输出吞吐',
             rentAxis: '按卡月租归一化', rentY: '万元卡月租输出吞吐', rentUnit: 'tok/s/万元（卡月租）', rentNote: '910B2：4 元/卡时 × 24 × 30 = 2,880 元/卡月。仅折算卡租，不代表 API 产值。',
             selectAll: '全选', clearAll: '全不选', rotationDepth: '会话轮转深度', rotationHelp: 'C1/C2/… 是请求并发数；D1/D2 是每条并发通道轮转的会话状态数。', rotationPending: '更大轮转深度的测试正在施工。',
@@ -49,6 +51,7 @@
         return `${t('concurrency')}: C${fmt(c)} · ${t('rotationDepth')}: ${rotationLabel(d)}`;
     };
     const state = {data:{cohorts:[],points:[]}, catalog:new Map(), ready:false, error:false, tag:'', cohort:'', selected:'', mtp:null, mods:null, rotation:null, frontierOnly:false, rentNormalized:false};
+    let missingSetting = false;
     const requestedSetting = new URLSearchParams(location.search).get('setting') || '';
     const colors = ['#4263eb','#008c78','#ad5c00','#965bd3','#d14469','#177baf'];
     const tagKey = c => JSON.stringify([c.model.id,c.precision.id]);
@@ -157,7 +160,7 @@
         if (!available.some(c => c.id === state.cohort)) state.cohort = available[0]?.id || '';
     }
     function updateSettingURL() {
-        if (!state.ready || !state.cohort || $('view-frontier')?.getAttribute('aria-pressed') !== 'true') return;
+        if (!state.ready || missingSetting || !state.cohort || $('view-frontier')?.getAttribute('aria-pressed') !== 'true') return;
         const params = new URLSearchParams(location.search);
         params.set('setting', state.cohort);
         // Asynchronous curve loading must not erase a report/evidence deep link.
@@ -184,6 +187,7 @@
         if(state.mtp===null)state.mtp=new Set(mtpOptions.map(([key])=>key));
         $('frontier-panel').innerHTML = `
             <header class="frontier-heading"><div><h1>${t('title')}</h1><p>${t(configurationStudy()?'studySubtitle':fixedComparison()?'fixedSubtitle':axes().x==='batch_size'?'pairedSubtitle':'subtitle')}</p></div><span id="frontier-status" class="frontier-status" role="status"></span></header>
+            ${missingSetting ? `<p role="status" id="frontier-setting-warning">${t('missingSetting')}</p>` : ''}
             <div class="frontier-layout"><div class="frontier-card">
                 <div class="frontier-picker">
                     <div class="frontier-identity">
@@ -212,9 +216,9 @@
                 <span id="frontier-filter-count" role="status"></span>
             </aside></div>`;
         $('frontier-panel').querySelectorAll('[data-model-tag]').forEach(button=>button.addEventListener('click',()=>{
-            state.tag=button.dataset.modelTag;state.cohort='';state.selected='';state.mtp=null;state.mods=null;state.rotation=null;shell();updateSettingURL();$('frontier-model-trigger')?.focus();
+            missingSetting=false;state.tag=button.dataset.modelTag;state.cohort='';state.selected='';state.mtp=null;state.mods=null;state.rotation=null;shell();updateSettingURL();$('frontier-model-trigger')?.focus();
         }));
-        $('frontier-workload')?.addEventListener('change',event=>{state.cohort=event.target.value;state.selected='';state.mtp=null;state.mods=null;state.rotation=null;shell();updateSettingURL();});
+        $('frontier-workload')?.addEventListener('change',event=>{missingSetting=false;state.cohort=event.target.value;state.selected='';state.mtp=null;state.mods=null;state.rotation=null;shell();updateSettingURL();});
         $('frontier-rent-axis')?.addEventListener('change',event=>{state.rentNormalized=event.target.checked;state.selected='';$('frontier-rent-note').hidden=!state.rentNormalized;render();});
         $('frontier-contract-open').addEventListener('click',openContract);
         $('frontier-panel').querySelectorAll('[data-filter]').forEach(input=>input.addEventListener('change',()=>{
@@ -381,6 +385,9 @@
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('frontier-model-picker')?.open){event.preventDefault();$('frontier-model-picker').open=false;$('frontier-model-trigger').focus();return;}if(event.key==='Escape'&&state.selected){event.preventDefault();close(true);}});
     window.addEventListener('vllm-hust:langchange',shell);
     let resize;window.addEventListener('resize',()=>{cancelAnimationFrame(resize);resize=requestAnimationFrame(render);});
+    window.addEventListener('hashchange',()=>{
+        if ($('view-frontier').getAttribute('aria-pressed') === 'true') requestAnimationFrame(render);
+    });
     $('view-frontier').addEventListener('click',()=>{updateSettingURL();requestAnimationFrame(render);});
     $('frontier-contract-close').addEventListener('click',()=>$('frontier-contract-dialog').close());
     $('frontier-contract-dialog').addEventListener('click',event=>{if(event.target===$('frontier-contract-dialog'))$('frontier-contract-dialog').close();});
@@ -388,6 +395,6 @@
     Promise.all([
         fetch('./data/leaderboard_frontier.json?v=native-910c-curated-20261014',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Snapshot unavailable');return r.json();}).then(M.validate),
         fetch('./data/ecosystem.json?v=benchmark-settings-20260929',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
-    ]).then(([data,catalog])=>{state.data=M.visibleData(data);const requested=M.resolveCohort(state.data.cohorts,requestedSetting);if(requested){state.cohort=requested.id;state.tag=tagKey(requested);}state.mods=null;state.mtp=null;state.rotation=null;state.catalog=new Map((catalog.components||[]).map(c=>[c.id,c]));state.ready=true;shell();updateSettingURL();})
+    ]).then(([data,catalog])=>{state.data=M.visibleData(data);const requested=M.resolveCohort(state.data.cohorts,requestedSetting);missingSetting=Boolean(requestedSetting&&!requested);if(requested){state.cohort=requested.id;state.tag=tagKey(requested);}state.mods=null;state.mtp=null;state.rotation=null;state.catalog=new Map((catalog.components||[]).map(c=>[c.id,c]));state.ready=true;shell();updateSettingURL();})
         .catch(error=>{state.error=true;state.ready=true;shell();console.error('[Benchmark settings]',error.message);});
 })();

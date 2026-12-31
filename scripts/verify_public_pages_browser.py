@@ -16,6 +16,21 @@ async def verify_version_snapshot(page, lang):
         "async () => {const response = await fetch('./data/version_meta.json', {cache: 'no-store'});"
         "if (!response.ok) throw new Error('Cannot read version snapshot'); return response.json();}"
     )
+    manifest = await page.evaluate(
+        "async () => (await fetch('./data/benchmark-source-manifest.json')).json()"
+    )
+    source = page.locator("#versions-source a")
+    if manifest["status"] == "published-source":
+        await expect(source).to_have_count(2)
+        await expect(source.first).to_have_attribute(
+            "href",
+            f"https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/tree/{manifest['commit']}/website-publication",
+        )
+        await expect(source.first).to_contain_text(manifest["commit"][:8])
+        await expect(source.last).to_have_attribute(
+            "href", "./data/benchmark-source-manifest.json"
+        )
+    await expect(page.locator(".package-item")).to_have_count(len(metadata["packages"]))
     now_ms = await page.evaluate("Date.now()")
     text, stale = snapshot_expectation(metadata.get("updated_at"), now_ms, lang)
     status = page.locator("#versions-verified")
@@ -126,6 +141,83 @@ async def verify_bonus_history(page, base):
     await expect(dialogs).to_have_count(0)
 
 
+async def verify_public_records(browser, base):
+    """Cover published links, archived reviews and failed requests across language switches."""
+    for lang, width in (("zh", 390), ("en", 1366)):
+        page = await browser.new_page(
+            viewport={"width": width, "height": 900}, locale=lang
+        )
+        await page.add_init_script(f"localStorage.setItem('vllm-hust_lang', '{lang}')")
+        try:
+            await page.goto(f"{base}/achievements.html#upstream-repository-vllm-ascend")
+            section = page.locator("#upstream-pr-details")
+            await expect(section).to_be_visible()
+            await expect(section.locator(".upstream-pr-row")).to_have_count(8)
+            row = section.locator(
+                'a[href="https://github.com/vllm-project/vllm-ascend/pull/29416"]'
+            )
+            await expect(row.locator("strong")).to_have_attribute("data-status", "open")
+            await expect(section.locator('[data-status="draft"]')).to_have_count(2)
+            await expect(
+                page.locator("#achievement-timeline a[href$='/29416']")
+            ).to_have_count(0)
+            await page.locator("#langToggle").click()
+            await expect(row.locator("strong")).to_have_text(
+                "Open" if lang == "zh" else "开放"
+            )
+            for repo, count in (("qwen-code", 2), ("vllm", 2)):
+                await page.locator(f"#upstream-repository-{repo}").click()
+                await expect(section.locator(".upstream-pr-row")).to_have_count(count)
+            await page.goto(f"{base}/issues.html?from=archive#issues-135")
+            await expect(page).to_have_url(
+                f"{base}/archive.html?from=archive#issues-135"
+            )
+            await expect(page.locator("#issues-135")).to_be_in_viewport()
+            await page.evaluate("location.hash='issues-127'")
+            await expect(page.locator("#issues-127")).to_be_in_viewport()
+            await expect(page.locator("#issue-archive")).to_have_attribute("open", "")
+            await expect(page.locator("#issue-archive .issue-card")).to_have_count(3)
+            await page.route(
+                "**/data/benchmark-source-manifest.json",
+                lambda route: route.fulfill(
+                    json={"status": "unpublished", "commit": "0" * 40}
+                ),
+            )
+            await page.goto(f"{base}/versions.html")
+            await expect(page.locator("#versions-source")).to_contain_text(
+                "暂时无法核对" if lang == "zh" else "revision unavailable"
+            )
+            await expect(page.locator("#versions-source a")).to_have_count(0)
+            await expect(page.locator(".package-item").first).to_be_visible()
+            await page.unroute_all()
+            for path, source, status, message in (
+                ("archive", "news", "[data-news-status]", "新闻数据暂时无法加载。"),
+                (
+                    "members",
+                    "members",
+                    "[data-member-status]",
+                    "成员数据暂时无法加载。",
+                ),
+            ):
+                await page.route(
+                    f"**/data/{source}.json*", lambda route: route.fulfill(status=503)
+                )
+                await page.goto(f"{base}/{path}.html")
+                node = page.locator(status)
+                await expect(node).to_contain_text(
+                    message if lang == "zh" else "temporarily unavailable"
+                )
+                await page.locator("#langToggle").click()
+                if path == "members":
+                    await page.locator("[data-member-search]").fill("test")
+                await expect(node).to_contain_text(
+                    "temporarily unavailable" if lang == "zh" else message
+                )
+                await page.unroute_all()
+        finally:
+            await page.close()
+
+
 async def run(args):
     root = Path(__file__).resolve().parents[1]
     pages = sorted(p.name for p in root.glob("*.html"))
@@ -134,6 +226,7 @@ async def run(args):
     async with async_playwright() as pw:
         browser = await pw.chromium.launch()
         await verify_mobile_navigation(browser, args.url)
+        await verify_public_records(browser, args.url)
         semaphore = asyncio.Semaphore(3)
 
         async def inspect(filename, width, lang, theme):

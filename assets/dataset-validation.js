@@ -268,7 +268,9 @@
             const trendText = cell.comparison?.trend ? `${cell.comparison.trend}${delta ? ` ${delta}` : ''}` : delta;
             return `<td class="validation-cell"><button class="validation-cell-button" type="button" data-cell="${escapeHtml(key)}" aria-label="${escapeHtml(dataset.label)} ${escapeHtml(metric.label)}"><span class="validation-cell-pair"><span><small>Native</small>${formatBaselineValue(cell, metric)}</span><span><small>B1</small>${formatValue(cell, metric)}</span></span>${trendText ? `<span class="validation-cell-delta validation-trend--${trend}">${escapeHtml(trendText)}</span>` : ''}<span class="validation-status validation-status--${cell.status}">${statusLabel(cell.status)}</span></button></td>`;
         }).join('')}</tr>`).join('');
-        body.querySelectorAll('[data-cell]').forEach((button) => button.addEventListener('click', () => { state.selected = button.dataset.cell; renderDetail(); }));
+        const visible = [...body.querySelectorAll('[data-cell]')];
+        if (state.selected && !visible.some(button => button.dataset.cell === state.selected)) state.selected = null;
+        visible.forEach((button) => button.addEventListener('click', () => { state.selected = button.dataset.cell; renderDetail(); }));
         renderPagination(datasets.length, pageCount);
     }
 
@@ -345,7 +347,9 @@
         });
     }
 
+    let latestLoad = 0;
     function loadScenario(scenario, updateUrl = false) {
+        const load = ++latestLoad;
         state.scenarioId = scenario.id;
         state.data = null;
         state.selected = null;
@@ -360,6 +364,7 @@
             window.history.replaceState(null, '', url);
         }
         return fetchJson(scenario.data_url).then((data) => {
+            if (load !== latestLoad) return;
             const demo = new URLSearchParams(window.location.search).get('demo') === '1';
             const payload = demo && Array.isArray(data._demo_results) ? { ...data, results: data._demo_results } : data;
             if (payload.scenario?.id && payload.scenario.id !== scenario.id) throw new Error('Validation scenario identity mismatch');
@@ -367,6 +372,8 @@
             $('validation-loading').hidden = true;
             $('validation-content').hidden = false;
             render();
+        }).catch(error => {
+            if (load === latestLoad) throw error;
         });
     }
 

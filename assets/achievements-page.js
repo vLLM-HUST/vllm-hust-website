@@ -237,43 +237,40 @@
     // Refreshed from the GitHub Pull Request API. Keep merged history and
     // relevant open/draft work; exclude closed-unmerged, superseded, internal
     // synchronization, and legacy-source entries from this current list.
-    const UPSTREAM_VERIFIED_AT = '2026-09-04T02:21:03Z';
+    const UPSTREAM_VERIFIED_AT = '2026-12-31T10:39:00Z';
     const UPSTREAM_PULL_REQUESTS = [
-        { repository: 'vLLM', number: 49035, title: 'fix: handle missing parent modules in _has_module', status: 'open', author: 'ShuhaoZhangTony', updatedAt: '2026-07-25T22:52:38Z', headRepository: 'ShuhaoZhangTony/vllm', href: 'https://github.com/vllm-project/vllm/pull/49035' },
-        { repository: 'vLLM-Ascend', number: 12316, title: '[BugFix] Fix packaged custom opapi lookup', status: 'draft', author: 'ShuhaoZhangTony', updatedAt: '2026-07-22T09:35:02Z', headRepository: 'ShuhaoZhangTony/vllm-ascend', href: 'https://github.com/vllm-project/vllm-ascend/pull/12316' },
-        { repository: 'vLLM-Ascend', number: 12317, title: '[Performance][Worker] Reuse DP metadata sync buffers', status: 'open', author: 'ShuhaoZhangTony', updatedAt: '2026-08-29T01:43:39Z', headRepository: 'ShuhaoZhangTony/vllm-ascend', href: 'https://github.com/vllm-project/vllm-ascend/pull/12317' },
-        { repository: 'vLLM-Ascend', number: 12342, title: '[BugFix] Persist enable_npugraph_ex override for worker processes', status: 'open', author: 'ShuhaoZhangTony', updatedAt: '2026-08-05T04:34:03Z', headRepository: 'ShuhaoZhangTony/vllm-ascend', href: 'https://github.com/vllm-project/vllm-ascend/pull/12342' },
-        { repository: 'vLLM-Ascend', number: 12343, title: '[Ops][BugFix] Fix Qwen2 compiled-path outputs on Ascend', status: 'draft', author: 'ShuhaoZhangTony', updatedAt: '2026-08-12T06:19:46Z', headRepository: 'ShuhaoZhangTony/vllm-ascend', href: 'https://github.com/vllm-project/vllm-ascend/pull/12343' },
-        { repository: 'vLLM-Ascend', number: 12344, title: '[Ops][BugFix] Fix NPU memory profiling on Python 3.12', status: 'open', author: 'ShuhaoZhangTony', updatedAt: '2026-07-22T09:34:58Z', headRepository: 'ShuhaoZhangTony/vllm-ascend', href: 'https://github.com/vllm-project/vllm-ascend/pull/12344' },
         {
-            repository: 'vLLM-Ascend',
-            number: 15543,
-            title: '[BugFix] Preserve native Triton Gluon on Triton 3.6+',
+            repository: 'vLLM',
+            number: 49504,
+            title: 'perf(structured-output): cache Guidance grammar serialization',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-09-04T02:20:59Z',
-            headRepository: 'vLLM-HUST/vllm-ascend-hust',
-            headSha: '980b1c83',
-            checkSummary: {
-                en: 'Open and mergeable · pre-commit and DCO passed · selected tests await the maintainer-only ready-precise label',
-                zh: '正式开放且可合并 · pre-commit 与 DCO 已通过 · 选定测试等待仅维护者可添加的 ready-precise 标签',
-            },
-            href: 'https://github.com/vllm-project/vllm-ascend/pull/15543',
+            updatedAt: '2026-10-08T17:33:37Z',
+            headRepository: 'ShuhaoZhangTony/vllm',
+            headSha: '8e15432e2',
+            href: 'https://github.com/vllm-project/vllm/pull/49504',
+        },
+        {
+            repository: 'vLLM',
+            number: 49500,
+            title: '[Performance] Skip redundant full-fit admission pass',
+            status: 'open',
+            author: 'ShuhaoZhangTony',
+            updatedAt: '2026-12-13T01:38:41Z',
+            headRepository: 'ShuhaoZhangTony/vllm',
+            headSha: '009f05a8d',
+            href: 'https://github.com/vllm-project/vllm/pull/49500',
         },
         {
             repository: 'vLLM-Ascend',
-            number: 15544,
-            title: '[CI] Read Torch version from package metadata',
+            number: 29416,
+            title: '[BugFix][SpecDecode][v0.30.0] Exclude rejected positions from serial MTP2 host KV lengths',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-09-04T02:21:01Z',
-            headRepository: 'vLLM-HUST/vllm-ascend-hust',
-            headSha: '671a2f2f',
-            checkSummary: {
-                en: 'Open and mergeable · pre-commit and DCO passed · selected tests await the maintainer-only ready-precise label',
-                zh: '正式开放且可合并 · pre-commit 与 DCO 已通过 · 选定测试等待仅维护者可添加的 ready-precise 标签',
-            },
-            href: 'https://github.com/vllm-project/vllm-ascend/pull/15544',
+            updatedAt: '2026-12-30T09:35:08Z',
+            headRepository: 'ShuhaoZhangTony/vllm-ascend',
+            headSha: '5fa62af33',
+            href: 'https://github.com/vllm-project/vllm-ascend/pull/29416',
         },
         {
             repository: 'vLLM-Ascend',
@@ -281,39 +278,98 @@
             title: '[BugFix] Scope PyTorch AOT cache override to npugraph_ex',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-09-04T02:21:03Z',
+            updatedAt: '2026-12-26T07:57:05Z',
             headRepository: 'vLLM-HUST/vllm-ascend-hust',
-            headSha: 'f23e64bc',
-            checkSummary: {
-                en: 'Open and mergeable · pre-commit and DCO passed · selected tests await the maintainer-only ready-precise label',
-                zh: '正式开放且可合并 · pre-commit 与 DCO 已通过 · 选定测试等待仅维护者可添加的 ready-precise 标签',
-            },
+            headSha: 'f23e64bcd',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/15545',
         },
         {
             repository: 'vLLM-Ascend',
-            number: 15585,
-            title: '[Bugfix] Support standardized KV-cache layouts on current vLLM main',
-            status: 'needs-label',
+            number: 15544,
+            title: '[CI] Read Torch version from package metadata',
+            status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-09-02T13:33:50Z',
-            headRepository: 'ShuhaoZhangTony/vllm-ascend',
-            headSha: '58741b32',
-            checkSummary: {
-                en: 'Open · pre-commit and Python 3.10–3.12 mypy passed · awaiting maintainer ready-precise label',
-                zh: '正式开放 · pre-commit 与 Python 3.10–3.12 mypy 已通过 · 等待维护者添加 ready-precise 标签',
-            },
-            href: 'https://github.com/vllm-project/vllm-ascend/pull/15585',
+            updatedAt: '2026-12-26T07:57:06Z',
+            headRepository: 'vLLM-HUST/vllm-ascend-hust',
+            headSha: '671a2f2fc',
+            href: 'https://github.com/vllm-project/vllm-ascend/pull/15544',
         },
-        { repository: 'Triton-Ascend', number: 918, title: '[runtime](fix) skip missing backend entry points', status: 'open', author: 'ShuhaoZhangTony', updatedAt: '2026-07-21T11:40:49Z', headRepository: 'vLLM-HUST/triton-ascend-hust', href: 'https://github.com/triton-lang/triton-ascend/pull/918' },
-        { repository: 'Triton-Ascend', number: 919, title: '[ascend](fix) disambiguate dependent getDefiningOp calls', status: 'open', author: 'ShuhaoZhangTony', updatedAt: '2026-07-21T11:40:51Z', headRepository: 'vLLM-HUST/triton-ascend-hust', href: 'https://github.com/triton-lang/triton-ascend/pull/919' },
-        { repository: 'Triton-Ascend', number: 920, title: '[ascend](fix) allow MemAccOp factory specializations', status: 'open', author: 'ShuhaoZhangTony', updatedAt: '2026-07-21T11:40:52Z', headRepository: 'vLLM-HUST/triton-ascend-hust', href: 'https://github.com/triton-lang/triton-ascend/pull/920' },
-        { repository: 'Triton-Ascend', number: 922, title: '[build](fix) fix Python module build dependencies', status: 'open', author: 'ShuhaoZhangTony', updatedAt: '2026-07-21T11:40:54Z', headRepository: 'vLLM-HUST/triton-ascend-hust', href: 'https://github.com/triton-lang/triton-ascend/pull/922' },
-        { repository: 'Triton-Ascend', number: 923, title: '[tools](fix) trim optional dialect registrations', status: 'open', author: 'ShuhaoZhangTony', updatedAt: '2026-07-21T11:40:56Z', headRepository: 'vLLM-HUST/triton-ascend-hust', href: 'https://github.com/triton-lang/triton-ascend/pull/923' },
-        { repository: 'Qwen Code', number: 5185, title: 'fix(plan-gate): isolate gate agent AbortSignal from parent signal chain', status: 'merged', author: 'CubeLander', updatedAt: '2026-06-18T23:37:50Z', mergedAt: '2026-06-18T23:37:50Z', href: 'https://github.com/QwenLM/qwen-code/pull/5185' },
-        { repository: 'Qwen Code', number: 7701, title: 'fix(cli): align inline math recognition', status: 'merged', author: 'CubeLander', updatedAt: '2026-07-28T18:16:14Z', mergedAt: '2026-07-25T08:30:50Z', href: 'https://github.com/QwenLM/qwen-code/pull/7701' },
+        {
+            repository: 'vLLM-Ascend',
+            number: 15543,
+            title: '[BugFix] Preserve native Triton Gluon on Triton 3.6+',
+            status: 'open',
+            author: 'ShuhaoZhangTony',
+            updatedAt: '2026-12-26T07:57:06Z',
+            headRepository: 'vLLM-HUST/vllm-ascend-hust',
+            headSha: '980b1c83c',
+            href: 'https://github.com/vllm-project/vllm-ascend/pull/15543',
+        },
+        {
+            repository: 'vLLM-Ascend',
+            number: 12661,
+            title: '[Performance] Optimize EPLB expert update planning',
+            status: 'draft',
+            author: 'ShuhaoZhangTony',
+            updatedAt: '2026-12-26T07:57:15Z',
+            headRepository: 'ShuhaoZhangTony/vllm-ascend',
+            headSha: '786280e31',
+            href: 'https://github.com/vllm-project/vllm-ascend/pull/12661',
+        },
+        {
+            repository: 'vLLM-Ascend',
+            number: 12344,
+            title: '[Ops][BugFix] Fix NPU memory profiling on Python 3.12',
+            status: 'open',
+            author: 'ShuhaoZhangTony',
+            updatedAt: '2026-12-26T07:57:16Z',
+            headRepository: 'ShuhaoZhangTony/vllm-ascend',
+            headSha: '9c942a672',
+            href: 'https://github.com/vllm-project/vllm-ascend/pull/12344',
+        },
+        {
+            repository: 'vLLM-Ascend',
+            number: 12342,
+            title: '[BugFix] Persist enable_npugraph_ex override for worker processes',
+            status: 'open',
+            author: 'ShuhaoZhangTony',
+            updatedAt: '2026-12-26T07:57:16Z',
+            headRepository: 'ShuhaoZhangTony/vllm-ascend',
+            headSha: 'db67fb9e8',
+            href: 'https://github.com/vllm-project/vllm-ascend/pull/12342',
+        },
+        {
+            repository: 'vLLM-Ascend',
+            number: 12316,
+            title: '[BugFix] Fix packaged custom opapi lookup',
+            status: 'draft',
+            author: 'ShuhaoZhangTony',
+            updatedAt: '2026-12-26T07:57:16Z',
+            headRepository: 'ShuhaoZhangTony/vllm-ascend',
+            headSha: '240654cb3',
+            href: 'https://github.com/vllm-project/vllm-ascend/pull/12316',
+        },
+        {
+            repository: 'Qwen Code',
+            number: 7701,
+            title: 'fix(cli): align inline math recognition',
+            status: 'merged',
+            author: 'CubeLander',
+            updatedAt: '2026-07-28T18:16:14Z',
+            mergedAt: '2026-07-25T08:30:50Z',
+            href: 'https://github.com/QwenLM/qwen-code/pull/7701',
+        },
+        {
+            repository: 'Qwen Code',
+            number: 5185,
+            title: 'fix(plan-gate): isolate gate agent AbortSignal from parent signal chain',
+            status: 'merged',
+            author: 'CubeLander',
+            updatedAt: '2026-06-18T23:37:50Z',
+            mergedAt: '2026-06-18T23:37:50Z',
+            href: 'https://github.com/QwenLM/qwen-code/pull/5185',
+        },
     ];
-
     const UPSTREAM_REPOSITORIES = [
         {
             id: 'vllm',
@@ -402,7 +458,7 @@
             draftStatus: 'Draft',
             closedStatus: 'Closed',
             readyToSubmitStatus: 'Ready to submit',
-            verifiedAt: (date) => `GitHub API verified ${date}`,
+            verifiedAt: (date) => `Selected PRs · GitHub API snapshot ${date} UTC`,
             pullRequestMeta: (author, date, source) => `@${author} · updated ${date}${source ? ` · ${source}` : ''}`,
             needsLabelStatus: 'Needs label',
             reviewRequestedStatus: 'Review requested',
@@ -435,7 +491,7 @@
             draftStatus: '草稿',
             closedStatus: '已关闭',
             readyToSubmitStatus: '准备提交',
-            verifiedAt: (date) => `GitHub API 核验于 ${date}`,
+            verifiedAt: (date) => `收录的 PR · GitHub API 核验于 ${date} UTC`,
             pullRequestMeta: (author, date, source) => `@${author} · 更新于 ${date}${source ? ` · ${source}` : ''}`,
             needsLabelStatus: '待上游标签',
             reviewRequestedStatus: '已请求评审',
@@ -622,7 +678,7 @@
         const repositories = UPSTREAM_REPOSITORIES.map((repository) => ({
             ...repository,
             pullRequests: UPSTREAM_PULL_REQUESTS.filter((pullRequest) => pullRequest.repository === repository.name),
-        }));
+        })).filter((repository) => repository.pullRequests.length > 0);
         const activeRepository = repositories.find((repository) => repository.id === expandedUpstreamRepository);
 
         const renderPullRequests = (repository) => repository.pullRequests.map((pullRequest) => {
@@ -701,6 +757,17 @@
         renderUpstreamPRs(lang);
         renderTimeline(lang);
     }
+
+    function revealRepository() {
+        const selected = UPSTREAM_REPOSITORIES.find(({ id }) => location.hash === '#upstream-repository-' + id);
+        if (!selected || !UPSTREAM_PULL_REQUESTS.some((item) => item.repository === selected.name)) return;
+        expandedUpstreamRepository = selected.id;
+        renderUpstreamPRs();
+        document.getElementById('upstream-repository-' + selected.id)?.scrollIntoView({ block: 'center' });
+    }
+
+    window.addEventListener('hashchange', revealRepository);
+    window.addEventListener('load', revealRepository);
 
     function bindTimelineFilters() {
         document.querySelectorAll('.achievement-filter-button').forEach((button) => {

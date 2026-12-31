@@ -221,17 +221,16 @@
       return;
     }
     const quote = name => shellQuote(values[name].trim());
-    const continuation = ' \\\n  ';
-    const substitutions = {
-      '/path/to/model': quote('model'), '/path/to/new-results': quote('out'),
-      '{datasets}': mode.datasets_flag, '{sdk}': quote('sdk'), '{devices}': ids.join(','),
-    };
-    let command = payload.guide.execution.command_template
-      .replace(/ --/g, `${continuation}--`)
-      .replace('--datasets', () => `--b1-python {sdk}${continuation}--physical-devices {devices}${continuation}--datasets`)
-      .replace(/\/path\/to\/model|\/path\/to\/new-results|\{datasets\}|\{sdk\}|\{devices\}/g, token => substitutions[token]);
-    if (mode.id === 'quick') command += continuation + '--performance-only';
-    document.getElementById('run-command').textContent = command;
+    document.getElementById('run-command').textContent = window.vllmHustTestPrompt.referenceCommand(payload.guide, mode, {
+      model: quote('model'), out: quote('out'), sdk: quote('sdk'), devices: ids.join(','),
+    });
+  }
+
+  function shareSelection() {
+    const url = new URL(location.href);
+    url.searchParams.set('scope', selectedMode);
+    url.searchParams.set('target', selectedTarget);
+    history.replaceState(history.state, '', url);
   }
 
   function pairList(id, items) {
@@ -268,7 +267,7 @@
       card.id = `test-mode-${mode.id}`;
       const top = node('span', undefined, 'mode-top');
       const input = node('input'); input.type = 'radio'; input.name = 'test-scope'; input.value = mode.id; input.checked = mode.id === selectedMode;
-      input.addEventListener('change', () => { selectedMode = mode.id; updateCommand(); });
+      input.addEventListener('change', () => { selectedMode = mode.id; updateCommand(); shareSelection(); });
       top.append(node('span', mode.id === 'full' ? c.fullTag : c.quickTag), input);
       card.append(top, node('strong', field(mode, 'title'), 'mode-title'),
         node('span', `${lang === 'zh' ? '参考组合约' : 'Reference setup: about'} ${mode.hours[0]}–${mode.hours[1]} ${c.hours}`, 'duration'),
@@ -350,7 +349,7 @@
   }
 
   document.querySelectorAll('[name="test-target"]').forEach(input => input.addEventListener('change', () => {
-    selectedTarget = input.value; render();
+    selectedTarget = input.value; render(); shareSelection();
   }));
   document.getElementById('mod-parameters').addEventListener('submit', event => event.preventDefault());
   document.getElementById('download-mod-prompt').addEventListener('click', () => document.getElementById('download-test-prompt').click());

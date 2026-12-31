@@ -170,7 +170,7 @@
         ` : '';
 
         return `
-          <article class="issue-card" data-status="${escapeHtml(issue.status || '')}" data-category="${escapeHtml(category)}">
+          <article id="issues-${escapeHtml(issue.number)}" class="issue-card" data-status="${escapeHtml(issue.status || '')}" data-category="${escapeHtml(category)}">
             <header class="issue-card-header">
               <div class="issue-card-title-row">
                 <span class="issue-number">#${escapeHtml(issue.number)}</span>
