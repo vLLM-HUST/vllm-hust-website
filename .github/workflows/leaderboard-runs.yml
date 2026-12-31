@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vLLM-HUST/vllm-hust-benchmark
-          ref: 74a6e9a09482233dc5ab7d9a6bb57e2ea71d3e4b # pragma: allowlist secret
+          ref: 8a899c01105afb9a7242e32eaf69ea475b10fcf3 # pragma: allowlist secret
           path: .benchmark-source
           persist-credentials: false
           sparse-checkout: |
@@ -58,9 +58,9 @@ jobs:
       - name: Assemble and verify canonical benchmark data
         run: |
           python .benchmark-source/scripts/sync_website_publication.py publish \
-            --revision 74a6e9a09482233dc5ab7d9a6bb57e2ea71d3e4b --website .
+            --revision 8a899c01105afb9a7242e32eaf69ea475b10fcf3 --website .
           python .benchmark-source/scripts/sync_website_publication.py check \
-            --revision 74a6e9a09482233dc5ab7d9a6bb57e2ea71d3e4b --website .
+            --revision 8a899c01105afb9a7242e32eaf69ea475b10fcf3 --website .
       - run: node --test tests/leaderboard_runs_model.test.cjs tests/leaderboard_frontier_model.test.cjs
       - name: Install review dependencies and run Python tests
         timeout-minutes: 15

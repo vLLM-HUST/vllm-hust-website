@@ -255,6 +255,32 @@ async def run(args):
                     assert response.status == 200
                     visible_text = await page.locator("body").inner_text()
                     assert "stateaxis" not in visible_text.lower(), filename
+                    if filename == "reproduce.html":
+                        choices = page.locator("#record-list [data-item]")
+                        await expect(choices).to_have_count(50)
+                        await expect(page.locator("#record-title")).to_contain_text(
+                            "R11"
+                        )
+                        ink = (
+                            "rgb(16, 36, 66)"
+                            if theme == "light"
+                            else "rgb(238, 245, 255)"
+                        )
+                        for selector in (".repro h1", "#record-title", "#offline h2"):
+                            await expect(page.locator(selector)).to_have_css(
+                                "color", ink
+                            )
+                        await expect(page.locator("#record-download")).to_be_enabled()
+                        await expect(page.locator("#run-command")).to_contain_text(
+                            "recompute.py records.json --sha256"
+                        )
+                        await page.locator("#records-search").fill("R11")
+                        await page.locator('#record-list [data-item="14"]').click()
+                        await expect(
+                            page.locator("#record-permalink")
+                        ).to_have_attribute("href", "./reproduce.html?item=14")
+                        await page.locator("#records-search").fill("")
+                        await expect(choices).to_have_count(50)
                     # Every public shell has translated metadata and a shared footer.
                     title = await page.title()
                     assert title.strip(), filename
