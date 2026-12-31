@@ -305,7 +305,12 @@ python3 bootstrap_terminal_arm64.py status --directory "$RUN_DIR"`,
     document.getElementById('entry-search').placeholder = t('Source ID, class, status', '来源 ID、类别、状态');
     const options = [['All', '全部'], ['On-page guides', '站内指南'], ['Indexed entrypoints', '已索引入口'], ['Metadata / external setup', '元数据 / 外部准备']];
     [...document.getElementById('entry-filter').options].forEach((o, i) => { o.textContent = t(...options[i]); });
+    const open = [...document.querySelectorAll('#upstream-guides details[open]')].map(item => item.id);
     special(); agents(); designated();
+    for (const id of open) {
+      const panel = document.getElementById(id);
+      if (panel) panel.open = true;
+    }
     const boundary = document.getElementById('entry-boundaries'); boundary.replaceChildren();
     for (const pair of [
       [t('Local client', '本地客户端'), t('Existing authorized service URL, exact model, credentials and task budgets. No SSH is needed for HTTP clients; runtime evidence comes from the service owner.', 'HTTP 客户端使用现有获授权服务 URL、真实模型、认证和任务预算，无需 SSH；服务身份由运维提供。')],
@@ -313,20 +318,9 @@ python3 bootstrap_terminal_arm64.py status --directory "$RUN_DIR"`,
       [t('MOD integration', 'MOD 接入'), t("Configure the optimization and API on the server, then reuse the matching client with the same prompts, budgets and scoring settings.", "在服务端配置优化方案与 API，复用匹配的客户端，保持提示、预算和评分设置一致。")]
     ]) boundary.append(el('dt', pair[0]), el('dd', pair[1]));
     text('entry-load-status', 'Five designated dataset guides loaded.', '已加载指定五项数据集的测试指南。');
-    revealHash();
-  }
-  function revealHash() {
-    const id = decodeURIComponent(location.hash.slice(1));
-    const target = id && document.getElementById(id);
-    if (target) {
-      for (let node = target; node; node = node.parentElement) {
-        if (node.tagName === 'DETAILS') node.open = true;
-      }
-    }
   }
   document.getElementById('entry-search').addEventListener('input', () => { if (catalog) sources(); });
   document.getElementById('entry-filter').addEventListener('change', () => { if (catalog) sources(); });
-  window.addEventListener('hashchange', revealHash);
   window.addEventListener('vllm-hust:langchange', event => { lang = event.detail.lang; if (catalog) render(); });
   Promise.all(['dataset-entrypoints-v1.json', 'terminal-arm64-acceptance-v1.json', 'terminal-arm64-acceptance-source.json'].map(name => fetch('./assets/data/' + name).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }))).then(([data, evidence, source]) => {
     if (data.schema !== 'dataset-entrypoints/v1' || data.sources.length !== 118) throw new Error('Catalog identity mismatch');
@@ -335,6 +329,7 @@ python3 bootstrap_terminal_arm64.py status --directory "$RUN_DIR"`,
     terminalSource = source;
     terminalEvidence = evidence;
     catalog = data; render();
+    window.revealDatasetSection();
   }).catch(error => {
     console.error('Public catalog could not be rendered', error);
     text('entry-load-status', 'Catalog could not be loaded. Open the JSON catalog or existing results below.', '目录加载失败，请使用下方 JSON 目录或已有结果链接。');

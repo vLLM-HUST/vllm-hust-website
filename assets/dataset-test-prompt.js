@@ -13,11 +13,19 @@
     en: {button: 'Download AI test prompt ↓', ready: 'Download TXT with execution steps and pinned protocol identities', loading: 'Available after standard and run-guide verification', done: 'TXT download generated', failed: 'Download failed. Please try again.', engine: 'Engine & downloads →', hint: 'Standard and run guide verified'},
   };
 
-  function command(guide, mode) {
-    return guide.execution.command_template
-      .replace(' --datasets', ' --b1-python /path/to/fixed-b1-sdk/bin/python --physical-devices 0,1 --datasets')
-      .replace('{datasets}', mode.datasets_flag)
-      .replace(/ --/g, ' \\\n  --');
+  function referenceCommand(guide, mode, values = {}) {
+    const token = {
+      '/path/to/model': values.model ?? '/path/to/model',
+      '/path/to/new-results': values.out ?? '/path/to/new-results',
+      '{sdk}': values.sdk ?? '/path/to/fixed-b1-sdk/bin/python',
+      '{devices}': values.devices ?? '0,1',
+      '{datasets}': mode.datasets_flag,
+    };
+    const template = guide.execution.command_template
+      .replace(' --datasets', ' --b1-python {sdk} --physical-devices {devices} --datasets')
+      + (mode.id === 'quick' ? ' --performance-only' : '');
+    return template.replace(/ --/g, ' \\\n  --')
+      .replace(/\/path\/to\/model|\/path\/to\/new-results|\{datasets\}|\{sdk\}|\{devices\}/g, name => token[name]);
   }
 
   function buildPrompt() {
@@ -179,6 +187,8 @@ Official results: https://vllm-hust.sage.org.ai/b0-b1.html
     if (zh) return `# 标准测试 AI 提示词：复跑固定参考 Engine
 
 test_target: reference-engine
+selected_scope: ${selected.id}
+selected_profiles: ${selected.datasets_flag}
 
 请作为测试执行负责人，在已授权的测试环境中，按照以下冻结协议完成可复核的标准测试。不要只给计划；具备条件后实际执行、核对原始证据并交付报告。缺少环境、权限或输入时，明确列出缺项与实际停止阶段，不得把准备、CPU 检查或历史成绩当作本轮实测。
 
@@ -190,7 +200,9 @@ ${identities}
 ## 2. 先确认范围
 这个引导脚本用于复跑历史 Engine r6，执行工具版本为 r7。五数据集、有效算力参考、长上下文和多租户专项按各自执行记录入账，最终报告逐项展示结论。
 已确认：35B 模型适用；理论峰值按同工况独立参考解释；有效算力只选 MMLU200 标定；吞吐/时延或成本目标可由同一固定数据集同时满足该项全部条件，五项结果仍须披露。不要重新要求用户确认这些口径。
-默认执行完整五项测试。只有用户明确要求联调/快速检查时才选 MMLU200，并明确它不能替代五项完整验收。“全量”是项目冻结的五项范围，不是五个上游数据集的原始全集。
+${selected.id === 'quick'
+  ? '本次只执行 MMLU200 快速性能检查。其他四项和对应评分阶段不在本轮范围内，标为未执行。下列五项协议仅供核对，快速检查不能替代五项完整验收。'
+  : '本次执行项目冻结的五项完整测试，范围以协议规定的样本为准。'}
 ${field(guide, 'scope')}
 
 ${scope}
@@ -207,13 +219,9 @@ ${scope}
 ## 4. 执行测试
 使用固定 Engine 的 one_click.py，或按上面的 public_bootstrap_source 下载同版本公开引导脚本并保存为 one_click.py；后者会校验并恢复私有 Engine 工具。下载文件须与上面的 downloaded_script_sha256 一致。把脚本放在独立目录，在 one_click.py 所在目录先替换模型/SDK/结果路径与物理卡号，再运行：
 
-${command(guide, full)}
+${referenceCommand(guide, selected)}
 
-仅在用户明确选择快速检查时使用：
-
-${command(guide, quick)}
-
-执行顺序：恢复并校验两侧 SDK → 冻结任务、源码、评分配置并写出 execution-checklist.json → 本机连续 4K/16K C8 资格 → 所选范围的 B0/B1 配对 → 共同 judge 评分（HLE/Frontier）→ 退出清理、释放设备、封存原始记录 → 复算并生成报告。
+执行顺序：恢复并校验两侧 SDK → 冻结任务、源码、评分配置并写出 execution-checklist.json → 本机连续 4K/16K C8 资格 → 所选范围的 B0/B1 配对 → 仅全量模式运行共同 judge 评分（HLE/Frontier）→ 退出清理、释放设备、封存原始记录 → 复算并生成报告。
 参考Engine的HLE/Frontier评分复用同一份35B权重，由脚本单独启动固定B1阶段，无需另备模型或外部裁判服务。评分增加总耗时，其流量不计solver性能和单位token成本。同模型辅助评分不构成独立模型验证；裁判未决单列，不等同引擎请求失败。MMLU200使用规则评分。
 
 保留原 60 秒预热/300 秒正式窗口及所有冻结生成预算；不能把有限批次 P95/P99 当成连续长稳。不要用 --prepare-only、--smoke-evaluators 或 --hle-profile full1811 代替本次正式标准。其他引擎使用各自执行器，但不得改变冻结范围或比较口径。
@@ -244,6 +252,8 @@ ${invariants}
     return `# AI prompt for standard testing: reproduce the fixed reference Engine
 
 test_target: reference-engine
+selected_scope: ${selected.id}
+selected_profiles: ${selected.datasets_flag}
 
 Act as the test execution lead in an authorized environment. Perform, verify and report the frozen standard below; do not stop at a plan when prerequisites are available. If access, inputs or runtime requirements are missing, name the missing items and actual stopping stage. Preparation, CPU checks and historical measurements are not new model measurements.
 
@@ -255,7 +265,9 @@ Read the pinned README, runner and protocols first. Prepare an isolated checkout
 ## 2. Choose the scope
 This bootstrap reproduces the archived Engine r6 setup with execution tools r7. Record five-profile inference, compute reference, context and multi-tenant supplements separately and report each target from its actual execution evidence.
 Already confirmed: the 35B model scope; theoretical peak means an independent same-workload reference; calibrate compute on MMLU200 only; one fixed profile satisfying all conditions of a performance or cost target is sufficient, with all five results disclosed. Do not request these confirmations again.
-Run all five profiles by default. Use MMLU200 alone only when the user explicitly requests a quick integration check; it cannot replace full acceptance. Full means the project-frozen scope, not all upstream items.
+${selected.id === 'quick'
+  ? 'Run only the MMLU200 quick performance check. Mark the other four profiles and their grading stages as unexecuted. The five-profile protocol below is for reference. A quick check cannot establish full acceptance.'
+  : 'Run all five profiles using the samples fixed by the protocol.'}
 ${field(guide, 'scope')}
 
 ${scope}
@@ -272,13 +284,9 @@ Use identical frozen inputs, order, prompts and generation budgets for both arms
 ## 4. Execute
 Use the pinned Engine entrypoint, or download the matching public bootstrap from public_bootstrap_source above and save it as one_click.py. The bootstrap verifies and restores private Engine tools. Verify the downloaded file against downloaded_script_sha256 above. Save it in an isolated directory, replace model/SDK/output paths and device IDs, then run from the directory containing one_click.py:
 
-${command(guide, full)}
+${referenceCommand(guide, selected)}
 
-Only for an explicitly requested quick check:
-
-${command(guide, quick)}
-
-Order: restore and verify SDKs → freeze tasks/source/graders and write execution-checklist.json → local continuous 4K/16K C8 qualification → selected B0/B1 profiles → shared HLE/Frontier judge → process cleanup, device release and raw-record sealing → recompute reports.
+Order: restore and verify SDKs → freeze tasks/source/graders and write execution-checklist.json → local continuous 4K/16K C8 qualification → selected B0/B1 profiles → shared HLE/Frontier judge (full mode only) → process cleanup, device release and raw-record sealing → recompute reports.
 The reference Engine reuses the same 35B weights in separate fixed-B1 HLE/Frontier scoring stages; no additional model or external judge service is required. Scoring adds total runtime and is excluded from solver performance and unit-token cost. Same-model auxiliary scores are not independent-model validation; unresolved judgments are listed separately from engine request failures. MMLU200 uses rule scoring.
 
 Preserve the original 60-second warmup/300-second measurement windows and all frozen generation budgets. Finite-batch P95/P99 do not establish continuous stability. --prepare-only, --smoke-evaluators and --hle-profile full1811 do not represent this formal scope. Other engines use their own runners with unchanged workload and comparison contracts.
@@ -336,6 +344,7 @@ Execution guide: https://vllm-hust.sage.org.ai/dataset-standard.html
     }
   });
   window.vllmHustTestPrompt = {
+    referenceCommand,
     setTarget(value) { testTarget = value === 'reference-engine' ? value : 'mod'; render(); },
     setPayload(value) { payload = value; render(); },
     fail() { payload = undefined; render(); },

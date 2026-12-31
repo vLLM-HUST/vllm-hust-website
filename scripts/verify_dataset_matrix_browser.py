@@ -8,6 +8,37 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_scenario_switch(page):
+    page.locator("#supplementary-results > summary").click()
+    select = page.locator("#validation-model-select")
+    expect(page.locator("#validation-content")).to_be_visible()
+    first = select.input_value()
+    original = page.locator("#validation-scenario").inner_text()
+    # Hold the second payload until the original selection is restored.
+    page.evaluate("""() => {
+        const real = window.fetch;
+        window.fetch = async (...args) => {
+            const response = await real(...args);
+            window.fetch = real;
+            await new Promise(resolve => { window.releaseScenario = resolve; });
+            return response;
+        };
+    }""")
+    select.select_option(index=1)
+    page.wait_for_function("!!window.releaseScenario")
+    select.select_option(value=first)
+    expect(page.locator("#validation-content")).to_be_visible()
+    page.evaluate("() => { window.releaseScenario(); }")
+    page.wait_for_load_state("networkidle")
+    expect(page.locator("#validation-scenario")).to_have_text(original)
+    page.locator("#validation-table-body [data-cell]").first.click()
+    expect(page.locator("#validation-detail")).to_be_visible()
+    page.locator("#validation-dataset-search").fill("__no_such_dataset__")
+    expect(page.locator("#validation-detail")).to_be_hidden()
+    page.locator("#validation-dataset-search").fill("")
+    page.locator("#supplementary-results > summary").click()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:8786")
@@ -115,6 +146,12 @@ def main():
             )
             assert "25.90%" in page.locator(".matrix-measured-grid").inner_text()
             assert "27.65%" in page.locator(".matrix-measured-grid").inner_text()
+            if width == 390 and scheme == "light":
+                check_scenario_switch(page)
+            page.locator('.matrix-dataset[href="#swe-bench-pro"]').click()
+            expect(page.locator(".matrix-detail .run-row")).to_have_count(2)
+            expect(page.locator("#matrix-breadcrumb")).to_be_in_viewport()
+            page.locator("#matrix-breadcrumb a").click()
             page.locator('.matrix-dataset[href="#mmlu-pro"]').click()
             expect(page.locator(".matrix-detail .run-row")).to_have_count(6)
             assert "631.59" in page.locator(".matrix-detail").inner_text()

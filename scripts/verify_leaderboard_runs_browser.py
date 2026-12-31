@@ -165,6 +165,9 @@ def main():
             page.locator("#runs-reset").click()
             assert page.locator("#view-runs-count").inner_text() == str(len(all_runs))
             page.locator('[data-column="model"]').click()
+            models = page.locator("#column-values label").all_inner_texts()
+            assert len(models) == len(set(models))
+            assert any("910B3" in label for label in models)
             page.locator("#column-none").click()
             page.locator("#column-search").fill("Qwen3.8-27B")
             page.locator("#column-values input").check()
@@ -225,6 +228,7 @@ def main():
             selected = page.locator(".selected-task")
             assert selected.is_visible()
             assert "Agent Research" in selected.inner_text()
+            assert page.url.endswith("#" + selected.get_attribute("id"))
             assert page.locator("#tasks-panel").is_visible()
             assert page.locator("#runs-panel").is_hidden()
             assert page.locator("#tasks-panel table:visible").count() == 1
@@ -342,6 +346,29 @@ def main():
             t == "—"
             for t in page.locator('[data-metric="ttftP95"]').all_text_contents()
         )
+        context.close()
+        # A shared task must still identify the same definition after loading data.
+        context = browser.new_context()
+        page = context.new_page()
+        page.goto(f"{args.url}/leaderboard-runs.html?setting=unknown-check#runs")
+        tag = page.locator("[data-task]").first
+        task_id = tag.get_attribute("data-task")
+        tag.click()
+        page.reload()
+        page.locator(".selected-task").wait_for()
+        assert page.locator(".selected-task").get_attribute("id") == task_id
+        page.evaluate("location.hash = 'runs'")
+        page.locator("#runs-panel").wait_for()
+        page.evaluate("location.hash = 'tasks'")
+        page.locator("#tasks-panel").wait_for()
+        assert page.locator(".selected-task").count() == 0
+        page.evaluate("location.hash = 'settings'")
+        page.locator("#frontier-setting-warning").wait_for()
+        assert "setting=unknown-check" in page.url
+        page.locator("#frontier-model-trigger").click()
+        page.locator("[data-model-tag]").first.click()
+        assert page.locator("#frontier-setting-warning").count() == 0
+        assert "setting=unknown-check" not in page.url
         context.close()
         # Unavailable attribution must not erase records or claim a native MOD.
         context = browser.new_context()

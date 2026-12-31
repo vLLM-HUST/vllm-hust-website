@@ -1636,7 +1636,7 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "upstream-pr-track" not in css_text
     assert "upstream-pr-card" not in css_text
     assert "assets/site.css?v=benchmarks-ia-20261003" in html_text
-    assert "assets/achievements-page.js?v=upstream-20260904T022103Z" in html_text
+    assert "assets/achievements-page.js?v=upstream-20261231T103900Z" in html_text
     assert (
         "number: 49017, title: '[Perf] Batch KV scale host conversion', status: 'draft'"
         not in js_text
@@ -1645,26 +1645,13 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "number: 49017" not in js_text
     assert "number: 47793" not in js_text
     assert "number: 49034" not in js_text
-    assert "number: 49035" in js_text
-    assert "number: 12343" in js_text
-    assert "number: 15543" in js_text
-    assert "number: 15544" in js_text
-    assert "number: 15545" in js_text
-    assert "number: 15585" in js_text
-    assert "const UPSTREAM_VERIFIED_AT = '2026-09-04T02:21:03Z'" in js_text
-    assert (
-        js_text.count("selected tests await the maintainer-only ready-precise label")
-        == 3
-    )
-    assert js_text.count("选定测试等待仅维护者可添加的 ready-precise 标签") == 3
-    assert "Support standardized KV-cache layouts on current vLLM main" in js_text
-    assert "58741b32" in js_text
-    assert "awaiting maintainer ready-precise label" in js_text
-    assert "等待维护者添加 ready-precise 标签" in js_text
+    assert "const UPSTREAM_VERIFIED_AT = '2026-12-31T10:39:00Z'" in js_text
+    assert "5fa62af3" in js_text
+    assert "ready-precise" not in js_text
     assert "status: 'open'" in js_text
     assert "status: 'draft'" in js_text
     assert "status: 'merged'" in js_text
-    assert "[Performance][Worker] Reuse DP metadata sync buffers" in js_text
+    assert "Exclude rejected positions from serial MTP2 host KV lengths" in js_text
     assert "GitHub API 核验于" in js_text
     assert "vLLM-HUST/vllm-ascend-hust" in js_text
     assert 'strong[data-status="open"]' in css_text
@@ -1678,7 +1665,7 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "https://github.com/QwenLM/qwen-code/pull/5185" in js_text
     assert "https://github.com/QwenLM/qwen-code/pull/7701" in js_text
     assert "'upstream-pr-kicker': '上游生态'" in html_text
-    assert "'upstream-pr-title': '开放与已合入贡献'" in html_text
+    assert "'upstream-pr-title': '开放、草稿与已合入的 PR'" in html_text
     assert "pullRequestCount(repository.pullRequests.length)" in js_text
 
     published_prs = js_text.split("const UPSTREAM_PULL_REQUESTS = [", 1)[1].split(
@@ -1687,25 +1674,27 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "legacy" not in published_prs.lower()
     assert "status: 'closed'" not in published_prs
 
-    open_urls = (
-        "https://github.com/vllm-project/vllm/pull/49035",
-        "https://github.com/vllm-project/vllm-ascend/pull/12316",
-        "https://github.com/vllm-project/vllm-ascend/pull/12317",
-        "https://github.com/vllm-project/vllm-ascend/pull/12342",
-        "https://github.com/vllm-project/vllm-ascend/pull/12343",
-        "https://github.com/vllm-project/vllm-ascend/pull/12344",
-        "https://github.com/vllm-project/vllm-ascend/pull/15543",
-        "https://github.com/vllm-project/vllm-ascend/pull/15544",
-        "https://github.com/vllm-project/vllm-ascend/pull/15545",
-        "https://github.com/vllm-project/vllm-ascend/pull/15585",
-        "https://github.com/triton-lang/triton-ascend/pull/918",
-        "https://github.com/triton-lang/triton-ascend/pull/919",
-        "https://github.com/triton-lang/triton-ascend/pull/920",
-        "https://github.com/triton-lang/triton-ascend/pull/922",
-        "https://github.com/triton-lang/triton-ascend/pull/923",
-    )
-    for url in open_urls:
-        assert url in js_text
+    # Compare the reviewed snapshot by repository, number and exact state.
+    expected = {
+        "vllm-project/vllm": {"open": [49504, 49500]},
+        "vllm-project/vllm-ascend": {
+            "draft": [12316, 12661],
+            "open": [12342, 12344, 15543, 15544, 15545, 29416],
+        },
+        "QwenLM/qwen-code": {"merged": [5185, 7701]},
+    }
+    records = published_prs.split("        {\n")[1:]
+    assert len(records) == 12
+    for repository, states in expected.items():
+        for state, numbers in states.items():
+            for number in numbers:
+                href = f"https://github.com/{repository}/pull/{number}"
+                matches = [record for record in records if f"href: '{href}'" in record]
+                assert len(matches) == 1
+                assert f"status: '{state}'" in matches[0]
+                assert f"number: {number}," in matches[0]
+    for closed in (49035, 12317, 12343, 15585, 918, 919, 920, 922, 923):
+        assert f"number: {closed}," not in published_prs
 
     for superseded_number in (917, 11417, 11449, 47622, 47623):
         assert f"/pull/{superseded_number}" not in js_text
@@ -1800,7 +1789,7 @@ def test_diffspec_is_presented_as_an_sc2026_result_repository() -> None:
     ) < result_repositories.index("repositoryName: 'vllm-ascend-hust-diffspec'")
     assert "artifact: { en: 'Decoding system', zh: '解码系统' }" in js_text
     assert "boundary: { en: 'Draft + verify + decode hooks'" in js_text
-    assert "assets/achievements-page.js?v=upstream-20260904T022103Z" in html_text
+    assert "assets/achievements-page.js?v=upstream-20261231T103900Z" in html_text
 
 
 def test_published_result_repository_sits_between_hero_and_upstream() -> None:

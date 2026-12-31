@@ -59,7 +59,7 @@
         : value({zh: `${datasets.length} 项固定数据集`, en: `${datasets.length} frozen datasets`});
       card.append(node('p', scope));
       const command = node('pre');
-      command.append(node('code', guide.execution.command_template.replace('{datasets}', mode.datasets_flag)));
+      command.append(node('code', window.vllmHustTestPrompt.referenceCommand(guide, mode)));
       const start = node('a', value({zh: '开始 MOD 测试 →', en: 'Start with the target MOD →'}));
       start.href = `./dataset-standard.html?scope=${mode.id}`; start.className = 'mode-start-link'; card.append(start);
       const reference = node('details'); reference.className = 'entry-reference-command';

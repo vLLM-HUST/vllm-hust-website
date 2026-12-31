@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -129,11 +130,6 @@ def verify(args):
                         "href",
                         github_org + "ride/blob/main/docs/guides/INSTALL_AND_DEPLOY.md",
                     )
-                    expect(page.locator("#control-protocol-link")).to_have_attribute(
-                        "href",
-                        github_org
-                        + "vllm-hust-benchmark/blob/main/reports/controller-r8-full-coverage-20261122/README.md",
-                    )
                     expect(page.locator("#control-deploy-copy")).to_contain_text(
                         "请求限流控制器"
                         if language == "zh"
@@ -149,6 +145,45 @@ def verify(args):
                     for identity in options:
                         page.locator("#control-release").select_option(identity)
                         expect(root).to_have_attribute("data-loaded", identity)
+                        assert parse_qs(urlsplit(page.url).query)["release"] == [
+                            identity
+                        ]
+                        if identity == "r8":
+                            expect(
+                                page.locator("#control-protocol-link")
+                            ).to_have_attribute(
+                                "href",
+                                github_org
+                                + "vllm-hust-benchmark/blob/main/reports/controller-r8-full-coverage-20261122/README.md",
+                            )
+                        if identity == "r6":
+                            historical = next(
+                                item
+                                for item in product["releases"]
+                                if item["id"] == identity
+                            )
+                            expected = historical["result"]["time_reduction_percent"]
+                            highlight = page.locator("#control-highlight")
+                            expect(highlight).to_contain_text(f"{expected:.2f}%")
+                            expect(highlight).to_contain_text(identity)
+                            expect(
+                                root.locator(
+                                    "[data-controller-budget-study], [data-controller-distributed-pair], table:not(:has(tbody tr))"
+                                )
+                            ).to_have_count(0)
+                            expect(
+                                page.locator("#control-protocol-link")
+                            ).to_have_attribute(
+                                "href",
+                                root.locator(".control-toolbar a").first.get_attribute(
+                                    "href"
+                                ),
+                            )
+                            assert (
+                                page.locator("#control-protocol-link")
+                                .get_attribute("href")
+                                .endswith("/" + historical["report_path"])
+                            )
                         assert page.locator("#control-release").evaluate(
                             "(e)=>document.activeElement===e"
                         )
@@ -394,6 +429,28 @@ def verify(args):
         page = browser.new_page()
         page.goto(args.url.rstrip("/") + "/controlplane/?release=r6#results")
         expect(page.locator("#control-results")).to_have_attribute("data-loaded", "r6")
+        page.locator("#control-release").select_option("r11")
+        expect(page).to_have_url(
+            args.url.rstrip("/") + "/controlplane/?release=r11#results"
+        )
+        page.reload()
+        root = page.locator("#control-results")
+        expect(root).to_have_attribute("data-loaded", "r11")
+        page.locator("#control-deploy-link").click()
+        expect(page).to_have_url(
+            args.url.rstrip("/") + "/controlplane/?release=r11#deploy"
+        )
+        page.locator("#control-release").select_option("r6")
+        expect(root).to_have_attribute("data-loaded", "r6")
+        page.go_back()
+        expect(root).to_have_attribute("data-loaded", "r11")
+        page.go_forward()
+        expect(root).to_have_attribute("data-loaded", "r6")
+        page.goto(args.url.rstrip("/") + "/controlplane/?release=unknown#results")
+        expect(root).to_have_attribute("data-loaded", product["default_release"])
+        expect(root.locator('[role="status"]')).to_contain_text(
+            product["default_release"]
+        )
         page.close()
         if native:
             page = browser.new_page()
@@ -401,6 +458,10 @@ def verify(args):
                 args.url.rstrip("/") + "/controlplane/?release=r8#native-reference"
             )
             expect(page.locator("#native-reference")).to_be_in_viewport()
+            page.locator("#control-release").select_option("r6")
+            expect(page).to_have_url(
+                args.url.rstrip("/") + "/controlplane/?release=r6#results"
+            )
             page.close()
         if fixed and streaming and compute:
             page = browser.new_page()

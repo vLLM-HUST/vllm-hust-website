@@ -562,6 +562,20 @@ def check_product_views(page, taxonomy):
     expect(page.locator('[data-distribution-filter="bio"]')).to_have_attribute(
         "aria-pressed", "true"
     )
+    for product in ("continuum", "control-plane"):
+        page.goto(
+            f"{base_url}?product={product}#bio-meanpool-optimization",
+            wait_until="domcontentloaded",
+        )
+        expect(page.locator("#bio-meanpool-optimization")).to_be_visible()
+        expect(page.locator('[data-product-filter="engine"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        assert "product=engine" in page.url and "engine=bio" in page.url
+        assert page.url.endswith("#bio-meanpool-optimization")
+        page.locator('[data-distribution-filter="main"]').click()
+        assert "#" not in page.url and "engine=main" in page.url
+        expect(page.locator("#bio-meanpool-optimization")).to_have_count(0)
     page.goto(f"{base_url}?product=unknown", wait_until="domcontentloaded")
     expect(all_products).to_have_attribute("aria-pressed", "true")
     expect(cards).to_have_count(len(original))

@@ -8,6 +8,7 @@
   const empty = root.querySelector('[data-member-empty]');
   const more = root.querySelector('[data-member-more]');
   let members = [];
+  let state = 'loading';
   let verified = "";
   let expanded = false;
   const pageSize = 24;
@@ -59,6 +60,12 @@
   };
 
   const render = () => {
+    if (state !== 'ready') {
+      status.textContent = state === 'error' ? copy().failed : isChinese() ? '正在加载成员…' : 'Loading members…';
+      empty.hidden = true;
+      if (more) more.hidden = true;
+      return;
+    }
     const term = (search?.value || '').trim().toLowerCase();
     const filtered = members.filter((member) =>
       [member.login, member.name, member.bio].join(' ').toLowerCase().includes(term)
@@ -76,6 +83,7 @@
     empty.textContent = copy().noResults;
   };
 
+  render();
   fetch(root.dataset.source, { cache: 'no-cache' })
     .then((response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -83,15 +91,16 @@
     })
     .then((payload) => {
       verified = payload.verified_at || '';
-      members = Array.isArray(payload.members) ? payload.members : [];
+      if (!Array.isArray(payload?.members)) throw new Error('Invalid members snapshot');
+      members = payload.members;
       root.dataset.ready = 'true';
+      state = 'ready';
       render();
     })
     .catch((error) => {
       console.error('[members]', error);
-      status.textContent = copy().failed;
-      empty.hidden = false;
-      empty.textContent = copy().failed;
+      state = 'error';
+      render();
     });
 
   search?.addEventListener('input', render);
@@ -100,5 +109,6 @@
     render();
   });
   window.addEventListener('vllm-hust:langchange', render);
+  window.matchMedia('(max-width: 520px)').addEventListener('change', render);
   new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 })();

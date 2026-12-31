@@ -1,4 +1,16 @@
 "use strict";
+// Fragment navigation can finish before the verified guide or catalog renders.
+function revealDatasetSection() {
+  let id;
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+  const section = id && document.getElementById(id);
+  if (!section || !section.closest('main') || section.closest('[hidden]')) return;
+  for (let node = section; node; node = node.parentElement) {
+    if (node.tagName === 'DETAILS') node.open = true;
+  }
+  section.scrollIntoView({block: 'start', behavior: 'instant'});
+}
+window.addEventListener('hashchange', revealDatasetSection);
 (async () => {
   try {
     const sourcePath = document.querySelector('meta[name="standard-source"]').content;
@@ -32,9 +44,11 @@
     window.vllmHustTestPrompt.setPayload({data, guide, source, entry, digest, guideSource, guideEntry, guideDigest});
     if (document.body.dataset.page === "dataset-entrypoints") {
       window.vllmHustTestSummary.render({data, guide, source, entry, digest, guideSource, guideEntry, guideDigest});
+      revealDatasetSection();
       return;
     }
     window.vllmHustStandardGuide.render({data, guide, source, entry, digest, guideSource, guideEntry, guideDigest});
+    revealDatasetSection();
   } catch (error) {
     window.vllmHustTestPrompt.fail();
     if (document.body.dataset.page === "dataset-entrypoints") {
