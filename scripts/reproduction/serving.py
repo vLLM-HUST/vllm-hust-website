@@ -210,6 +210,11 @@ def collect(data, validation):
                     source=source,
                     evidence=evidence,
                     profile=group["profile"],
+                    session=group.get(
+                        "session_id",
+                        model if kind in ("measured", "restricted") else "",
+                    ),
+                    measured_at=group.get("date", ""),
                     planned=run.get("planned"),
                     completed=run.get("completed"),
                     failed=run.get("failed"),
@@ -232,21 +237,36 @@ def collect(data, validation):
         and sum(r["resolution"] == "specialist" for r in rows) == 60,
         "applicability",
     )
-    return rows, dict(Counter(r["resolution"] for r in rows))
+    counts = Counter(r["resolution"] for r in rows)
+    counts.setdefault("missing", 0)
+    return rows, dict(counts)
 
 
 def verify_sessions(data):
     """Check that each new client belongs to one verified service session."""
     doc = json.loads((data / REPORT).read_bytes())
-    check(set(doc["sessions"]) == set(doc["profiles"]) == set(SOURCES), "profiles")
+    sessions = doc["sessions"]
+    check(set(sessions) >= set(doc["profiles"]) == set(SOURCES), "profiles")
+    by_session = {key: [] for key in sessions}
+    for group in doc["groups"]:
+        if group["kind"] not in ("measured", "restricted"):
+            check("session_id" not in group, "unexpected session")
+            continue
+        key = group.get("session_id", group["model"])
+        check(key in sessions, "unknown session")
+        by_session[key].append(group)
     results = set()
-    for model, session in doc["sessions"].items():
+    for key, session in sessions.items():
+        model = session.get("model", key)
+        check(model in SOURCES, "unknown model")
         config = doc["profiles"][model]
-        runs = [
-            g
-            for g in doc["groups"]
-            if g["model"] == model and g["kind"] in ("measured", "restricted")
-        ]
+        runs = by_session[key]
+        check(all(g["model"] == model for g in runs), "cross-model session")
+        if key != model:
+            check(
+                session.get("model_config_sha256") == config["config_sha256"],
+                "session configuration",
+            )
         check(
             session["health"] == "ready"
             and session["post_run_idle"] is True

@@ -103,3 +103,19 @@ def test_all_legacy_gaps_have_one_disposition(tmp_path):
         (tmp_path / data.name).write_text(json.dumps(doc), encoding="utf-8")
         with pytest.raises(ValueError):
             CHECKS["verify_sessions"](tmp_path)
+
+    for error in ("session", "model", "wrong-profile", "outside"):
+        doc = copy.deepcopy(original)
+        row = next(g for g in doc["groups"] if "session_id" in g)
+        run = doc["sessions"][row["session_id"]]
+        if error == "session":
+            row["session_id"] = "unknown"
+        elif error == "model":
+            run["model"] = "14b" if row["model"] == "35b" else "35b"
+        elif error == "wrong-profile":
+            run["model_config_sha256"] = "0" * 64
+        else:
+            row["date"] = run["started"]
+        (tmp_path / data.name).write_text(json.dumps(doc), encoding="utf8")
+        with pytest.raises(ValueError):
+            CHECKS["verify_sessions"](tmp_path)

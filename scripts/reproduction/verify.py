@@ -303,6 +303,8 @@ def calculate(root):
         "leaderboard": leaderboards(data),
         "trials": trials(data),
     }
+    validation_status = Counter(r["status"] for r in validation)
+    validation_status.setdefault("not_tested", 0)
     stats = dict(
         rows={k: len(v) for k, v in result.items()},
         token_time_checks=rates,
@@ -312,7 +314,7 @@ def calculate(root):
         c15_deltas=changes,
         measurement_status=dict(Counter(r["status"] for r in arms)),
         sr_status=dict(Counter(r["status"] for r in sr)),
-        validation_status=dict(Counter(r["status"] for r in validation)),
+        validation_status=dict(validation_status),
         historical_status=dict(Counter(r["status"] for r in archived)),
         serving_resolution=resolved,
     )
