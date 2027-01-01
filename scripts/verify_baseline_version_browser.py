@@ -1029,7 +1029,20 @@ def verify_coverage(page, descriptor, catalog, indicators, negative):
             expect(indicator.locator('[data-b0-indicator="4.4"]')).to_contain_text(
                 "R10"
             )
-            expect(page.locator("[data-historical-c8]")).to_have_count(1)
+            history_table = page.locator("[data-historical-c8]")
+            expect(history_table).to_have_count(1)
+            if "historical_tails" in report:
+                rows = table_rows(history_table.locator("table"))
+                for phase, cells in zip(C8_PHASES, rows, strict=True):
+                    origin = report["observations"][fixed][phase]
+                    assert origin["historical_only"] is True
+                    assert cells[5:] == [
+                        f"{origin[k + '_p95_ms']:.2f} / {origin[k + '_p99_ms']:.2f}"
+                        for k in ("ttft", "tpot")
+                    ]
+                expect(history_table.locator(f'a[href="./{COVERAGE}"]')).to_have_count(
+                    1
+                )
             page.locator('[data-detail="compute"]').first.click()
             native = dlg.locator("[data-r11-native]")
             for ft in report["paired_native"].values():
@@ -1157,6 +1170,13 @@ def verify_coverage(page, descriptor, catalog, indicators, negative):
                 page.unroute(manifest_url)
 
     reject(changed, False)
+    if "historical_tails" in report:
+        mutated = json.loads(raw)
+        clocks = mutated["historical_tails"]["observations"][fixed]["4096-formal"][
+            "clocks"
+        ]
+        clocks[0][1] = clocks[0][0]
+        reject(json.dumps(mutated).encode(), True)
     for field in ("paired_native", "historical_c8"):
         mutated = json.loads(raw)
         if field == "paired_native":

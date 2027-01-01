@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227&amp;guest=20261231&amp;records=20261231" />
   <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
-  <link rel="stylesheet" href="./assets/reproduce.css?v=public-kit-r8" />
+  <link rel="stylesheet" href="./assets/reproduce.css?v=public-kit-r9" />
 </head>
 <body data-page="reproduce">
   <nav class="site-nav">
@@ -36,6 +36,7 @@
         <a class="kit-jump" id="kit-download" hidden download="vllm-hust-public-measurements-v1.zip" data-copy="download"></a>
         <a href="#offline" data-copy="jump"></a>
         <a id="coverage-jump" href="#coverage">Dataset coverage</a>
+        <a id="extra-jump" href="#additional-tests" hidden></a>
         <a id="tau14-jump" href="#tau14-retest" hidden></a>
         <a id="specialist-jump" href="./reproduce.html?resolution=specialist#coverage" hidden>Specialist results</a>
       </div>
@@ -75,6 +76,23 @@
         <p id="origin-digest" class="fine"></p>
       </article>
     </div>
+    <section id="additional-tests" aria-labelledby="extra-title" hidden>
+      <div class="eyebrow">B0 &nbsp; / &nbsp; 14B &nbsp; / &nbsp; ReAct · τ²</div>
+      <h2 id="extra-title"></h2>
+      <p id="extra-summary" class="fine"></p>
+      <details id="hermes-content">
+        <summary id="body-title"></summary>
+        <div id="body-panel"></div>
+      </details>
+      <details id="hotpot-recheck">
+        <summary id="hot-title"></summary>
+        <div id="hot-panel"></div>
+      </details>
+      <details id="tail-recovery">
+        <summary id="history-title"></summary>
+        <div id="history-panel"></div>
+      </details>
+    </section>
     <section id="coverage" hidden>
       <div class="eyebrow">B0 &nbsp; / &nbsp; <span id="audit-label"></span></div>
       <h2 id="audit-title"></h2>
@@ -213,6 +231,6 @@ note</code></pre>
   </main>
   <footer class="site-footer"><strong>vLLM-HUST</strong> · <span id="footer-copy">Public measurement records and offline checks.</span></footer>
   <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231&amp;guest=20261231&amp;records=20261231"></script>
-  <script src="./assets/reproduce.js?v=public-kit-r10"></script>
+  <script src="./assets/reproduce.js?v=public-kit-r11"></script>
 </body>
 </html>

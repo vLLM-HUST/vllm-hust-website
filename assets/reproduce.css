@@ -202,3 +202,30 @@ body[data-page="reproduce"] .repro .eyebrow { color: var(--sea); font: 700 13px/
     #coverage td[data-unit]::before { display: block; content: attr(data-unit); color: var(--low); font-size: 11px; }
     #coverage td.audit-detail span { max-width: 100%; }
 }
+#extra-jump { font-size: 14px; }
+#additional-tests, #additional-tests details { scroll-margin-top: 88px; }
+#additional-tests {
+    margin: 28px 0;
+    padding: clamp(16px,3vw,28px);
+    color: var(--fg);
+    background: var(--surface);
+    border: 1px solid var(--stroke);
+    border-radius: 16px;
+}
+#additional-tests p { max-width: 88ch; font-size: 14px; margin: 10px 0 16px; }
+#additional-tests details { border-top: 1px solid var(--stroke); }
+#additional-tests summary { padding: 17px 2px; color: var(--sea); font-size: 16px; font-weight: 650; cursor: pointer; }
+#additional-tests details[open] { padding-bottom: 14px; }
+#additional-tests [id$="-panel"] { font-size: 14px; }
+#additional-tests table { margin: 12px 0 18px; }
+#additional-tests :is(th,td) { white-space: normal; overflow-wrap: anywhere; }
+#additional-tests tbody th { font-weight: 650; color: var(--fg); }
+#additional-tests .study-files { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 20px; }
+@media(max-width: 800px) {
+    #additional-tests :is(table,tbody) { display: block; }
+    #additional-tests thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #additional-tests tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #additional-tests tbody th { grid-column: 1 / -1; color: var(--sea); }
+    #additional-tests td { text-align: left; }
+    #additional-tests td::before { display: block; font-size: 12px; color: var(--low); content: attr(data-unit); }
+}

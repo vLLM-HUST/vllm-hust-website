@@ -306,6 +306,22 @@ def calculate(root):
         "leaderboard": leaderboards(data),
         "trials": trials(data),
     }
+    coverage = load(data / "r11-comparison-coverage-v1.json")
+    if "historical_tails" in coverage:
+        historical = runpy.run_path(str(root / "historical_tails.py"))
+        result["historical_tails"] = historical["verify"](
+            coverage["historical_tails"], data, coverage
+        )
+    evidence = load(data / "serving-coverage-v1.json")
+    if "extra_checks" in evidence:
+        more = runpy.run_path(str(root / "live_gaps.py"))["collect"]
+        result.update(
+            more(
+                evidence["extra_checks"],
+                evidence["tau14_retest"],
+                evidence["profiles"]["14b"]["model_files"]["tokenizer.json"]["sha256"],
+            )
+        )
     validation_status = Counter(r["status"] for r in validation)
     validation_status.setdefault("not_tested", 0)
     stats = dict(

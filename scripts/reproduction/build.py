@@ -189,6 +189,14 @@ def write_guide(dest, info):
         .replace("@REVISION@", info["publication"])
     )
     guide = followup_guide(guide, coverage)
+    before, start, rest = guide.partition("@EXTRA_BEGIN@")
+    extra, end, after = rest.partition("@EXTRA_END@")
+    require(start and end, "Missing supplemental guide block")
+    guide = (
+        before
+        + (extra.strip() + "\n\n" if "extra_checks" in coverage else "")
+        + after.lstrip()
+    )
     require(COMMAND in guide, "Keep the documented command in sync")
     (dest / "README.md").write_bytes(guide.encode())
 
@@ -224,6 +232,8 @@ def prepare_inputs(site, bench, policy, dest):
         "pair_inputs.py",
         "serving.py",
         "tau14.py",
+        "historical_tails.py",
+        "live_gaps.py",
     ]:
         shutil.copyfile(HERE / name, dest / name)
     # Supplemental input preparation is optional and never runs during verification.
@@ -277,6 +287,10 @@ def prepare_inputs(site, bench, policy, dest):
         dst.parent.mkdir(exist_ok=True, parents=True)
         dst.write_bytes(contents)
     results, stats = calculate(dest)
+    if "hermes_partitions.csv" in results:
+        # A single synthetic upstream test. It is never applied or executed here.
+        name = "hermes-51937.patch"
+        shutil.copyfile(HERE / name, dest / "replay" / name)
     info["checks"] = stats
     (dest / "expected").mkdir()
     for name, value in results.items():
@@ -361,6 +375,18 @@ def build(site, bench, policy):
         ]
         if "hermes_followup" in info["checks"]["rows"]:
             tables.append("hermes_followup.csv")
+        for table in (
+            "historical_tails",
+            "hermes_segments",
+            "hermes_calls",
+            "hermes_pairs",
+            "hermes_replay",
+            "hermes_partitions",
+            "hotpot_runs",
+            "hotpot_items",
+        ):
+            if table in info["checks"]["rows"]:
+                tables.append(table + ".csv")
         for name in tables:
             contents = (test / "results" / name).read_bytes()
             meta.setdefault("tables", {})[name] = {

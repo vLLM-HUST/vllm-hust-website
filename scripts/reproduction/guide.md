@@ -293,4 +293,69 @@ response. Adding only the closing tag in a diagnostic copy recovered both empty 
 while 0.18 streaming still omitted them. The kit verifies projected counts and reward components.
 Raw frames, token sequences and conversations remain private. All historical results stand.
 
+@EXTRA_BEGIN@
+
+## 其他实测与复核 · Additional experiments
+
+本节各表均为补充，保留历史成绩。离线核对已发布的数值和统计关系。原始对话、生成序列和工具返回内容未公开，离线运行不会调用模型或执行工具。
+
+- historical_tails.csv 根据封存请求的相对时钟和输出量复算 13 个工况。TTFT 和 TPOT 各自升序排列，第 `ceil(n × p / 100)` 项为第 p 百分位，从
+  1 计数。在 measurements.csv 中仅填入 46 个空值，另核对了 6 个已有值。0.18 C8 属于历史窗口。
+- hermes_calls.csv 和 hermes_segments.csv 分别列出计分轨迹的调用统计与闭合标签后非空正文。去掉首尾空白，按位置计数。23 条响应中有 24 段，其中 5
+  段在两个调用之间。缺少结束标签的第 53 次调用另计。非空正文丢失没有出现在唯一降分题中。
+- hermes_pairs.csv 记录同一张 910B2 上复用 23 个请求的流式与非流式对照。origin 和 request 标明历史来源，version 是重跑版本。same_ids
+  同时要求这对重跑的输入和输出 ID 完全一致。分母取各次实际生成。
+- hermes_replay.csv 与 hermes_partitions.csv 核对 CPU 解析器回放。matched 要求工具名和参数对象均正确，零字节不等于 `{}`。逐 token
+  保留正文不代表多 token 分块时顺序一致。每次将一条非 EOS 序列切为两块，另送 EOS，exact 包括空白，permuted 统计可见字符调序。组合从 #51937
+  起，仅叠加注明的引擎代码。data/serving-coverage-v1.json 中 extra_checks.sample 的两项是两个连续输入块，拼接时不加换行，预期正文为 A12D。
+- hotpot_runs.csv 与 hotpot_items.csv 对照同一批 100 个 HotpotQA 固定菜单任务。每版本顺序为 a、b、c、d、e、f。a/d 用 96，b/c 用
+  256，e/f 用 96 并在原系统提示末尾添加换行和 extra_checks.hotpot.reminder。first_same 比较首轮输入与 0.18 a 的 token
+  ID。单题在各轮中按 id 对齐。未完成计零，F1 取 100 题均值。length_limit 表示已收到触及上限的响应，原探针将其排除在 ok 之外。
+
+All eight tables are supplementary. The offline checks validate published values and relationships.
+Raw conversations, token vectors and tool outputs are private. The verifier does not run a model or
+invoke tools.
+
+- historical_tails.csv recovers 46 missing TTFT and TPOT percentiles across 13 settings and checks
+  six existing values. Sort each metric separately and use one-based rank `ceil(n × p / 100)`. The
+  0.18 C8 window remains historical.
+- hermes_calls.csv and hermes_segments.csv cover the two scored runs. Count nonblank spans by
+  position after complete closing tags, trimming outer whitespace. Five of 24 spans occur between
+  calls. The missing tag in call 53 is tracked separately. The only episode with a reward drop had
+  no such spans.
+- hermes_pairs.csv pairs streaming and non-streaming generations on one 910B2. origin and request
+  identify the archived input. version identifies the new run. same_ids requires both prompt and
+  generated IDs to agree within a pair. Count spans in each actual output.
+- hermes_replay.csv and hermes_partitions.csv cover CPU parser replays. matched checks tool names
+  and argument objects. Zero bytes do not encode `{}`. Split each sequence at every internal non-EOS
+  token boundary and send EOS separately. exact includes whitespace. permuted counts visible text
+  reordering. Apply the indicated engine changes to #51937. Feed the two extra_checks.sample chunks
+  in data/serving-coverage-v1.json without an intervening newline. Expect A12D.
+- hotpot_runs.csv and hotpot_items.csv cover 100 fixed-menu tasks per phase. Run a to f in order.
+  Use 96 tokens for a/d and 256 for b/c. For e/f use 96 and append a newline plus
+  extra_checks.hotpot.reminder to the original system prompt. first_same compares initial token IDs
+  with 0.18 phase a. Align tasks by id, score unfinished tasks as zero and average F1 over all 100.
+  A length_limit response was received but excluded from the probe's ok count.
+
+### 可选回归用例 · Optional regression test
+
+`replay/hermes-51937.patch` 只添加合成测试。复核记录无需运行本节。若有完整 vLLM 开发环境和 Qwen3-32B 分词器，可在 #51937 对应提交
+[114df317](https://github.com/vllm-project/vllm/commit/114df3174757cd8fdb535c5b9a368885bf170f58)
+的独立工作副本中试验。将下方文件路径换成已解压的补丁路径。单独迁移版预期未通过正文断言。我们在简化 CPU 环境装载了该函数和原分片助手，叠加 #72084 与 #75006
+的相关改动后通过。未运行完整 vLLM 测试套件。
+
+The patch adds only a synthetic test. The offline verifier does not apply it. With the full vLLM
+development environment and Qwen3-32B tokenizer, use a separate checkout of the #51937 commit above.
+Substitute the path to the extracted patch. Expect the content assertion to fail on the migration
+alone. We loaded the test and upstream helper in a simplified CPU environment. The test passed with
+both engine changes. The full upstream suite was outside this check.
+
+```sh
+git apply --check /path/to/replay/hermes-51937.patch
+git apply /path/to/replay/hermes-51937.patch
+.venv/bin/python -m pytest -q tests/tool_parsers/test_hermes_tool_parser.py::test_hermes_content_between_and_after_tool_calls
+```
+
+@EXTRA_END@
+
 Benchmark revision · @REVISION@
