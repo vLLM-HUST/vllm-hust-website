@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const SCRIPT_PATH = path.join(__dirname, '..', 'assets', 'dataset-validation.js');
 const SOURCE = fs.readFileSync(SCRIPT_PATH, 'utf8').replace(
     /\}\)\(\);\s*$/,
-    'window.__datasetValidationTest = { applyCoverage, normalize, normalizeIndex, normalizeProgram, selectScenario, selectableScenarios, coverageSummary, detailMetadata, provenanceHtml, detailNote, candidateValuesHtml };\n})();'
+    'window.__datasetValidationTest = { applyCoverage, specialistLink, normalize, normalizeIndex, normalizeProgram, selectScenario, selectableScenarios, coverageSummary, detailMetadata, provenanceHtml, detailNote, candidateValuesHtml };\n})();'
 );
 
 function loadTestApi(locale = 'en') {
@@ -246,8 +246,23 @@ test('review links only empty cells and keeps the archive and independent contro
         const groups=[{model:'key',dataset:'sample',kind}];
         const reviewed=api.applyCoverage(data,{...doc,groups});
         assert.ok(reviewed.results.every(r=>r.status===status && r.baseline_value===null && r.value===null));
+        assert.ok(reviewed.results.every(r=>Boolean(api.specialistLink(r))===(kind==='specialist')));
         assert.throws(()=>api.applyCoverage(data,{...doc,groups:[{...groups[0],values:[0,0,0,0,0,0]}]}),/Unexpected value/);
     }
+});
+
+test('specialist links keep model and dataset scoped without supplying general scores', () => {
+    const zh = loadTestApi('zh');
+    const en = loadTestApi('en');
+    const cell = {coverage:'specialist',coverageModel:'14b',dataset_id:'visionarena'};
+    assert.match(zh.specialistLink(cell), /查看这组专项结果/);
+    assert.match(en.specialistLink(cell), /resolution=specialist&amp;model=14b&amp;dataset=visionarena#coverage/);
+    const unsafe = {...cell,dataset_id:'a"><img src=x>&id=3',coverageModel:'35b#p?'};
+    const markup = en.specialistLink(unsafe);
+    assert.ok(!markup.includes('<img') && !markup.includes('&id=3'));
+    assert.match(markup, /35b%23p%3F&amp;dataset=a%22%3E%3Cimg%20src%3Dx%3E%26id%3D3/);
+    assert.equal(en.specialistLink({...cell,coverage:'reused'}),'');
+    assert.equal(en.specialistLink({...cell,coverageModel:null}),'');
 });
 
 test('named scenario shows matching restricted receipts and preserves blank values', () => {

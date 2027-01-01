@@ -107,19 +107,144 @@
   }
   let kit, manifestHash;
   let audit;
+
+  const specialistPage = './reproduce.html?resolution=specialist';
+  function specialistLink(row) {
+    return specialistPage+'&model='+encodeURIComponent(row.model)+'&dataset='+encodeURIComponent(row.dataset)+'#coverage';
+  }
+
+  function verifiedSpecialists(doc, table) {
+    if (!Array.isArray(doc.specialist) || !Number.isSafeInteger(table?.bytes) ||
+        table.bytes <= 0 || !/^[a-f0-9]{64}$/.test(table.sha256)) return false;
+    const key = row => JSON.stringify([row.model,row.dataset]);
+    const expected = new Set(doc.groups.filter(group=>group.kind==='specialist').map(key));
+    const count = n => Number.isSafeInteger(n) && n>=0;
+    if (!expected.size || doc.metrics.length!==6) return false;
+    for (const row of doc.specialist) {
+      if (!row || !expected.delete(key(row)) || !Array.isArray(row.metrics) ||
+          ![row.note,row.note_zh].every(s=>typeof s==='string' && s.trim()) ||
+          ![row.planned,row.completed,row.calls,row.success].every(count) ||
+          row.completed>row.planned || row.success>row.calls) return false;
+      if (row.status==='unsupported') {
+        if (row.planned || row.calls || row.metrics.length || row.sha256) return false;
+      } else if (row.status!=='measured' || !row.planned || !row.calls || !/^[a-f0-9]{64}$/.test(row.stream_manifest_sha256) ||
+          typeof row.profile!=='string' || !row.profile.trim() || !/^[a-f0-9]{64}$/.test(row.sha256) ||
+          row.metrics.length!==doc.metrics.length || !row.metrics.every((n,i)=>(i===4 && n===null) || (Number.isFinite(n) && n>=0))) {
+        return false;
+      }
+    }
+    return expected.size===0;
+  }
+
+  function specialistCard(row, names, labels, zh) {
+    const card = node('article');
+    const {model,dataset,status} = row;
+    Object.assign(card.dataset,{model,dataset,status});
+    const title = node('header');
+    title.append(node('h4',model.toUpperCase()+' · '+dataset),node('span',labels[status]));
+    const note = node('p',zh ? row.note_zh : row.note);
+    note.className = 'specialist-note';
+    card.append(title,note);
+    if (status==='unsupported') {
+      const profile = node('p',row.profile);
+      profile.className = 'specialist-profile fine';
+      card.append(profile);
+      return card;
+    }
+    const counts = node('p');
+    counts.className = 'specialist-counts';
+    const progress = {
+      'hotpotqa-react-100': zh?'按协议结束':'Valid finishes',
+      'syfi-coding-trace': zh?'完整回放会话':'Sessions replayed',
+      'tau2-bench': zh?'已评分对话':'Episodes scored',
+      toolbench: zh?'完整回放轨迹':'Traces replayed',
+      visionarena: zh?'正常结束续写':'Continuations returned'
+    };
+    const tasks = node('span',progress[dataset]+' '+row.completed+'/'+row.planned);
+    tasks.className = 'specialist-tasks';
+    const calls = node('span',(zh?'成功请求 ':'Successful requests ')+row.success+'/'+row.calls);
+    calls.className = 'specialist-calls';
+    counts.append(tasks,calls);
+    const metrics = node('dl');
+    metrics.className = 'specialist-metrics';
+    row.metrics.forEach((value,i)=>{
+      const pair = node('div');
+      const formatted = value===null ? '—' : value>0 && value<0.001 ? value.toPrecision(3) : value.toFixed(3);
+      pair.append(node('dt',names[i]),node('dd',formatted));
+      metrics.append(pair);
+    });
+    const details = node('details');
+    const profile = node('p',row.profile);
+    profile.className = 'specialist-profile';
+    const digest = node('p',(zh?'任务结果 SHA-256  ':'Task result SHA-256  ')+row.sha256);
+    const streams = node('p',(zh?'流式回执清单 SHA-256  ':'Stream manifest SHA-256  ')+row.stream_manifest_sha256);
+    streams.className = 'specialist-digest';
+    digest.className = 'specialist-digest';
+    details.append(node('summary',zh?'服务配置与结果摘要':'Serving setup and result digest'),profile,digest,streams);
+    card.append(counts,metrics,details);
+    return card;
+  }
+
+  let hasSpecialists = false;
+  function showSpecialists(selectedRows,names,zh) {
+    const active = $('audit-filter').value==='specialist';
+    const section = $('specialist');
+    $('specialist-jump').hidden = !hasSpecialists;
+    $('audit-specialist').hidden = !hasSpecialists || active;
+    $('audit-specialist').textContent = zh?'查看专项结果与不适用原因 →':'View specialist runs and exclusions →';
+    section.hidden = $('audit-general').hidden = !active;
+    const labels = zh ? {all:'全部专项',measured:'已实测',unsupported:'模型不支持'}
+      : {all:'All groups',measured:'Measured',unsupported:'Unsupported model'};
+    $('specialist-status').textContent = zh?'专项状态':'Specialist status';
+    optionList('specialist-filter',Object.entries(labels));
+    if (!active) return;
+    $('audit-general').textContent = zh?'原表中的通用服务指标':'General serving metrics in the original table';
+    $('specialist-title').textContent = zh?'专项评测结果':'Specialist evaluation results';
+    $('specialist-summary').textContent = hasSpecialists
+      ? (zh?'每组按各自的任务协议评测。各组进度和请求成功数只反映执行情况，任务得分和适用范围见各组说明。下方原表中的通用指标仍为不适用。'
+           :'Each group follows its own protocol. Progress and successful request counts measure execution. See each group for scoring and limits. The original table keeps the general serving cells inapplicable.')
+      : (zh?'当前发布包中没有可核验的专项清单。请查看下方原表说明。':'No verified specialist ledger is available in this release. See the original table below.');
+    $('specialist-filter').closest('.audit-controls').hidden = !hasSpecialists;
+    $('specialist-method').parentElement.hidden = !hasSpecialists;
+    if (!hasSpecialists) return;
+    const size = audit.metrics.length;
+    const done = audit.specialist.filter(r=>r.status==='measured').length * size;
+    const excluded = audit.specialist.length * size - done;
+    const total = done + excluded;
+    $('specialist-summary').prepend(zh
+      ? '原表 '+total+' 格中，'+done+' 格已有对应专项实测，'+excluded+' 格因模型不支持而不适用。'
+      : 'Of the original '+total+' cells, '+done+' have separate measurements and '+excluded+' are unsupported. ');
+    const filter = $('specialist-filter').value;
+    const rows = audit.specialist.filter(row =>
+      selectedRows.some(g=>g.model===row.model && g.dataset===row.dataset) &&
+      (filter==='all' || filter===row.status));
+    const measured = rows.filter(row=>row.status==='measured').length;
+    $('specialist-count').textContent = rows.length
+      ? (zh?'当前 '+rows.length+' 组 · 已实测 '+measured+' 组 · 模型不支持 '+(rows.length-measured)+' 组'
+           :rows.length+' groups · '+measured+' measured · '+(rows.length-measured)+' unsupported')
+      : (zh?'没有匹配的专项。请调整筛选条件或搜索词。':'No matching specialist groups. Change the filters or search term.');
+    $('specialist-rows').replaceChildren(...rows.map(row=>specialistCard(row,names,labels,zh)));
+    $('specialist-method').textContent = zh?'专项服务指标如何计算':'How specialist service metrics are calculated';
+    $('specialist-formulas').textContent = zh
+      ? '吞吐以成功请求及其 token 数除以首个请求发出至最后一个请求结束的总时间，耗时包含失败请求和调用间隔。TTFT 取成功请求从开始到首个有效输出的平均时间。TPOT 为各次成功请求中首个输出之后每个 token 的平均耗时，仅计输出至少两个 token 的请求。没有符合条件的请求时显示横线。成功率按请求次数计算。'
+      : 'Throughput divides successful calls or their tokens by elapsed time from the first request to the last completion, including failed calls and gaps. TTFT averages time to first valid output across successful calls. TPOT averages per-call time per subsequent token across successful calls with at least two output tokens. A dash indicates no eligible calls. The success rate counts requests.';
+    $('specialist-download').textContent = zh?'下载全部专项 · CSV':'Download all specialist results · CSV';
+    $('specialist-download').href = './downloads/reproduction/specialist.csv?sha256='+kit.tables['specialist.csv'].sha256;
+  }
+  function optionList(id, pairs) {
+    const el = $(id), prior = el.value;
+    el.replaceChildren(...pairs.map(([key,label]) => new Option(label,key)));
+    if (pairs.some(([key]) => key === prior)) el.value = prior;
+  }
   function showAudit() {
     const zh = lang === 'zh';
     $('coverage-jump').textContent = zh ? '逐项查看数据集覆盖 ↓' : 'Explore dataset coverage ↓';
+    $('specialist-jump').textContent = zh ? '专项评测结果 ↓' : 'Specialist evaluations ↓';
     if (!audit || !kit) return;
     const counts = kit.checks.serving_resolution;
-    const labels = zh ? {all:'全部状态', reused:'已有基线', measured:'独立补测', specialist:'需专项评测', missing:'缺少原件', restricted:'受限实测'}
+    const labels = zh ? {all:'全部状态', reused:'已有基线', measured:'独立补测', specialist:'专项协议', missing:'缺少原件', restricted:'受限实测'}
       : {all:'All statuses', reused:'Linked control', measured:'New test', specialist:'Specialist protocol', missing:'Missing input', restricted:'Restricted'};
     const names = zh ? ['请求/s','输出 tok/s','总 tok/s','TTFT 毫秒','TPOT 毫秒','成功率 %'] : ['Req/s','Output tok/s','Total tok/s','TTFT ms','TPOT ms','Success %'];
-    const optionList = (id, pairs) => {
-      const el = $(id), prior = el.value;
-      el.replaceChildren(...pairs.map(([key,label]) => new Option(label,key)));
-      if (pairs.some(([key]) => key === prior)) el.value = prior;
-    };
     const groups = audit.groups;
     const total = kit.checks.rows.serving;
     $('audit-label').textContent = zh ? '服务测试' : 'Serving tests';
@@ -136,6 +261,7 @@
         ($('audit-order').value === 'all' || row.model === $('audit-order').value) &&
         ($('audit-filter').value === 'all' || row.kind === $('audit-filter').value) &&
         (row.dataset+' '+row.label).toLowerCase().includes(search));
+    showSpecialists(selectedRows,names,zh);
     $('audit-count').textContent = zh ? '当前 '+selectedRows.length+' 组，共 '+selectedRows.length*names.length+' 个指标。' : selectedRows.length+' groups · '+selectedRows.length*names.length+' cells';
     if (!selectedRows.length) {
       const resolved = $('audit-filter').value === 'missing' && !counts.missing;
@@ -154,7 +280,13 @@
       const tr=node('tr'), th=node('th',group.model.toUpperCase()+' · '+group.dataset);
       th.scope='row';
       const values = group.values || names.map(()=>null);
-      tr.append(th,node('td',labels[group.kind]),...values.map((n,i)=>{
+      const evidence = node('td',labels[group.kind]);
+      if (group.kind==='specialist' && hasSpecialists) {
+        const link = node('a',zh?'查看专项':'View details');
+        link.href = specialistLink(group);
+        evidence.replaceChildren(link);
+      }
+      tr.append(th,evidence,...values.map((n,i)=>{
         const cell=node('td',n==null?'—':n.toFixed(2));
         cell.dataset.unit=names[i];
         return cell;
@@ -162,15 +294,15 @@
       const detail=node('tr'), cell=node('td'), sub=group.run||group;
       cell.colSpan=names.length+2;
       cell.className='audit-detail';
-      const prefix = sub.planned ? sub.completed+'/'+sub.planned+(zh?' 次完成 · ':' completed · ') : '';
+      const prefix = group.kind==='specialist' && hasSpecialists ? (zh?'原表适用范围 · ':'Original scope · ') : sub.planned ? sub.completed+'/'+sub.planned+(zh?' 次完成 · ':' completed · ') : '';
       cell.append(node('span',prefix+(zh ? group.note_zh : group.note)));
       detail.append(cell);
       content.append(tr,detail);
     });
     $('audit-rows').replaceChildren(content);
     $('audit-note').textContent = zh ?
-      '各组只统计一次。已有基线可追溯到原配置。补测每组 200 次请求，不限制到达率，未给历史 B1 配对。TTFT 为含排队等待的平均首 token 延迟，TPOT 为后续每 token 的平均耗时。横线表示没有可公开的通用数值。受限实测仅公开配置、摘要和核验状态。下载 CSV 可看原精度和逐格依据。'
-      : 'Each group is counted once. The supplementary runs do not establish any B1 pair. Each new run sends 200 requests at an unbounded arrival rate. Mean TTFT includes queue time. TPOT is also a mean. A dash indicates no public serving value. Restricted runs include settings, digests and verification status only. Download the CSV for original precision and reasons.';
+      '各组只统计一次。已有基线可追溯到原配置。通用服务补测每组 200 次请求，不限制到达率，不与历史 B1 配对。TTFT 为含排队等待的平均首 token 延迟，TPOT 为后续每 token 的平均耗时。横线表示没有可公开的通用数值。受限实测仅公开配置、摘要和核验状态。下载 CSV 可看原精度和逐格依据。'
+      : 'Each group is counted once. The supplementary runs do not establish any B1 pair. Each new general serving run sends 200 requests at an unbounded arrival rate. Mean TTFT includes queue time. TPOT is also a mean. A dash indicates no public serving value. Restricted runs include settings, digests and verification status only. Download the CSV for original precision and reasons.';
     $('audit-download').textContent = zh ? '下载逐格清单 · CSV' : 'Download cell ledger · CSV';
     $('audit-download').href = './downloads/reproduction/serving.csv?sha256='+kit.tables['serving.csv'].sha256;
     $('audit-evidence').textContent = zh ? '查看测试依据 · JSON' : 'View evidence · JSON';
@@ -178,7 +310,7 @@
     $('audit-matrix').href = './dataset-validation.html?model='+encodeURIComponent(audit.scenarios[$('audit-order').value==='14b'?'14b':'35b'])+'#validation-scenario';
     $('coverage').hidden=false;
   }
-  const auditParams = {'audit-filter':'resolution', 'audit-order':'model'};
+  const auditParams = {'audit-filter':'resolution', 'audit-order':'model', 'specialist-filter':'status'};
   function readAuditLocation() {
     if (!audit) return;
     const query = new URLSearchParams(location.search);
@@ -187,21 +319,25 @@
       const value = query.get(key);
       el.value = Array.from(el.options).some(o=>o.value===value) ? value : 'all';
     }
-    $('audit-query').value = '';
+    $('audit-query').value = query.get('dataset') || '';
     showAudit();
   }
-  $('audit-query').addEventListener('input',showAudit);
+  function updateAuditLocation() {
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = 'coverage';
+    if ($('audit-filter').value!=='specialist') $('specialist-filter').value = 'all';
+    for (const [key,param] of Object.entries(auditParams)) {
+      if ($(key).value !== 'all') url.searchParams.set(param,$(key).value);
+    }
+    const dataset = $('audit-query').value.trim();
+    if (dataset) url.searchParams.set('dataset',dataset);
+    history.replaceState(history.state,'',url);
+    showAudit();
+  }
+  $('audit-query').addEventListener('input',updateAuditLocation);
   for (const id of Object.keys(auditParams)) {
-    $(id).addEventListener('change',() => {
-      const url = new URL(location.href);
-      url.search = '';
-      url.hash = 'coverage';
-      for (const [key,param] of Object.entries(auditParams)) {
-        if ($(key).value !== 'all') url.searchParams.set(param,$(key).value);
-      }
-      history.replaceState(history.state,'',url);
-      showAudit();
-    });
+    $(id).addEventListener('change',updateAuditLocation);
   }
   async function loadAudit() {
     try {
@@ -210,8 +346,9 @@
       const doc = JSON.parse(new TextDecoder().decode(data.bytes));
       if (doc.schema!=='serving-coverage/v1' || doc.groups.length*doc.metrics.length!==kit.checks.rows.serving ||
           !(kit.tables && kit.tables['serving.csv'])) throw Error('Invalid coverage');
+      hasSpecialists=verifiedSpecialists(doc,kit.tables['specialist.csv']);
       audit=doc;
-      showAudit();
+      displayKit();
       readAuditLocation();
     } catch {
       audit=null;
@@ -237,6 +374,9 @@
     $('kit-scope').textContent = zh
       ? '核对后共 ' + count.validation + ' 格，含 ' + states.passed + ' 个配对、' + states.baseline_only + ' 个仅基线、' + (states.not_tested || 0) + ' 个仍未测、' + states.not_applicable + ' 个不适用、' + (states.restricted || 0) + ' 个受限。原表在 validation_archive.csv 中保留。引用同一实测的格子不能累加为独立试验。'
       : 'After review, ' + states.passed + ' paired, ' + states.baseline_only + ' control-only, ' + (states.not_tested || 0) + ' still untested, ' + states.not_applicable + ' inapplicable and ' + (states.restricted || 0) + ' restricted. See validation_archive.csv for the original cells. Linked measurements are shared.';
+    if (hasSpecialists) {
+      $('kit-scope').append(zh ? ' 专项结果另见 specialist.csv。' : ' See specialist.csv for separate task results.');
+    }
     for (const id of ['kit-download','kit-alt']) {
       $(id).textContent = text('download') + ' · ' + mib;
     }

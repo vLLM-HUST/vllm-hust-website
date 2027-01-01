@@ -154,6 +154,60 @@ def verify_stable_install_manifest(release, stable):
     assert all(name.endswith("-cp312-cp312-linux_aarch64.whl") for name in wheel_hashes)
 
 
+async def check_specialists(page, root, coverage, key):
+    rows = coverage["specialist"]
+    jump = page.locator("#specialist-jump")
+    assert (
+        await jump.get_attribute("href")
+        == "./reproduce.html?resolution=specialist#coverage"
+    )
+    await page.select_option("#audit-filter", "specialist")
+    assert await page.locator("#specialist").is_visible()
+    cards = page.locator("#specialist-rows > article")
+    assert await cards.count() == len(rows)
+    for row, card in zip(rows, await cards.all(), strict=True):
+        for field in ("model", "dataset", "status"):
+            assert await card.get_attribute("data-" + field) == row[field]
+        assert await card.locator(".specialist-note").text_content() == row[key]
+        values = card.locator(".specialist-metrics dd")
+        assert await values.count() == len(row["metrics"])
+        if row["status"] == "unsupported":
+            assert not await card.locator(".specialist-counts").count()
+            continue
+        assert (
+            f"{row['completed']}/{row['planned']}"
+            in await card.locator(".specialist-tasks").inner_text()
+        )
+        assert (
+            f"{row['success']}/{row['calls']}"
+            in await card.locator(".specialist-calls").inner_text()
+        )
+        digests = await card.locator(".specialist-digest").all_text_contents()
+        assert row["sha256"] in digests[0]
+        assert row["stream_manifest_sha256"] in digests[1]
+        for raw, shown in zip(
+            row["metrics"], await values.all_text_contents(), strict=True
+        ):
+            if raw is None:
+                assert shown == "—"
+            else:
+                assert abs(float(shown) - raw) <= 0.000501
+    assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    data = (root / "downloads/reproduction/specialist.csv").read_bytes()
+    link = (
+        "./downloads/reproduction/specialist.csv?sha256="
+        + hashlib.sha256(data).hexdigest()
+    )
+    assert await page.locator("#specialist-download").get_attribute("href") == link
+    for status in ("unsupported", "measured"):
+        await page.select_option("#specialist-filter", status)
+        assert await cards.count() == sum(r["status"] == status for r in rows)
+        assert "status=" + status in page.url
+    await page.select_option("#audit-filter", "all")
+    assert not await page.locator("#specialist").is_visible()
+    assert "status=" not in page.url
+
+
 async def verify(args):
     root = args.root.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -231,6 +285,8 @@ async def verify(args):
                                     group["model"],
                                     group["dataset"],
                                 )
+                            if "specialist" in coverage:
+                                await check_specialists(page, root, coverage, key)
                         if name == "engine.html":
                             command = await page.locator(
                                 "#engine-install-command"

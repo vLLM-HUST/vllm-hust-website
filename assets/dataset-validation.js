@@ -284,6 +284,15 @@
         node.querySelector('[data-page="next"]')?.addEventListener('click', () => { state.page += 1; render(); });
     }
 
+    function specialistLink(cell) {
+        if (cell.coverage!=='specialist' || !cell.coverageModel) return '';
+        const zh = lang()==='zh';
+        const href = './reproduce.html?resolution=specialist&model='+encodeURIComponent(cell.coverageModel)+
+            '&dataset='+encodeURIComponent(cell.dataset_id)+'#coverage';
+        return '<dt>'+(zh?'专项协议':'Specialist protocol')+'</dt><dd><a href="'+escapeHtml(href)+'">'+
+            (zh?'查看这组专项结果与适用范围':'View this group’s results and scope')+'</a></dd>';
+    }
+
     function renderDetail() {
         const panel = $('validation-detail');
         if (!state.selected) { panel.hidden = true; return; }
@@ -300,8 +309,9 @@
         const reason = cell.reason ? `<dt>${t('reason')}</dt><dd>${escapeHtml(cell.reason)}</dd>` : '';
         const noteText = detailNote(cell);
         const note = noteText ? `<dt>${t('note')}</dt><dd>${escapeHtml(noteText)}</dd>` : '';
+        const specialist = specialistLink(cell);
         const tracking = cell.tracking_url ? `<dt>${t('tracking')}</dt><dd>${escapeHtml(cell.tracking_url)}</dd>` : '';
-        $('validation-detail-meta').innerHTML = `<dt>${t('baseline')}</dt><dd>${escapeHtml(cell.baseline_value ?? t('notProvided'))}</dd><dt>${t('current')}</dt><dd>${escapeHtml(cell.current_value ?? cell.value ?? t('noValue'))}</dd><dt>${t('delta')}</dt><dd>${escapeHtml(formatDelta(cell) || t('notProvided'))}</dd>${candidateValuesHtml(cell, metric)}${reason}${note}${tracking}<dt>${t('updated')}</dt><dd>${escapeHtml(cell.updated_at || (cell.coverage ? '' : state.data.generated_at) || t('notProvided'))}</dd><dt>${t('model')}</dt><dd>${escapeHtml(metadata.model)}</dd><dt>${t('hardware')}</dt><dd>${escapeHtml(metadata.hardware)}</dd><dt>${t('provenance')}</dt><dd>${provenanceHtml(metadata.provenance)}</dd>`;
+        $('validation-detail-meta').innerHTML = `<dt>${t('baseline')}</dt><dd>${escapeHtml(cell.baseline_value ?? t('notProvided'))}</dd><dt>${t('current')}</dt><dd>${escapeHtml(cell.current_value ?? cell.value ?? t('noValue'))}</dd><dt>${t('delta')}</dt><dd>${escapeHtml(formatDelta(cell) || t('notProvided'))}</dd>${candidateValuesHtml(cell, metric)}${reason}${note}${specialist}${tracking}<dt>${t('updated')}</dt><dd>${escapeHtml(cell.updated_at || (cell.coverage ? '' : state.data.generated_at) || t('notProvided'))}</dd><dt>${t('model')}</dt><dd>${escapeHtml(metadata.model)}</dd><dt>${t('hardware')}</dt><dd>${escapeHtml(metadata.hardware)}</dd><dt>${t('provenance')}</dt><dd>${provenanceHtml(metadata.provenance)}</dd>`;
         panel.hidden = false;
     }
 
@@ -386,7 +396,7 @@
                 const status = {specialist:'not_applicable', missing:'not_tested', restricted:'restricted', measured:'baseline_only', reused:'baseline_only'}[row.kind];
                 if (!status) throw Error('Unknown resolution');
                 cells.set(address, {dataset_id:row.dataset,metric_id:metric,status,baseline_value:row.values?.[pos]??null,value:null,
-                    coverage:row.kind,note:row.note,note_zh:row.note_zh,updated_at:row.run?.end||row.date,
+                    coverage:row.kind,coverageModel:key,note:row.note,note_zh:row.note_zh,updated_at:row.run?.end||row.date,
                     provenance:{artifact:'serving-coverage-v1.json · '+row.profile}});
             });
         }
@@ -413,6 +423,8 @@
     function showReview() {
         const zh = lang()==='zh';
         $('matrix-serving-link').textContent = zh ? '逐项核对服务性能与缺项' : 'Review serving metrics and gaps';
+        $('matrix-specialist-link').textContent = zh ? '专项评测结果与适用范围' : 'Specialist results and scope';
+        $('validation-specialist').textContent = zh ? '查看专项评测' : 'View specialist evaluations';
         $('matrix-detail-link').textContent = zh ? '展开实测矩阵与历史配置' : 'View measurements and archived configurations';
         const count = [...state.data.results.values()].filter(c=>c.status==='restricted').length;
         const toggle = $('validation-archive');
