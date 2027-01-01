@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227&amp;guest=20261231&amp;records=20261231" />
   <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
-  <link rel="stylesheet" href="./assets/reproduce.css?v=public-kit-r4" />
+  <link rel="stylesheet" href="./assets/reproduce.css?v=public-kit-r5" />
 </head>
 <body data-page="reproduce">
   <nav class="site-nav">
@@ -36,6 +36,7 @@
         <a class="kit-jump" id="kit-download" hidden download="vllm-hust-public-measurements-v1.zip" data-copy="download"></a>
         <a href="#offline" data-copy="jump"></a>
         <a id="coverage-jump" href="#coverage">Dataset coverage</a>
+        <a id="specialist-jump" href="./reproduce.html?resolution=specialist#coverage" hidden>Specialist results</a>
       </div>
     </header>
     <p id="load-status" role="status" aria-live="polite"></p>
@@ -77,11 +78,24 @@
       <div class="eyebrow">B0 &nbsp; / &nbsp; <span id="audit-label"></span></div>
       <h2 id="audit-title"></h2>
       <p id="audit-summary"></p>
+      <a id="audit-specialist" href="./reproduce.html?resolution=specialist#coverage" hidden></a>
       <div class="audit-controls">
         <label><span id="audit-model"></span><select id="audit-order"></select></label>
         <label><span id="audit-type"></span><select id="audit-filter"></select></label>
         <label><span id="audit-name"></span><input type="search" id="audit-query" autocomplete="off"></label>
       </div>
+      <section id="specialist" aria-labelledby="specialist-title" hidden>
+        <h3 id="specialist-title"></h3>
+        <p id="specialist-summary"></p>
+        <details class="fine"><summary id="specialist-method"></summary><p id="specialist-formulas"></p></details>
+        <div class="audit-controls">
+          <label><span id="specialist-status"></span><select id="specialist-filter"></select></label>
+          <a id="specialist-download" download="specialist.csv"></a>
+        </div>
+        <p id="specialist-count" class="fine" aria-live="polite"></p>
+        <div id="specialist-rows"></div>
+      </section>
+      <h3 id="audit-general" hidden></h3>
       <p id="audit-count" class="fine" aria-live="polite"></p>
       <div class="pair-scroll" tabindex="0">
         <table><thead><tr id="audit-head"></tr></thead><tbody id="audit-rows"></tbody></table>
@@ -130,6 +144,6 @@
   </main>
   <footer class="site-footer"><strong>vLLM-HUST</strong> · <span id="footer-copy">Public measurement records and offline checks.</span></footer>
   <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231&amp;guest=20261231&amp;records=20261231"></script>
-  <script src="./assets/reproduce.js?v=public-kit-r6"></script>
+  <script src="./assets/reproduce.js?v=public-kit-r7"></script>
 </body>
 </html>

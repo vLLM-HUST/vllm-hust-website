@@ -299,6 +299,7 @@ def calculate(root):
         "validation_archive": archived,
         "validation": validation,
         "serving": serving,
+        "specialist": service["specialist"](data, serving),
         "serving_history": service["history"](data),
         "leaderboard": leaderboards(data),
         "trials": trials(data),
@@ -317,6 +318,7 @@ def calculate(root):
         validation_status=dict(validation_status),
         historical_status=dict(Counter(r["status"] for r in archived)),
         serving_resolution=resolved,
+        specialist_status=dict(Counter(r["status"] for r in result["specialist"])),
     )
     return {name + ".csv": csv_bytes(rows) for name, rows in result.items()}, stats
 
@@ -349,6 +351,7 @@ def verify(root, seal=SEAL):
     print("SR evidence:", stats["sr_status"])
     print("Validation cells:", stats["validation_status"])
     print("Historical placeholders:", stats["serving_resolution"])
+    print("Separate specialist cells:", stats["specialist_status"])
     print(
         "See results/. Missing values stay blank. Arithmetic and coverage checks only."
     )

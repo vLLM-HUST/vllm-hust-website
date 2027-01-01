@@ -100,17 +100,41 @@ def prepare_inputs(site, bench, policy, dest):
         parts = Path(name).parts
         require(
             len(parts) == 2
-            and parts[0] in {"inputs", "other", "b0"}
-            and parts[1]
-            in {
-                "README.md",
-                "README.zh-CN.md",
-                "sources.json",
-                "inputs.json",
-                "math_find.json",
-                "rebuild_inputs.py",
-                "rebuild_math_find.py",
-            },
+            and (
+                (
+                    parts[0] in {"inputs", "other", "b0"}
+                    and parts[1]
+                    in {
+                        "README.md",
+                        "README.zh-CN.md",
+                        "sources.json",
+                        "inputs.json",
+                        "math_find.json",
+                        "rebuild_inputs.py",
+                        "rebuild_math_find.py",
+                    }
+                )
+                or (
+                    parts[0] == "specialist"
+                    and parts[1]
+                    in [
+                        "README.md",
+                        "distill60.py",
+                        "hotpot.py",
+                        "measure.py",
+                        "probe.py",
+                        "syfi.py",
+                        "tau-deps.txt",
+                        "tau_ids.json",
+                        "tele_run.py",
+                        "telecom.py",
+                        "tool.py",
+                        "traceprep.py",
+                        "vision.py",
+                        "visual_pair.py",
+                    ]
+                )
+            ),
             "Unexpected replay file",
         )
         source = "reports/serving-coverage-v1/replay/" + name
@@ -194,7 +218,12 @@ def build(site, bench, policy):
         )
         out.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(target, out / ZIP)
-        for name in ("serving.csv", "validation.csv", "validation_archive.csv"):
+        for name in (
+            "serving.csv",
+            "specialist.csv",
+            "validation.csv",
+            "validation_archive.csv",
+        ):
             contents = (test / "results" / name).read_bytes()
             meta.setdefault("tables", {})[name] = {
                 "bytes": len(contents),
