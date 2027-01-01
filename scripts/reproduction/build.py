@@ -28,6 +28,42 @@ SR_FILES = {
 }
 
 
+def hermes_summary(audit):
+    """Keep guide totals tied to the same checked projection as the step table."""
+    tau, cpu, tool = audit["tau"], audit["upstream"], audit["toolbench"]
+    grade = tool["grades"]["historic"]
+    escaped = tool["grades"]["only_escape"]
+    bad = [r for r in tool["steps"] if not r["raw_valid"]]
+    cases = sum(cpu["chunk_counts"])
+    tasks = grade["tasks"]
+    return "\n".join(
+        [
+            "| 指标 · Check | 复核 · Result |",
+            "| --- | --- |",
+            f"| τ² 零字节调用 · Zero-byte arguments | {tau['empty_calls']}/{tau['calls']} |",
+            "| 模拟用户无参调用 + 代理误用 · Simulator calls + agent errors "
+            f"| {tau['simulator_empty']} + {tau['agent_errors']} |",
+            f"| τ² 保留成绩 · Original reward | {tau['reward']}/{tau['episodes']} |",
+            f"| CPU 分片通过 · v{cpu['stable']} / main "
+            f"| {cpu['stable_pass']}/{cases} · {cpu['main_pass']}/{cases} |",
+            "| 608 请求数 · 输入和生成 token · Requests, input and output tokens "
+            f"| {tool['requests']} · {tool['total_inputs']} · {tool['total_outputs']} |",
+            "| 608 未转义换行数 · Literal LF by affected step "
+            f"| {', '.join(str(r['literal_lf']) for r in bad)} |",
+            "| 608 流式参数字符数 · Streaming characters (service → offline replay) "
+            f"| {', '.join(str(r['stream_chars']) + ' → ' + str(r['replay_stream_chars']) for r in bad)} |",
+            "| 608 仅转义后解析成功 · Escape-only parses "
+            f"| {sum(r['escape_pass'] for r in bad)}/{4 * len(bad)} |",
+            f"| G1 工具名匹配 · Name | {grade['name_hits']}/{grade['tool_steps']} |",
+            f"| G1 名称及参数匹配 · Exact call | {grade['exact_hits']}/{grade['tool_steps']} |",
+            "| G1 有效提交 · Submission (original → escape only) "
+            f"| {grade['finish_with_answer']}/{tasks} → {escaped['finish_with_answer']}/{tasks} |",
+            "| G1 全轨迹及提交 · Full path with submission "
+            f"| {grade['trajectory_and_finish']}/{tasks} |",
+        ]
+    )
+
+
 def write_guide(dest, info):
     rows = json.loads((dest / "records.json").read_bytes())["records"]
     lines = [
@@ -58,10 +94,12 @@ def write_guide(dest, info):
     totals = "\n".join(
         "- " + k + ".csv · " + str(n) for k, n in info["checks"]["rows"].items()
     )
+    coverage = json.loads((dest / "data/serving-coverage-v1.json").read_bytes())
     guide = (
         (HERE / "guide.md")
         .read_text("utf8")
         .replace("@COUNTS@", totals)
+        .replace("@HERMES@", hermes_summary(coverage["hermes_audit"]))
         .replace("@REVISION@", info["publication"])
     )
     require(COMMAND in guide, "Keep the documented command in sync")
@@ -221,6 +259,7 @@ def build(site, bench, policy):
         for name in (
             "serving.csv",
             "specialist.csv",
+            "hermes_diagnostics.csv",
             "validation.csv",
             "validation_archive.csv",
         ):

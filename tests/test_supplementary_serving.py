@@ -269,3 +269,54 @@ def test_separate_specialist_evidence(tmp_path):
         )
         with pytest.raises(ValueError):
             CHECKS["specialist"](tmp_path, serving)
+
+
+def test_hermes_diagnostics(tmp_path):
+    report = DATA / CHECKS["REPORT"]
+    if not report.exists():
+        pytest.skip("Run after benchmark materialization")
+    doc = json.loads(report.read_bytes())
+    audit = doc["hermes_audit"]
+    tool = audit["toolbench"]
+    derive = CHECKS["hermes_diagnostics"]
+    rows = derive(DATA)
+    assert [row["step"] for row in rows] == [1, 2, 3, 4, 5]
+    assert [row["requests"] for row in rows] == [2, 2, 2, 4, 4]
+    for key in ("requests", "total_inputs", "total_outputs"):
+        assert sum(row[key] for row in rows) == tool[key]
+    for row in rows:
+        assert row["stream_generated_sha256"] == row["nonstream_generated_sha256"]
+        assert row["stream_historical_fields_match"] is True
+        assert row["nonstream_historical_fields_match"] is (row["step"] <= 3)
+        assert row["nonstream"] == ("parsed" if row["step"] <= 3 else "no_call")
+    # These checks must also fail before sealing a new (self-consistent) ZIP.
+    for path, bad in [
+        (("scores_changed",), True),
+        (("tau", "reward"), -1),
+        (("tau", "agent_errors"), 0),
+        (("tau", "raw_frames_saved"), True),
+        (("upstream", "stable_pass"), 0),
+        (("toolbench", "steps", 1, "inputs"), 1),
+        (("toolbench", "steps", 3, "historical_fields_match"), False),
+        (("toolbench", "steps", 4, "nonstream_historical_fields_match"), True),
+        (("toolbench", "steps", 1, "nonstream_prompt_sha256"), "0" * 64),
+        (("toolbench", "steps", 3, "stream_generated_sha256"), "0" * 64),
+        (("toolbench", "steps", 3, "plain_generated_sha256"), "0" * 64),
+        (("toolbench", "steps", 3, "replay_nonstream"), "parsed"),
+        (("toolbench", "steps", 4, "literal_lf"), 0),
+        (("toolbench", "steps", 4, "nonstream_chars"), 0),
+        (("toolbench", "steps", 4, "escape_pass"), 0),
+        (("toolbench", "total_outputs"), 1),
+        (("toolbench", "grades", "nonstream", "finish_with_answer"), 1),
+        (("toolbench", "grades", "only_escape", "exact_hits"), -1),
+    ]:
+        changed = copy.deepcopy(audit)
+        cursor = changed
+        for key in path[:-1]:
+            cursor = cursor[key]
+        cursor[path[-1]] = bad
+        (tmp_path / report.name).write_text(
+            json.dumps(dict(doc, hermes_audit=changed)), encoding="utf8"
+        )
+        with pytest.raises(ValueError):
+            derive(tmp_path)
