@@ -64,6 +64,56 @@ def hermes_summary(audit):
     )
 
 
+def tau14_summary(a):
+    tasks, calls = a["tasks"], a["calls"]
+    cfg, swap, history = a["config"], a["swap"], a["history"]
+    runs = [a["run18"], a["run30"]]
+    fixed = a["fixed30"]
+    diff = next(t for t in tasks if t["reward30"] != t["original"])
+    invalid = next(c for c in calls if not c["closed"])
+    errors = ", ".join(str(c["id"]) for c in calls if c["error"])
+    user_calls = sum(c["role"] == "user" for c in calls)
+    equal = len({c["request"] for c in calls if c["same_output"]})
+    restored = sum(c["nonstream30"] == "empty_object" for c in calls)
+    grades = [sum(t["reward" + v] for t in tasks) for v in ("18", "30")]
+    n = len(tasks)
+    return "\n".join(
+        [
+            "| 计分复测 · Scored run | 0.18 + 兼容 · Adapter | 0.30 原版 · Stock |",
+            "| --- | ---: | ---: |",
+            f"| 奖励 · Reward | {grades[0]}/{n} ({grades[0] / n:.2%}) | {grades[1]}/{n} ({grades[1] / n:.2%}) |",
+            *[
+                f"| {label} | {runs[0][k]} | {runs[1][k]} |"
+                for k, label in (
+                    ("requests", "双方模型请求 · Requests, both roles"),
+                    ("calls", "工具调用 · Tool calls"),
+                    ("zero_bytes", "零字节参数 · Zero bytes"),
+                    ("empty_objects", "收到的空对象 · Empty objects on wire"),
+                    ("invalid", "非法参数 · Invalid JSON"),
+                )
+            ],
+            "",
+            "| 补充诊断 · Supplemental evidence | 结果 · Result |",
+            "| --- | --- |",
+            f"| 复测日期及芯片 · Date and chip | {a['date']} · {cfg['chip']} |",
+            f"| 服务上限及 0.30 扩展容量 · Served limit and 0.30 declared capacity | {cfg['max_model_len']} / {cfg['declared_context30']} |",
+            f"| 0.18 匹配历史聚合记录 · Matching historical receipts | {history['matched']}/{history['requests']} |",
+            f"| 0.30 相对 0.18 · Difference in percentage points | {(grades[1] - grades[0]) * 100 / n:+.2f} |",
+            f"| 未转人工导致失分的题次 · Changed episode, missed transfer | {diff['episode']} |",
+            f"| 首次分叉的题内请求和 token · First divergence, request and token | {diff['first_turn']} / {diff['first_token']} |",
+            f"| 给 0.30 答复加回兼容后改写 · Rewrites with adapter restored | {swap['changed30']}/{swap['requests30']} |",
+            f"| 0.18 答复无兼容 · No adapter on 0.18 replies | {swap['no_adapter18']} |",
+            f"| 模拟用户无参调用 · Simulator calls without parameters | {user_calls}/{len(calls)} |",
+            f"| 代理误用工具的调用序号 · Agent tool error IDs | {errors} |",
+            f"| 固定回放生成 ID 相同的请求 · Fixed requests with identical generation | {equal}/{fixed['requests']} |",
+            f"| 0.30 固定回放传出空对象 · Fixed replay, empty objects received | {fixed['empty_objects']}/{len(calls)} |",
+            f"| 未闭合标签的调用序号及工具 · Unclosed tag, call ID and tool | {invalid['id']} · {invalid['tool']} |",
+            f"| JSON 后多余字符及参数字节 · Trailing characters and streamed bytes | {invalid['trailing']} / {invalid['bytes30']} |",
+            f"| 两版非流式分别识别 · Non-streaming calls recovered per parser | {restored}/{len(calls)} |",
+        ]
+    )
+
+
 def write_guide(dest, info):
     rows = json.loads((dest / "records.json").read_bytes())["records"]
     lines = [
@@ -100,6 +150,7 @@ def write_guide(dest, info):
         .read_text("utf8")
         .replace("@COUNTS@", totals)
         .replace("@HERMES@", hermes_summary(coverage["hermes_audit"]))
+        .replace("@TAU14@", tau14_summary(coverage["tau14_retest"]))
         .replace("@REVISION@", info["publication"])
     )
     require(COMMAND in guide, "Keep the documented command in sync")
@@ -130,7 +181,14 @@ def prepare_inputs(site, bench, policy, dest):
         require(sha(archived) == digest, source)
         info["extra_reports"][source] = digest
         (dest / "data/extra/sr" / name).write_bytes(archived)
-    for name in ["arms.py", "hle.py", "sr_rates.py", "pair_inputs.py", "serving.py"]:
+    for name in [
+        "arms.py",
+        "hle.py",
+        "sr_rates.py",
+        "pair_inputs.py",
+        "serving.py",
+        "tau14.py",
+    ]:
         shutil.copyfile(HERE / name, dest / name)
     # Supplemental input preparation is optional and never runs during verification.
     replay = json.loads((dest / "data/serving-coverage-v1.json").read_bytes())["replay"]
@@ -260,6 +318,8 @@ def build(site, bench, policy):
             "serving.csv",
             "specialist.csv",
             "hermes_diagnostics.csv",
+            "tau14_calls.csv",
+            "tau14_tasks.csv",
             "validation.csv",
             "validation_archive.csv",
         ):

@@ -84,7 +84,7 @@ body[data-page="reproduce"] .repro .eyebrow { color: var(--sea); font: 700 13px/
 }
 
 .repro .download-action { display: grid; justify-items: start; gap: 11px; flex-shrink: 0; max-width: 100%; }
-.repro .download-action :is(#coverage-jump,#specialist-jump) { font-size: 14px; }
+.repro .download-action :is(#coverage-jump,#specialist-jump,#tau14-jump) { font-size: 14px; }
 .repro #full-kit { border-bottom: 1px solid var(--stroke); padding-bottom: 20px; }
 .repro #full-kit p { margin: 12px 0; }
 .repro #kit-hash { font-family: ui-monospace, Consolas, monospace; }
@@ -103,25 +103,53 @@ body[data-page="reproduce"] .repro .eyebrow { color: var(--sea); font: 700 13px/
 #specialist .audit-controls { align-items: center; gap: 14px 24px; }
 #specialist .audit-controls label { max-width: 240px; }
 #specialist-download { align-self: flex-end; padding-block: 9px; font-size: 14px; }
-#hermes-audit {
+#tau14-retest, #hermes-audit {
     margin-top: 14px; padding: 14px clamp(14px,2vw,22px);
     border: 1px solid var(--stroke); border-radius: 14px;
     background: var(--surface); scroll-margin-top: 95px; overflow-wrap: anywhere;
 }
-#hermes-title { font-size: 16px; font-weight: 700; }
-#hermes-audit h4 { font-size: 16px; margin: 0; color: var(--fg); }
-#hermes-audit p { font-size: 14px; line-height: 1.7; max-width: none; margin-top: 8px; }
+#tau14-title, #hermes-title { font-size: 16px; font-weight: 700; }
+#tau14-retest h4, #hermes-audit h4 { font-size: 16px; margin: 0; color: var(--fg); }
+#tau14-retest p, #hermes-audit p { font-size: 14px; line-height: 1.7; max-width: none; margin-top: 8px; }
 #hermes-audit .hermes-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin: 18px 0; }
 #hermes-toolbench { border-top: 1px solid var(--stroke); padding-top: 16px; }
 #hermes-toolbench table { margin: 12px 0; }
 #coverage #hermes-toolbench :is(th,td) { min-width: 0; text-align: left; white-space: normal; }
 #hermes-toolbench #hermes-score { border-left: 3px solid var(--sea); background: var(--wash); padding: 10px 14px; }
-#hermes-audit a, #specialist-rows a { display: inline-block; margin: 10px 16px 0 0; font-size: 14px; }
+#tau14-retest a, #hermes-audit a, #specialist-rows a { display: inline-block; margin: 10px 16px 0 0; font-size: 14px; }
 @media(max-width: 840px) {
     #hermes-audit .hermes-pair { grid-template-columns: minmax(0,1fr); }
     #hermes-toolbench #hermes-steps tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
     #hermes-toolbench #hermes-steps th { background: var(--back); }
     #hermes-steps th::before { content: attr(data-unit) " "; }
+}
+#tau14-retest h4 { margin-top: 20px; }
+#tau14-retest .fine { margin: 8px 0; }
+#tau14-scores { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+#tau14-scores div { border-radius: 10px; padding: 10px 14px; font-size: 14px; background: var(--back); }
+#tau14-scores div:first-child { background: var(--wash); color: var(--sea); }
+#tau14-scores strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+#tau14-retest > details { margin: 16px 0 4px; border-block-start: 1px solid var(--stroke); padding-top: 12px; }
+#tau14-retest > details > summary { font-size: 15px; font-weight: 600; }
+#tau14-retest table { margin: 10px 0; }
+#coverage #tau14-retest :is(th,td) { min-width: 0; white-space: normal; }
+#tau14-tasks tr.changed > * { color: var(--sea); background: var(--wash); font-weight: 700; }
+#tau14-calls { max-height: min(60vh,520px); overflow-y: auto; padding: 4px; }
+#tau14-calls details { border-top: 1px solid var(--stroke); font-size: 14px; }
+#tau14-calls details[open] { background: var(--back); padding-bottom: 10px; }
+#tau14-calls summary { display: grid; grid-template-columns: 4ch minmax(0,1fr) minmax(0,1fr); gap: 6px 12px; padding: 10px 6px; }
+#tau14-calls summary::before { content: "＋"; }
+#tau14-calls details[open] summary::before { content: "−"; }
+#tau14-calls summary span:last-child { color: var(--low); }
+#tau14-calls p { margin: 0 10px; }
+@media(max-width: 840px) {
+    #tau14-scores { grid-template-columns: minmax(0,1fr); }
+    #tau14-scores div { display: flex; align-items: center; justify-content: space-between; gap: 2px 12px; flex-wrap: wrap; }
+    #tau14-scores strong { font-size: 16px; }
+    #coverage #tau14-tasks tr { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+    #tau14-tasks th::before { content: attr(data-unit) " "; }
+    #tau14-calls summary { grid-template-columns: 2ch minmax(0,1fr); }
+    #tau14-calls summary span:last-child { grid-column: 2; }
 }
 #specialist-rows { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-top: 12px; }
 #specialist-rows article { padding: clamp(14px,2vw,22px); border-radius: 14px; overflow-wrap: anywhere; }

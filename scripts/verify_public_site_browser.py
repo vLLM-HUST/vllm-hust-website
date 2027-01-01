@@ -214,6 +214,78 @@ async def check_hermes(page, root, audit, zh):
     assert not await panel.evaluate("e => e.open")
 
 
+async def check_tau14(page, root, data, zh):
+    panel = page.locator("#tau14-retest")
+    link = page.locator('#specialist-rows a[href="#tau14-retest"]')
+    assert await link.count() == 1
+    await link.press("Enter")
+    assert await panel.evaluate("e => e.open && !e.hidden")
+    assert page.url.endswith("#tau14-retest")
+    tasks, calls = data["tasks"], data["calls"]
+    title = await page.locator("#tau14-title").inner_text()
+    assert ("原成绩不变" if zh else "Official score unchanged") in title
+    scores = await page.locator("#tau14-scores strong").all_text_contents()
+    for key, score in zip(("original", "reward18", "reward30"), scores, strict=True):
+        total = sum(row[key] for row in tasks)
+        assert score == f"{total}/{len(tasks)} · {total * 100 / len(tasks):.2f}%"
+    changed = next(row for row in tasks if row["reward18"] != row["reward30"])
+    reason = await page.locator("#tau14-difference").inner_text()
+    for value in (
+        "transfer_to_human_agents",
+        str(changed["first_token"]),
+        str(changed["episode"]),
+    ):
+        assert value in reason
+    assert (
+        data["swap"]["no_adapter18"]
+        in await page.locator("#tau14-adapter").inner_text()
+    )
+    await page.locator("#tau14-task-title").press("Enter")
+    for row, item in zip(
+        tasks, await page.locator("#tau14-tasks tr").all(), strict=True
+    ):
+        assert await item.locator("th,td").all_text_contents() == [
+            str(row["episode"]),
+            str(row["original"]),
+            str(row["reward18"]),
+            str(row["reward30"]),
+            f"{row['first_turn']} / {row['first_token']}",
+            f"{row['messages18']} / {row['messages30']}",
+        ]
+    await page.locator("#tau14-calls-title").press("Enter")
+    details = page.locator("#tau14-calls > details")
+    for row, item in zip(calls, await details.all(), strict=True):
+        assert await item.get_attribute("data-id") == str(row["id"])
+        assert row["tool"] in await item.locator("summary").text_content()
+    for name, field, value in (
+        ("error", "error", True),
+        ("ids", "same_output", False),
+        ("tag", "closed", False),
+    ):
+        await page.select_option("#tau14-filter", name)
+        assert await details.evaluate_all(
+            "rows=>rows.map(r=>Number(r.dataset.id))"
+        ) == [row["id"] for row in calls if row[field] is value]
+    bad = next(row for row in calls if not row["closed"])
+    await details.locator("summary").press("Enter")
+    assert str(bad["bytes30"]) in await details.locator("p").inner_text()
+    assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    await page.select_option("#tau14-filter", "all")
+    await page.fill("#tau14-search", f"#{bad['id']}")
+    assert await details.count() == 1
+    await page.fill("#tau14-search", "")
+    for kind in ("calls", "tasks"):
+        path = f"downloads/reproduction/tau14_{kind}.csv"
+        sha = hashlib.sha256((root / path).read_bytes()).hexdigest()
+        assert (
+            await page.locator(f"#tau14-{kind}-download").get_attribute("href")
+            == f"./{path}?sha256={sha}"
+        )
+    for summary in ("tau14-calls-title", "tau14-task-title", "tau14-title"):
+        await page.locator("#" + summary).press("Enter")
+    assert not await panel.evaluate("e => e.open")
+
+
 async def check_specialists(page, root, coverage, key):
     rows = coverage["specialist"]
     jump = page.locator("#specialist-jump")
@@ -261,6 +333,8 @@ async def check_specialists(page, root, coverage, key):
     assert await page.locator("#specialist-download").get_attribute("href") == link
     if "hermes_audit" in coverage:
         await check_hermes(page, root, coverage["hermes_audit"], key == "note_zh")
+    if "tau14_retest" in coverage:
+        await check_tau14(page, root, coverage["tau14_retest"], key == "note_zh")
     for status in ("unsupported", "measured"):
         await page.select_option("#specialist-filter", status)
         assert await cards.count() == sum(r["status"] == status for r in rows)

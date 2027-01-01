@@ -178,6 +178,158 @@
   const relevantToHermes = row => hasHermes && row.model===audit.hermes_audit.model &&
     (row.dataset==='tau2-bench' || row.dataset==='toolbench');
 
+  const tauTables = {'tau14-calls-download':'tau14_calls.csv','tau14-tasks-download':'tau14_tasks.csv'};
+  function verifiedRetest(doc) {
+    const r = doc.tau14_retest;
+    if (r?.schema!==1 || r.model!==doc.hermes_audit.model || r.scores_changed!==false ||
+        !/^\d{4}-\d\d-\d\d$/.test(r.date) || !r.config?.same_device || !Array.isArray(r.tasks) ||
+        !Array.isArray(r.calls) || !Object.values(tauTables).every(file => {
+          const table = kit.tables[file];
+          return Number.isSafeInteger(table?.bytes) && table.bytes>0 && /^[a-f0-9]{64}$/.test(table.sha256);
+        })) return false;
+    const {tau:t,toolbench:b,upstream:u} = doc.hermes_audit;
+    const {history:h,run18:a,run30:z,fixed18:x,fixed30:y,calls,tasks,swap,control} = r;
+    const count = n => Number.isSafeInteger(n) && n>=0;
+    const sum = key => tasks.reduce((s,v)=>s+v[key],0);
+    if (a?.version!==b.version || !u.fixed.includes(z?.version) || x?.version!==a.version || y?.version!==z.version ||
+        a.adapter!==true || z.adapter!==false || ![a,z,x,y].every(v =>
+          [v.requests,v.zero_bytes,v.empty_objects,v.invalid,v.with_fields].every(count) &&
+          v.requests===v.ids_verified && v.calls===v.zero_bytes+v.empty_objects+v.invalid+v.with_fields) ||
+        a.requests!==t.responses || a.calls!==t.calls || a.zero_bytes!==t.empty_calls ||
+        ![h?.requests,h?.matched,h?.normalized,h?.reconstructed].every(n=>n===a.requests) ||
+        swap?.requests30!==z.requests || swap.changed30!==0 || swap.same_rewards30!==true ||
+        swap.no_adapter18!=='JSONDecodeError' || swap.score18!==null || z.zero_bytes || z.invalid ||
+        tasks.length!==t.episodes || calls.length!==t.empty_calls || x.requests!==t.empty_responses ||
+        y.requests!==x.requests || x.zero_bytes!==calls.length || y.zero_bytes ||
+        control?.insert_close_stream30?.length!==2 || !control.insert_close_stream30.every(v=>v==='empty_object')) return false;
+    if (!tasks.every((v,i)=>v?.episode===i+1 && [0,1].includes(v.original) && v.original===v.reward18 &&
+        [0,1].includes(v.reward30) && v.same_prompt===true && v.no_tools===true &&
+        [v.zero18,v.zero30,v.objects30,v.requests18,v.requests30,v.first_turn,v.first_token].every(count)) ||
+        sum('original')!==t.reward || sum('requests18')!==a.requests || sum('requests30')!==z.requests ||
+        sum('zero18')!==a.zero_bytes || sum('zero30')!==z.zero_bytes || sum('objects30')!==z.empty_objects) return false;
+    const changes = tasks.filter(v=>v.reward18!==v.reward30);
+    if (changes.length!==1 || changes[0].first_turn!==1 || !changes[0].transfer18 || changes[0].transfer30 ||
+        changes[0].env18!==1 || changes[0].env30!==1 || changes[0].action18!==1 || changes[0].action30!==0) return false;
+    if (!calls.every((v,i)=>v?.id===i+1 && tasks[v.episode-1]?.episode===v.episode &&
+        [v.request,v.index,v.message,v.trailing,v.bytes30,v.fragments30,v.tokens18,v.tokens30].every(count) &&
+        typeof v.tool==='string' && typeof v.same_output==='boolean' && v.same_prompt===true &&
+        (v.error===true ? v.role==='assistant' && v.tool===t.tool : v.error===false && v.role==='user') &&
+        v.raw18==='empty_object' && v.raw30===v.raw18 && v.missing18===1 && v.bytes18===0 &&
+        v.cpu18==='zero_bytes' && v.cpu30===v.stream30 && v.nonstream18===v.nonstream30 &&
+        (v.closed===true ? v.stream30==='empty_object' && v.bytes30>0
+          : v.closed===false && v.trailing>0 && v.stream30==='invalid_json'))) return false;
+    return new Set(calls.map(c=>c.request)).size===x.requests &&
+      new Set(calls.map(c=>[c.request,c.index].join('/'))).size===calls.length &&
+      t.agent_errors>0 && calls.filter(v=>v.error).length===t.agent_errors &&
+      calls.filter(v=>!v.closed && !v.error).length===1 &&
+      calls.filter(v=>v.stream30==='empty_object').length===y.empty_objects && y.invalid===1;
+  }
+
+  function renderRetest(zh) {
+    const {date,model,config:c,history:h,run18:a,run30:z,fixed18:x,fixed30:y,tasks,calls,swap} = audit.tau14_retest;
+    const name = model.toUpperCase()+' τ²', total = tasks.length;
+    const sum = key => tasks.reduce((s,v)=>s+v[key],0);
+    const old = sum('reward18'), fresh = sum('reward30');
+    const diff = tasks.find(v=>v.reward18!==v.reward30);
+    const pp = ((old-fresh)*100/total).toFixed(2);
+    $('tau14-title').textContent = zh ? `${name} · 同卡补充实验与逐条复核 · 原成绩不变`
+      : `${name} · Same-device supplement and call review · Official score unchanged`;
+    $('tau14-method').textContent = zh
+      ? `${date} · 同一张 Ascend ${c.chip} · ${c.dtype.toUpperCase()} · TP${c.tp} · 温度 ${c.temperature} · 每题 ${c.trials} 次。代理与模拟用户使用同一模型。两版服务上限均为 ${c.max_model_len} token，原版 ${z.version} 显式声明 YaRN ×${c.yarn_factor} 后容量 ${c.declared_context30}。`
+      : `${date} · Same Ascend ${c.chip} · ${c.dtype.toUpperCase()} · TP${c.tp} · Temperature ${c.temperature} · Trials per task ${c.trials}. Both roles used the same model. Both services capped context at ${c.max_model_len} tokens. Stock ${z.version} explicitly declared a capacity of ${c.declared_context30} for YaRN ×${c.yarn_factor}.`;
+    const score = (label,n) => {
+      const box = node('div',label);
+      box.append(node('strong',`${n}/${total} · ${(n*100/total).toFixed(2)}%`));
+      return box;
+    };
+    $('tau14-scores').replaceChildren(
+      score(zh?'原正式成绩':'Official score',sum('original')),
+      score(a.version+(zh?' · 保留兼容':' · With adapter'),old),
+      score(z.version+(zh?' 原版 · 不补空对象':' stock · No adapter'),fresh));
+    $('tau14-difference').textContent = zh
+      ? `相差 ${pp} 个百分点，只有第 ${diff.episode} 题得分变化。两版都通过环境检查。${a.version} 调用了转人工工具 transfer_to_human_agents，${z.version} 没有调用，动作检查未通过。该题首条模拟用户回复的输入 ID 一致，生成从第 ${diff.first_token} 个 token 开始不同，此时尚无工具调用。`
+      : `The ${pp} percentage point gap came entirely from task ${diff.episode}. Both runs passed the environment check. ${a.version} called transfer_to_human_agents. ${z.version} skipped it and failed the action check. With identical input IDs, the first simulated user response diverged at token ${diff.first_token}, before any tool call.`;
+    $('tau14-adapter').textContent = zh
+      ? `${z.version} 计分时收到 ${z.empty_objects} 个 {}，零字节参数 ${z.zero_bytes} 个。离线加回兼容逻辑，${swap.requests30} 份答复中改写了 ${swap.changed30} 份，逐题奖励不变。分差不能归因于取消兼容。对 ${a.version} 的答复取消兼容，τ² 解析空串时抛出 ${swap.no_adapter18}，无有效总分。`
+      : `The scored ${z.version} run received ${z.empty_objects} empty objects and ${z.zero_bytes} zero-byte arguments. Restoring the adapter offline changed ${swap.changed30} of ${swap.requests30} responses and no task rewards. Removing it does not explain the gap. Without the adapter, ${a.version} responses triggered a ${swap.no_adapter18} on an empty string, yielding no valid score.`;
+    $('tau14-task-title').textContent = zh?'逐题得分与首次生成差异':'Task rewards and first generation differences';
+    const headings = zh?['题次','原成绩',a.version,z.version,'首处分叉（请求 / token）','消息数（旧 / 新）']
+      : ['Task','Official',a.version,z.version,'First difference (request / token)','Messages (old / new)'];
+    $('tau14-head').replaceChildren(...headings.map(s=>node('th',s)));
+    $('tau14-tasks').replaceChildren(...tasks.map(v=>{
+      const tr = node('tr'), th = node('th',v.episode);
+      th.dataset.unit=headings[0];
+      th.scope='row';
+      tr.classList.toggle('changed',v.original!==v.reward30);
+      tr.append(th,...[v.original,v.reward18,v.reward30,v.first_turn+' / '+v.first_token,v.messages18+' / '+v.messages30].map((n,i)=>{
+        const td=node('td',n);
+        td.dataset.unit=headings[i+1];
+        return td;
+      }));
+      return tr;
+    }));
+    $('tau14-note').textContent = zh
+      ? '请求、token 位置均从 1 起算。各题首次分叉时，输入 ID 都一致，双方该次输出均无工具调用。推理环境随版本变化，单轮小样本不足以判断版本总体优劣。'
+      : 'Request and token positions start at 1. Each task first diverged on identical input IDs with no tool calls in either output. The runtime also changed. One small trial cannot rank the versions overall.';
+    const errors = calls.filter(v=>v.error), malformed = calls.find(v=>!v.closed);
+    const refs = errors.map(v=>'#'+v.id).join(zh?'、':' and ');
+    const matched = x.requests-new Set(calls.filter(v=>!v.same_output).map(v=>v.request)).size;
+    $('tau14-review').textContent = zh?`原记录的 ${calls.length} 次空参数从哪里来？`:`What caused the ${calls.length} empty arguments?`;
+    $('tau14-origin').textContent = zh
+      ? `历史运行只留了聚合结果和摘要。重建了 ${h.reconstructed}/${h.requests} 个请求，${a.version} 复测与历史聚合字段匹配 ${h.matched}/${h.requests}。本次保留了原始流式帧和 token ID。解码后 ${calls.length} 次都明确生成 {}，Hermes 却将空对象当成尚无参数，流式增量省略了参数键。兼容处理仅把零字节转回 {}。其中 ${calls.length-errors.length} 次为模拟用户的无参调用，${refs} 是代理误用模拟用户工具 ${errors[0].tool}，原有报错均保留。`
+      : `Only aggregates and digests survived from the original run. We reconstructed ${h.reconstructed}/${h.requests} requests and matched historical fields in ${h.matched}/${h.requests} responses on ${a.version}. The rerun saved raw frames and token IDs. All ${calls.length} generated {} explicitly. Hermes treated the empty object as absent and omitted the argument key from the stream. The adapter restored only zero-byte arguments to {}. Of these calls, ${calls.length-errors.length} were parameterless simulator calls. Agent attempts ${refs} to use the simulator-only ${errors[0].tool} remained errors.`;
+    $('tau14-fixed').textContent = zh
+      ? `另用 ${x.requests} 个固定请求回放，不计分。两版输入 ID 全部一致，${matched} 个请求的生成 ID 一致。${z.version} 在 ${calls.length} 次目标调用中正确传出 ${y.empty_objects} 个 {}，另有 ${y.invalid} 个非法 JSON。该批次与新计分对话分开统计。`
+      : `In a separate unscored replay of ${x.requests} fixed requests, all input IDs matched across versions and ${matched} requests also had identical output IDs. Of the ${calls.length} target calls, ${z.version} streamed ${y.empty_objects} valid empty objects and ${y.invalid} invalid JSON payload. These counts are separate from the scored conversations.`;
+    $('tau14-tag').textContent = zh
+      ? `第 ${malformed.id} 次 ${malformed.tool} 已生成完整 JSON，但漏了结束标签，后文去除首尾空白后还有 ${malformed.trailing} 个字符。${z.version} 将后文也拼进参数，形成 ${malformed.bytes30} 字节非法 JSON。只在诊断副本补上结束标签，${z.version} 即可解析该响应中的两个调用。${z.version} 的计分轨迹未出现这个异常。`
+      : `Call #${malformed.id} (${malformed.tool}) had complete JSON but no closing tag, followed by ${malformed.trailing} characters after trimming whitespace. ${z.version} included trailing text in the ${malformed.bytes30}-byte invalid argument. Adding only the closing tag to a diagnostic copy restored both calls on ${z.version}. This did not occur in its scored run.`;
+    $('tau14-calls-title').textContent = zh?`查看 ${calls.length} 次调用明细`:`Inspect all ${calls.length} calls`;
+    const nonstream = calls.filter(v=>v.nonstream18==='empty_object').length;
+    $('tau14-cpu').textContent = zh
+      ? `将同一批 ${a.version} 生成 ID 交给两版 CPU 解析器。旧版流式全部漏传，新版与固定回放的结论逐条一致。两版非流式均恢复 ${nonstream} 个 {}，都未识别缺结束标签的那份响应中的两个调用。以下仅列脱敏复核结果，工具下标从 0 起算。`
+      : `CPU controls used the same ${a.version} output IDs. Its streaming parser lost all empty objects. The newer parser matched the fixed replay call by call. Both non-streaming parsers recovered ${nonstream} empty objects, missing both calls in the response with the unclosed tag. De-identified results only. Tool indices start at 0.`;
+    $('tau14-filter-title').textContent = zh?'筛选调用':'Filter calls';
+    $('tau14-search-title').textContent = zh?'搜索工具名或调用序号':'Search tool name or call number';
+    optionList('tau14-filter',zh
+      ? [['all','全部调用'],['error','代理误用工具'],['tag','缺少结束标签'],['ids','生成 ID 不同']]
+      : [['all','All calls'],['error','Agent tool errors'],['tag','Unclosed tag'],['ids','Output IDs differ']]);
+    renderTauCalls();
+    for (const [id,file] of Object.entries(tauTables)) {
+      $(id).href='./downloads/reproduction/'+file+'?sha256='+kit.tables[file].sha256;
+      $(id).textContent = file==='tau14_calls.csv' ? (zh?'下载逐条复核 · CSV':'Call review · CSV') : (zh?'下载逐题结果 · CSV':'Task results · CSV');
+    }
+  }
+
+  function renderTauCalls() {
+    if (!hasRetest) return;
+    const zh = lang==='zh', {calls,run18:a,run30:z} = audit.tau14_retest;
+    const filter = $('tau14-filter').value, term = $('tau14-search').value.trim().toLowerCase();
+    const selected = calls.filter(v=>(filter==='all' || (filter==='error' && v.error) ||
+      (filter==='tag' && !v.closed) || (filter==='ids' && !v.same_output)) &&
+      (!term || v.tool.toLowerCase().includes(term) || String(v.id)===term.replace(/^#/,'')));
+    $('tau14-count').textContent = selected.length ? selected.length+' / '+calls.length
+      : zh?'没有匹配调用，请调整筛选或搜索词。':'No matching calls. Change the filter or search term.';
+    const target = $('tau14-calls'), open = new Set([...target.querySelectorAll('details[open]')].map(el=>el.dataset.id));
+    target.replaceChildren(...selected.map(v=>{
+      const detail=node('details'), title=node('summary');
+      detail.dataset.id=v.id;
+      detail.open=open.has(String(v.id));
+      const result = !v.closed ? (zh?'缺结束标签，参数非法':'Unclosed tag, invalid argument')
+        : v.error ? (zh?'代理误用工具，保留报错':'Agent tool error retained')
+        : zh?'模拟用户 · 无参调用':'Simulator · No arguments';
+      title.append(node('span',`#${v.id} · ${v.tool}`),node('span',result));
+      const same = v.same_output ? (zh?'相同':'matched') : (zh?'不同':'differed');
+      const output = v.stream30==='empty_object' ? '{}' : (zh?'非法 JSON':'invalid JSON');
+      detail.append(title,node('p',zh
+        ? `第 ${v.episode} 题 · 消息 ${v.message} · 请求 ${v.request} · 工具下标 ${v.index}。两版均生成 {}，生成 ID ${same}（${v.tokens18} / ${v.tokens30} token）。${a.version} 流式未带参数键（${v.bytes18} 字节）。${z.version} 固定回放为 ${output}，共 ${v.fragments30} 个分片、${v.bytes30} 字节。`
+        : `Task ${v.episode} · Message ${v.message} · Request ${v.request} · Tool index ${v.index}. Both generated {}. Output IDs ${same} (${v.tokens18} / ${v.tokens30} tokens). ${a.version} omitted the argument key (${v.bytes18} bytes). ${z.version} fixed replay yielded ${output} (${v.fragments30} fragments, ${v.bytes30} bytes).`));
+      return detail;
+    }));
+  }
+  $('tau14-filter').addEventListener('change',renderTauCalls);
+  $('tau14-search').addEventListener('input',renderTauCalls);
+
   function renderHermes(zh) {
     const {date,model,tau:t,upstream:u,toolbench:b} = audit.hermes_audit;
     const name = model.toUpperCase(), task = 'ToolBench #'+b.id;
@@ -193,8 +345,8 @@
         ? `适配器仅将零字节参数转成 {}。${t.calls} 次工具调用中有 ${t.empty_calls} 次空串，含 ${t.simulator_empty} 次模拟用户的无参调用。代理误调用户侧工具 ${t.tool} 的 ${t.agent_errors} 次仍判错。复算得分 ${t.reward}/${t.episodes}。`
         : `The adapter converted only zero-byte arguments to {}. Of ${t.calls} tool calls, ${t.empty_calls} had empty strings, including ${t.simulator_empty} parameterless simulator calls. The agent’s ${t.agent_errors} attempts to use the user-only ${t.tool} tool remained errors. Rescored reward ${t.reward}/${t.episodes}.`),
       node('p',zh
-        ? '历史记录缺少逐帧原文和生成 token ID，无法证明每次空串都源于显式 {}。'
-        : 'The archive lacks raw frames and generated token IDs. The original input to the parser cannot be established for every empty string.'));
+        ? '原始测试仅保存了聚合记录，未保存流式帧和生成 token ID。逐帧证据来自后续复测。'
+        : 'The original test saved aggregates without raw frames or token IDs. Frame-level evidence comes from the later rerun.'));
     const link = (label,path) => {
       const a = node('a',label+' ↗');
       a.href = 'https://github.com/vllm-project/vllm/'+path;
@@ -208,8 +360,8 @@
         ? `vLLM ${u.legacy.join('、')} 仍用旧逻辑。上游于 ${u.merged} 合入新版解析器，按参数文本长度发送增量，能保留 {}。${date} 已核对 ${u.fixed.join('、')} 及所列主分支提交。`
         : `vLLM ${u.legacy.join(' and ')} used the old logic. The parser rewrite merged on ${u.merged}. It sends deltas by argument text length, preserving {}. Checks on ${date} covered ${u.fixed.join(', ')} and the linked main revision.`),
       node('p',zh
-        ? `CPU 解析器测试中，${u.stable} 与主分支分别有 ${u.stable_pass}/${total}、${u.main_pass}/${total} 种分片与非流式一致。测试使用合法输入，未在 NPU 上重跑新版服务。缺少 arguments 字段和非法 JSON 需另行判断。`
-        : `In CPU parser tests, ${u.stable} matched non-streaming on ${u.stable_pass}/${total} chunkings and main on ${u.main_pass}/${total}. These tests used valid inputs. The newer service was not rerun on NPU. Missing arguments and invalid JSON require separate checks.`),
+        ? `CPU 解析器测试中，${u.stable} 与主分支分别有 ${u.stable_pass}/${total}、${u.main_pass}/${total} 种分片与非流式一致。该组测试仅使用合法输入，${u.stable} 和主分支仅在 CPU 上核验。缺少 arguments 字段和非法 JSON 需另行判断。`
+        : `In CPU parser tests, ${u.stable} matched non-streaming on ${u.stable_pass}/${total} chunkings and main on ${u.main_pass}/${total}. These tests used valid inputs. The ${u.stable} and main checks ran on CPU only. Missing arguments and invalid JSON require separate checks.`),
       link('PR #'+u.pr,'pull/'+u.pr),
       link('v'+b.version,parser('v'+b.version)),
       link('v'+u.stable,parser(u.stable_commit)),
@@ -276,6 +428,12 @@
       link.href = '#hermes-audit';
       link.addEventListener('click',()=>{ $('hermes-audit').open=true; });
       card.append(link);
+      if (hasRetest && dataset==='tau2-bench') {
+        const retest = node('a',zh?'同卡复测与逐条复核':'Same-device rerun and call review');
+        retest.href = '#tau14-retest';
+        retest.addEventListener('click',openRetest);
+        card.append(retest);
+      }
     }
     if (status==='unsupported') {
       const profile = node('p',row.profile);
@@ -317,7 +475,7 @@
     return card;
   }
 
-  let hasSpecialists = false, hasHermes = false;
+  let hasSpecialists = false, hasHermes = false, hasRetest = false;
   function showSpecialists(selectedRows,names,zh) {
     const active = $('audit-filter').value==='specialist';
     const section = $('specialist');
@@ -358,6 +516,8 @@
     const panel = $('hermes-audit');
     panel.hidden = !rows.some(relevantToHermes);
     if (!panel.hidden) renderHermes(zh);
+    $('tau14-retest').hidden = !hasRetest || !rows.some(r=>r.model===audit.tau14_retest.model && r.dataset==='tau2-bench');
+    if (!$('tau14-retest').hidden) renderRetest(zh);
     $('specialist-rows').replaceChildren(...rows.map(row=>specialistCard(row,names,labels,zh)));
     $('specialist-method').textContent = zh?'专项服务指标如何计算':'How specialist service metrics are calculated';
     $('specialist-formulas').textContent = zh
@@ -376,6 +536,8 @@
     $('coverage-jump').textContent = zh ? '逐项查看数据集覆盖 ↓' : 'Explore dataset coverage ↓';
     $('specialist-jump').textContent = zh ? '专项评测结果 ↓' : 'Specialist evaluations ↓';
     if (!audit || !kit) return;
+    $('tau14-jump').hidden = !hasRetest;
+    if (hasRetest) $('tau14-jump').textContent = audit.tau14_retest.model.toUpperCase()+(zh?' τ² 补充实验 ↓':' τ² supplement ↓');
     const counts = kit.checks.serving_resolution;
     const labels = zh ? {all:'全部状态', reused:'已有基线', measured:'独立补测', specialist:'专项协议', missing:'缺少原件', restricted:'受限实测'}
       : {all:'All statuses', reused:'Linked control', measured:'New test', specialist:'Specialist protocol', missing:'Missing input', restricted:'Restricted'};
@@ -446,6 +608,16 @@
     $('coverage').hidden=false;
   }
   const auditParams = {'audit-filter':'resolution', 'audit-order':'model', 'specialist-filter':'status'};
+  function openRetest() {
+    if (!hasRetest) return;
+    $('audit-filter').value='specialist';
+    if ($('audit-order').value!=='all') $('audit-order').value=audit.tau14_retest.model;
+    if ($('specialist-filter').value==='unsupported') $('specialist-filter').value='all';
+    $('audit-query').value='';
+    $('tau14-retest').open=true;
+    showAudit();
+  }
+  $('tau14-jump').addEventListener('click',openRetest);
   function readAuditLocation() {
     if (!audit) return;
     const query = new URLSearchParams(location.search);
@@ -454,6 +626,7 @@
       const value = query.get(key);
       el.value = Array.from(el.options).some(o=>o.value===value) ? value : 'all';
     }
+    if (location.hash==='#tau14-retest' && hasRetest) return openRetest();
     if (location.hash==='#hermes-audit' && hasHermes) {
       $('audit-filter').value = 'specialist';
       $('hermes-audit').open = true;
@@ -487,6 +660,7 @@
           !(kit.tables && kit.tables['serving.csv'])) throw Error('Invalid coverage');
       hasSpecialists=verifiedSpecialists(doc,kit.tables['specialist.csv']);
       hasHermes=hasSpecialists && verifiedHermes(doc);
+      hasRetest=hasHermes && verifiedRetest(doc);
       audit=doc;
       displayKit();
       readAuditLocation();
@@ -522,6 +696,12 @@
       const link = node('a', audit.hermes_audit.model.toUpperCase() + (zh ? ' τ² 空参数与 ' + task + ' 流式对照' : ' τ² empty arguments and ' + task + ' streaming checks'));
       link.href = './reproduce.html?resolution=specialist#hermes-audit';
       $('kit-scope').append(' ', link, zh ? ' 见 hermes_diagnostics.csv 和 README.md。' : ' · See hermes_diagnostics.csv and README.md.');
+    }
+    if (hasRetest) {
+      const link = node('a',audit.tau14_retest.model.toUpperCase()+(zh?' τ² 同卡补充实验':' τ² same-device supplement'));
+      link.href='#tau14-retest';
+      link.addEventListener('click',openRetest);
+      $('kit-scope').append(' ',link,zh?' 见 tau14_tasks.csv 和 tau14_calls.csv。':' · See tau14_tasks.csv and tau14_calls.csv.');
     }
     for (const id of ['kit-download','kit-alt']) {
       $(id).textContent = text('download') + ' · ' + mib;
@@ -643,6 +823,7 @@
     const current = $('record-list').querySelector('[aria-current="true"]');
     if (current) $('record-list').scrollTop = current.offsetTop - $('record-list').offsetTop;
     if (location.hash === '#offline') $('offline').scrollIntoView();
+    else if (location.hash === '#tau14-retest' && hasRetest) $('tau14-retest').scrollIntoView();
     else if (location.hash === '#hermes-audit' && !$('hermes-audit').hidden) $('hermes-audit').scrollIntoView();
     else if (location.hash === '#coverage' || location.hash === '#hermes-audit') $('coverage').scrollIntoView();
     else if (location.search && selected && matchMedia('(max-width:840px)').matches) {

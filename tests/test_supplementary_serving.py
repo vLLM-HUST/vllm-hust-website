@@ -320,3 +320,70 @@ def test_hermes_diagnostics(tmp_path):
         )
         with pytest.raises(ValueError):
             derive(tmp_path)
+
+
+def test_tau14_retest(tmp_path):
+    report = DATA / CHECKS["REPORT"]
+    if not report.exists():
+        pytest.skip("Run after benchmark materialization")
+    doc = json.loads(report.read_bytes())
+    a = doc["tau14_retest"]
+    derive = runpy.run_path(str(ROOT / "scripts/reproduction/tau14.py"))["collect"]
+    result = derive(DATA)
+    tasks, calls = result["tau14_tasks"], result["tau14_calls"]
+    assert len(tasks) == 6
+    assert sum(t["original"] for t in tasks) == sum(t["reward18"] for t in tasks) == 2
+    assert sum(t["reward30"] for t in tasks) == 1
+    assert [t["episode"] for t in tasks if t["reward_delta"]] == [4]
+    assert len(calls) == 54
+    assert len({c["request"] for c in calls}) == 51
+    assert [c["id"] for c in calls if c["error"]] == [26, 27]
+    assert [c["id"] for c in calls if c["stream30"] == "invalid_json"] == [53]
+    assert sum(t["objects30"] for t in tasks) == 49
+    assert sum(c["stream30"] == "empty_object" for c in calls) == 53
+    assert len({c["request"] for c in calls if c["same_output"]}) == 49
+    assert sum(c["nonstream30"] == "empty_object" for c in calls) == 52
+
+    # Exercise pre-seal rejection, including cases that preserve total scores.
+    for path, bad in [
+        (("scores_changed",), True),
+        (("config", "same_device"), False),
+        (("history", "reconstructed"), 0),
+        (("run18", "inputs"), 0),
+        (("run30", "ids_verified"), 1),
+        (("run30", "adapter"), True),
+        (("fixed30", "zero_bytes"), 1),
+        (("swap", "score18"), 0),
+        (("swap", "changed30"), 1),
+        (("swap", "same_rewards30"), False),
+        (("control", "insert_close_stream30"), ["empty_object"]),
+        (("tasks", 3, "transfer30"), True),
+        (("tasks", 3, "env30"), 0),
+        (("tasks", 3, "original"), 0),
+        (("tasks", 3, "no_tools"), False),
+        (("tasks", 3, "requests30"), 0),
+        (("tasks", 3, "objects30"), 0),
+        (("calls", 1, "request"), calls[0]["request"]),
+        (("calls", 0, "raw18"), "missing"),
+        (("calls", 0, "missing18"), 0),
+        (("calls", 0, "bytes18"), 2),
+        (("calls", 25, "error"), False),
+        (("calls", 52, "closed"), True),
+        (("calls", 52, "bytes30"), 2),
+        (("calls", 52, "stream30"), "empty_object"),
+        (("calls", 52, "cpu30"), "empty_object"),
+        (("calls", 51, "nonstream30"), "empty_object"),
+        (("calls", 52, "tokens30"), 0),
+        (("calls", 52, "same_prompt"), False),
+        (("calls", 52, "same_output"), False),
+    ]:
+        changed = copy.deepcopy(a)
+        cursor = changed
+        for key in path[:-1]:
+            cursor = cursor[key]
+        cursor[path[-1]] = bad
+        (tmp_path / report.name).write_text(
+            json.dumps(dict(doc, tau14_retest=changed)), encoding="utf8"
+        )
+        with pytest.raises(ValueError):
+            derive(tmp_path)
