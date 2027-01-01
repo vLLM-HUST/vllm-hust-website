@@ -293,4 +293,68 @@ response. Adding only the closing tag in a diagnostic copy recovered both empty 
 while 0.18 streaming still omitted them. The kit verifies projected counts and reward components.
 Raw frames, token sequences and conversations remain private. All historical results stand.
 
+@EXTRA_BEGIN@
+
+## 其他实测与复核 · Additional experiments
+
+本节各表均为补充，保留历史成绩。离线核对已发布的数值和统计关系。原始对话、生成序列和工具返回内容未公开，离线运行不会调用模型或执行工具。
+
+@EXTRA_TABLE@
+
+- historical_tails.csv 从封存请求的相对时钟和输出量复算首字与逐 token 时延。对每列分别升序排列，取第 `ceil(n × p / 100)` 项，从 1
+  计数。历史窗口和同卡配对须分开看。
+- hermes_calls.csv 和 hermes_segments.csv 分别列出计分轨迹的调用统计与闭合标签后非空正文。去掉首尾空白，按位置计数。缺少结束标签的情况另计。
+- hermes_pairs.csv 按原请求配对流式与非流式重跑。origin 和 request 标明历史来源，version 是重跑版本。same_ids 同时要求这对重跑的输入和输出 ID
+  完全一致。分母取各次实际生成。
+- hermes_replay.csv 与 hermes_partitions.csv 核对 CPU 解析器回放。matched 要求工具名和参数对象均正确，零字节不等于 `{}`。逐 token
+  保留正文不代表多 token 分块时顺序一致。每次将一条非 EOS 序列切为两块，另送 EOS，exact 包括空白，permuted 统计可见字符调序。组合从 #51937
+  起，仅叠加注明的引擎代码。data/serving-coverage-v1.json 中 extra_checks.sample 的两项是两个连续输入块，拼接时不加换行，预期正文为 A12D。
+- hotpot_runs.csv 与 hotpot_items.csv 对照同一批 HotpotQA 固定菜单任务。每版本按 phase 从 a 到 f 顺序执行。limit 是输出上限，e/f
+  在原系统提示末尾添加换行和 extra_checks.hotpot.reminder。first_same 比较首轮输入与表中第一批对应题目的 token ID。单题在各轮中按 id
+  对齐。未完成计零，F1 取全部题的均值。length_limit 表示已收到触及上限的响应，原探针将其排除在 ok 之外。
+
+All tables in this section are supplementary. The offline checks validate published values and
+relationships. Raw conversations, token vectors and tool outputs are private. The verifier does not
+run a model or invoke tools.
+
+- historical_tails.csv recomputes time to first token and time per output token from archived
+  relative clocks. Sort each metric separately and use one-based rank `ceil(n × p / 100)`. Keep
+  historical and paired runs separate.
+- hermes_calls.csv and hermes_segments.csv cover the scored runs. Count nonblank spans by position
+  after complete closing tags, trimming outer whitespace. Missing tags are tracked separately.
+- hermes_pairs.csv pairs streaming and non-streaming generations by request. origin and request
+  identify the archived input. version identifies the new run. same_ids requires both prompt and
+  generated IDs to agree within a pair. Count spans in each actual output.
+- hermes_replay.csv and hermes_partitions.csv cover CPU parser replays. matched checks tool names
+  and argument objects. Zero bytes do not encode `{}`. Split each sequence at every internal non-EOS
+  token boundary and send EOS separately. exact includes whitespace. permuted counts visible text
+  reordering. Apply the indicated engine changes to #51937. Feed the two extra_checks.sample chunks
+  in data/serving-coverage-v1.json without an intervening newline. Expect A12D.
+- hotpot_runs.csv and hotpot_items.csv use the same fixed-menu tasks per phase. Run a to f in order
+  at the indicated limit. For e/f append a newline plus extra_checks.hotpot.reminder to the original
+  system prompt. first_same compares initial token IDs with the corresponding task in the first run.
+  Align tasks by id, score unfinished tasks as zero and average F1 over all tasks. A length_limit
+  response was received but excluded from the probe's ok count.
+
+### 可选回归用例 · Optional regression test
+
+`replay/hermes-51937.patch` 只添加合成测试。复核记录无需运行本节。若有完整 vLLM 开发环境和 Qwen3-32B 分词器，可在 #51937 对应提交
+[114df317](https://github.com/vllm-project/vllm/commit/114df3174757cd8fdb535c5b9a368885bf170f58)
+的独立工作副本中试验。将下方文件路径换成已解压的补丁路径。单独迁移版预期未通过正文断言。我们在简化 CPU 环境装载了该函数和原分片助手，叠加 #72084 与 #75006
+的相关改动后通过。未运行完整 vLLM 测试套件。
+
+The patch adds only a synthetic test. The offline verifier does not apply it. With the full vLLM
+development environment and Qwen3-32B tokenizer, use a separate checkout of the #51937 commit above.
+Substitute the path to the extracted patch. Expect the content assertion to fail on the migration
+alone. We loaded the test and upstream helper in a simplified CPU environment. The test passed with
+both engine changes. The full upstream suite was outside this check.
+
+```sh
+git apply --check /path/to/replay/hermes-51937.patch
+git apply /path/to/replay/hermes-51937.patch
+.venv/bin/python -m pytest -q tests/tool_parsers/test_hermes_tool_parser.py::test_hermes_content_between_and_after_tool_calls
+```
+
+@EXTRA_END@
+
 Benchmark revision · @REVISION@

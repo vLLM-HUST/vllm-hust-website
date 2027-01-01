@@ -149,6 +149,37 @@ def followup_guide(guide, coverage):
     )
 
 
+def supplemental_summary(evidence, rows):
+    """Derive the reader's summary from the same verified snapshot as the CSVs."""
+    table = [
+        f"历史时延工况 / Historical settings · {rows['historical_tails']}　"
+        f"闭合后正文 / Text spans · {rows['hermes_segments']}　"
+        f"流式与非流式配对 / Mode pairs · {rows['hermes_pairs']}",
+        "",
+        "| 版本 / Version | 计分响应 / Scored responses | 含正文 / With spans | 保留段数 / Retained spans |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+    for run in evidence["bodies"]["runs"]:
+        c = run["counts"]
+        table.append(
+            f"| {run['version']} | {c['responses']} | {c['responses_with_body']} "
+            f"| {c['segments_kept']}/{c['segments']} |"
+        )
+    table.extend(
+        [
+            "",
+            "| HotpotQA | 阶段 / Phase | 上限 / Limit | 完成 / Completed | EM | F1 % |",
+            "| --- | --- | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    for run in evidence["hotpot"]["runs"]:
+        table.append(
+            f"| {run['version']} | {run['phase']} | {run['limit']} "
+            f"| {run['completed']}/{len(run['items'])} | {run['em']} | {run['f1'] * 100:.2f} |"
+        )
+    return "\n".join(table)
+
+
 def write_guide(dest, info):
     rows = json.loads((dest / "records.json").read_bytes())["records"]
     lines = [
@@ -189,6 +220,13 @@ def write_guide(dest, info):
         .replace("@REVISION@", info["publication"])
     )
     guide = followup_guide(guide, coverage)
+    before, start, rest = guide.partition("@EXTRA_BEGIN@")
+    extra, end, after = rest.partition("@EXTRA_END@")
+    require(start and end, "Missing supplemental guide block")
+    if "extra_checks" in coverage:
+        section = supplemental_summary(coverage["extra_checks"], info["checks"]["rows"])
+        before += extra.strip().replace("@EXTRA_TABLE@", section) + "\n\n"
+    guide = before + after.lstrip()
     require(COMMAND in guide, "Keep the documented command in sync")
     (dest / "README.md").write_bytes(guide.encode())
 
@@ -224,6 +262,8 @@ def prepare_inputs(site, bench, policy, dest):
         "pair_inputs.py",
         "serving.py",
         "tau14.py",
+        "historical_tails.py",
+        "live_gaps.py",
     ]:
         shutil.copyfile(HERE / name, dest / name)
     # Supplemental input preparation is optional and never runs during verification.
@@ -277,6 +317,10 @@ def prepare_inputs(site, bench, policy, dest):
         dst.parent.mkdir(exist_ok=True, parents=True)
         dst.write_bytes(contents)
     results, stats = calculate(dest)
+    if "hermes_partitions.csv" in results:
+        # A single synthetic upstream test. It is never applied or executed here.
+        name = "hermes-51937.patch"
+        shutil.copyfile(HERE / name, dest / "replay" / name)
     info["checks"] = stats
     (dest / "expected").mkdir()
     for name, value in results.items():
@@ -361,6 +405,18 @@ def build(site, bench, policy):
         ]
         if "hermes_followup" in info["checks"]["rows"]:
             tables.append("hermes_followup.csv")
+        for table in (
+            "historical_tails",
+            "hermes_segments",
+            "hermes_calls",
+            "hermes_pairs",
+            "hermes_replay",
+            "hermes_partitions",
+            "hotpot_runs",
+            "hotpot_items",
+        ):
+            if table in info["checks"]["rows"]:
+                tables.append(table + ".csv")
         for name in tables:
             contents = (test / "results" / name).read_bytes()
             meta.setdefault("tables", {})[name] = {

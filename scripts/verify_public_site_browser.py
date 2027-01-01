@@ -362,6 +362,30 @@ async def check_specialists(page, root, coverage, key):
             key == "note_zh",
             coverage.get("hermes_followup"),
         )
+    if "extra_checks" in coverage:
+        panel = page.locator("#additional-tests")
+        assert await panel.is_visible()
+        assert await panel.locator(".study-files a").count() == 8
+        for name, counts in (
+            ("hermes-content", [2, 7, 4]),
+            ("hotpot-recheck", [6]),
+            ("tail-recovery", []),
+        ):
+            details = panel.locator("#" + name)
+            await details.locator("summary").evaluate("(s) => s.click()")
+            tables = details.locator("table")
+            assert await tables.count() == len(counts)
+            for i, n in enumerate(counts):
+                assert await tables.nth(i).locator("tbody tr").count() == n
+            assert await page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth + 1"
+            )
+            await details.locator("summary").evaluate("(s) => s.click()")
+        assert "A12D" in await panel.locator("#body-panel").text_content()
+        for a in await panel.locator(".study-files a").all():
+            href = await a.get_attribute("href")
+            url, digest = href.split("?sha256=")
+            assert hashlib.sha256((root / url).read_bytes()).hexdigest() == digest
     for status in ("unsupported", "measured"):
         await page.select_option("#specialist-filter", status)
         assert await cards.count() == sum(r["status"] == status for r in rows)

@@ -749,6 +749,150 @@
     }
   }
 
+  const supplementFiles=['hermes_calls','hermes_segments','hermes_pairs','hermes_replay',
+    'hermes_partitions','hotpot_runs','hotpot_items','historical_tails'];
+  function displayExtra(zh) {
+    const e=audit?.extra_checks;
+    const target=$('additional-tests');
+    target.hidden=$('extra-jump').hidden=true;
+    if (e?.schema!==1 || e.scores_changed!==false || !e.bodies || !e.engine ||
+        !supplementFiles.every(name=>/^[a-f0-9]{64}$/.test(kit.tables[name+'.csv']?.sha256)) ||
+        e.pairs?.length!==kit.checks.rows.hermes_pairs || e.hotpot?.runs?.length!==kit.checks.rows.hotpot_runs ||
+        e.candidates?.length!==kit.checks.rows.hermes_replay || e.engine.runs?.length!==kit.checks.rows.hermes_partitions) return;
+    const runs=e.bodies.runs, labels=runs.map(v=>v.version);
+    const sum=(rows,k)=>rows.reduce((s,r)=>s+Number(r[k]),0);
+    const n=runs.reduce((s,r)=>s+r.entries.length,0);
+    if (runs.length!==2 || !runs.every(v=>v.counts.responses_with_body===v.entries.length &&
+        e.pairs.filter(p=>p.version===v.version).length===n &&
+        e.hotpot.runs.filter(r=>r.version===v.version).length===6) ||
+        !e.hotpot.runs.every(r=>sum(r.items,'em')===r.em && r.items.filter(x=>x.status==='completed').length===r.completed)) return;
+    const t=(cn,en)=>zh?cn:en;
+    const link=(txt,url)=>{
+      const a=node('a',txt);
+      a.href=url;
+      return a;
+    };
+    const downloads=(...names)=>{
+      const links=node('div');
+      links.className='study-files';
+      for(const name of names){
+        const file=name+'.csv', digest=kit.tables[file].sha256;
+        const a=link(file+' ↓','./downloads/reproduction/'+file+'?sha256='+digest);
+        a.download=file;
+        links.append(a);
+      }
+      return links;
+    };
+    const table=(id,head,rows)=>{
+      const el=node('table'), thead=node('thead'), tr=node('tr'), body=node('tbody');
+      el.setAttribute('aria-labelledby',id);
+      tr.append(...head.map(label=>node('th',label)));
+      thead.append(tr);
+      for(const [name,...values] of rows){
+        const row=node('tr'), th=node('th',name);
+        th.scope='row';
+        row.append(th);
+        values.forEach((v,i)=>{
+          const td=node('td',v);
+          td.dataset.unit=head[i+1];
+          row.append(td);
+        });
+        body.append(row);
+      }
+      el.append(thead,body);
+      return el;
+    };
+    const heading=(id,title)=>{
+      const h=node('h3',title);
+      h.id=id;
+      return h;
+    };
+    $('extra-jump').textContent=t('补测与时延复核 ↓','New experiments and latency checks ↓');
+    $('extra-title').textContent=t('14B 补充实验与历史时延复核','14B experiments and historical latency checks');
+    $('extra-summary').textContent=e.date+t(' · 正式成绩不变。点击下方各节查看数据与下载表格。',' · Original scores remain unchanged. Expand each section for evidence and downloads.');
+    const ratio=(a,b)=>a+'/'+b;
+    const closed=sum(runs.map(r=>r.counts),'segments');
+    const total=sum(runs.map(r=>r.counts),'responses');
+    const series=runs.map(v=>{
+      const p=e.pairs.filter(x=>x.version===v.version);
+      return [v.version, ratio(v.counts.segments_kept,v.counts.segments),
+        ratio(p.filter(x=>x.same_prompt&&x.same_output).length,p.length),
+        ratio(sum(p,'stream_kept'),sum(p,'stream_segments')),ratio(sum(p,'full_kept'),sum(p,'full_segments'))];
+    });
+    $('body-title').textContent=t('τ² · 工具调用之间和之后的正文去了哪里？','τ² · What happened to text between or after tool calls?');
+    $('body-panel').replaceChildren(
+      node('p',t(`检查 ${total} 条计分响应，${n} 条在完整结束标签后还有正文，共 ${closed} 段。计分时两版对话不同。另在同一张 910B2 上，逐个复用这 ${n} 条请求，分别请求流式和非流式输出。相同 ID 指输入和生成 ID 均一致。`,
+        `Of ${total} scored responses, ${n} had ${closed} nonblank spans following complete closing tags. The two scored runs differed. We replayed those ${n} requests serially on one 910B2 in both modes. Matching IDs require identical prompt and output IDs within each pair.`)),
+      table('body-title',t(['版本','计分流式保留','同 ID 对数','复测流式保留','复测非流式保留'],['Version','Scored stream','Matching IDs','Stream replay','Non-stream replay']),series),
+      node('p',t('按非空正文段统计，忽略首尾空白。两个版本的分母分别取自实际生成。同版逐对比较，输入与生成 ID 都相同。跨版本只有 20/23 对生成 ID 相同。唯一降分题没有这类正文，不能据此解释分差。缺结束标签的异常另行统计。',
+        'Counts are nonblank spans, ignoring surrounding whitespace. Within each version both modes produced identical IDs. Only 20/23 generations matched across versions. This issue did not occur in the only episode with a lower reward. Missing closing tags are counted separately.')),
+      node('p',t('两种模式在每个版本都返回了 28 次工具调用。0.18 流式逐字保留了全部正文。另三种组合均只留下第一个调用前的文字。原计分轨迹另有 31 次工具执行报错，其中 26 次因角色用错工具，单独计入 hermes_calls.csv。','Both modes returned 28 calls per version. The 0.18 stream preserved all text exactly. The other three combinations kept only the prefix. Of 31 tool execution errors in the original logs, 26 involved tools for the other role. See hermes_calls.csv.')),
+      downloads('hermes_segments','hermes_calls','hermes_pairs'),
+      heading('cpu-boundary',t('同一批 token 的 CPU 解析回放','CPU parser replay of the same tokens')),
+      node('p',t('仅回放 Python 解析器，0.18 直调，其余版本经委派入口，简化外围依赖。下表逐 token 输入，组合行以首个 PR 为底，另加相应引擎改动。候选代码未合入，未在 NPU 上验证。','Python parser replay with simplified dependencies and one token per delta. We called 0.18 directly and used the adapter for later versions. Each combination applies the indicated engine changes to the first PR. The candidates are unmerged and have no device validation here.')),
+      table('cpu-boundary',t(['代码版本','流式保留','非流式保留','流式调用匹配','非流式调用匹配'],['Code','Stream spans','Non-stream spans','Stream calls','Non-stream calls']),e.candidates.filter(x=>x.mode==='stream').map(s=>{
+        const f=e.candidates.find(r=>r.ref===s.ref && r.mode==='nonstream');
+        return [s.ref.replaceAll('+',' + '),ratio(s.kept,s.segments),ratio(f.kept,f.segments),ratio(s.matched,s.calls),ratio(f.matched,f.calls)];
+      })),
+      node('p',t('0.36.0 和主分支另测了全部二分切点和每条 7 种步长。各自 2,057 次均只保留首个调用前的正文。流式与非流式均如此。空对象必须实际传出 {} 才算调用匹配。', 'For 0.36.0 and main, all 2,057 checks per mode across two-way splits and seven strides per response retained only the prefix. Empty arguments must decode to {} to count as a call match.')),
+      node('p',t('保留正文还需检查顺序。以下将同一响应在每个内部 token 边界切为两块，逐次核对。合成样例按行输入两块，中间不插入换行，最后单独送入 EOS，预期正文为 A12D。分片次数不能当作独立题数。',
+        'Order matters too. Each response was split at each internal token boundary. Feed each line as one chunk with no newline between them, then a separate EOS. Expect A12D. Splits are repeated checks of the same responses.')),
+      node('pre',e.sample.join('\n')),
+      node('p',t('离线包内的 replay/hermes-51937.patch 仅添加合成测试，用法见 README。','The optional replay/hermes-51937.patch in the offline kit adds one synthetic test. See README for instructions.')),
+      table('cpu-boundary',t(['在迁移版上叠加','正文调序','精确匹配','样例流式','样例非流式'],['On migration PR','Reordered','Exact match','Stream','Non-stream']),e.engine.runs.map(v=>[
+        v.prs.slice(1).map(i=>'#'+i).join(' + ')||t('无','None'),ratio(v.splits.permuted,v.splits.tests),ratio(v.splits.exact,v.splits.tests),v.synthetic_stream,v.synthetic_full])),
+      downloads('hermes_replay','hermes_partitions'),
+      node('p',t('一次早期并发试跑中，0.18 在 Hermes 初始化时出现 Already borrowed，返回 HTTP 500。另做 4 并发、每版两轮各 8 对请求，均未复现。上游 #38168 已移除这处编码调用，其他并发路径仍需单独验证。','One early 0.18 concurrency probe returned HTTP 500 with Already borrowed during Hermes initialization. Two more rounds per version with eight pairs and four workers did not reproduce it. Upstream #38168 removed this encode call. This check covers only that path.')),
+      link(t('查看上游 PR 进展 →','See upstream PRs →'),'./achievements.html#upstream-followup'));
+    $('hot-title').textContent=t('HotpotQA · 增加输出长度和修改提示是否有效？','HotpotQA · Do longer outputs or format reminders help?');
+    const rows=[];
+    for(const version of labels){
+      const byPhase=Object.fromEntries(e.hotpot.runs.filter(r=>r.version===version).map(r=>[r.phase,r]));
+      for(const [x,y] of ['ad','bc','ef']){
+        const pair=[byPhase[x],byPhase[y]], both=f=>pair.map(f).join(' / ');
+        const kind=pair[0].limit+(x==='e'?t(' · 格式提醒',' · Reminder'):t(' · 原提示',' · Original'));
+        rows.push([version+' · '+kind,both(r=>r.completed),both(r=>r.em),both(r=>(r.f1*100).toFixed(2)),both(r=>r.items.filter(i=>i.failure_kind==='lookup').length)]);
+      }
+    }
+    const size=e.hotpot.runs[0].items.length;
+    $('hot-panel').replaceChildren(
+      node('p',t(`同一批 ${size} 题，每个条件重复两次，按运行顺序用斜线分开。保持固定检索菜单与原评分器，未完成计零。完成题数和完全匹配题数分开列出。`,
+        `The same ${size} tasks were run twice per condition. Slashes separate repeats in run order. The frozen menu and grader were unchanged. Unfinished tasks count as zero. Completion and exact match are separate.`)),
+      table('hot-title',t(['版本 · 上限 · 提示','完成题数','完全匹配','词级 F1 %','误用 Lookup'],['Version · cap · prompt','Completed','Exact match','Token F1 %','Invalid Lookup']),rows),
+      node('p',t('第 42 题两版均从 96 token 截断变为 122 token 正常结束，但命令后仍追加了解释。只接受 Read[n] 和 Finish[answer]。直接发出菜单标签 Lookup 或在命令后追加解释都违反原协议。格式提醒组仅在系统提示末尾追加以下文字。','On task 42 both versions went from truncation at 96 tokens to a stop at 122, still with an extra explanation. Only Read[n] and Finish[answer] are valid. Direct Lookup commands or appended explanations violate the protocol. The reminder condition appends just this text to the system message.')),
+      node('pre',e.hotpot.reminder),
+      ...labels.map(version=>{
+        const phases=e.hotpot.runs.filter(r=>r.version===version);
+        const changes=[];
+        for(const [a,b] of ['ae','df']){
+          const first=phases.find(r=>r.phase===a).items, second=phases.find(r=>r.phase===b).items;
+          const up=first.filter((q,i)=>!q.em&&second[i].em).length;
+          const down=first.filter((q,i)=>q.em&&!second[i].em).length;
+          changes.push(t("新增 "+up+" 题、失去 "+down+" 题",up+" gained and "+down+" lost"));
+        }
+        return node('p', version+t(' · 加提醒后，第一轮完全匹配',' · Exact matches with the reminder. First run, ')+changes.join(t('。第二轮','. Second run, '))+t('。','.'));
+      }),
+      downloads('hotpot_runs','hotpot_items'));
+    $('history-title').textContent=t('B0/B1 · 历史请求时延分位数','B0/B1 · Historical latency percentiles');
+    $('history-panel').replaceChildren(
+      node('p',t(`按封存请求时钟复算 ${kit.checks.rows.historical_tails} 组 TTFT 与 TPOT 的 P95、P99。C8 原版 0.18 沿用历史窗口，不能与 R11 作为同卡配对。`,
+        `Recomputed TTFT and TPOT P95 and P99 for ${kit.checks.rows.historical_tails} groups from archived request clocks. The 0.18 C8 window is historical and cannot be paired with R11 as a same-device run.`)),
+      downloads('historical_tails'),link(t('查看 B0/B1 对照 →','View the B0/B1 comparison →'),'./b0-b1.html'));
+    target.hidden=$('extra-jump').hidden=false;
+  }
+
+
+  function showSupplement() {
+    if ($('additional-tests').hidden) return;
+    const id=location.hash.slice(1);
+    if (['hermes-content','hotpot-recheck','tail-recovery'].includes(id)) {
+      $(id).open=true;
+      $(id).scrollIntoView();
+    } else if (id==='additional-tests') $('additional-tests').scrollIntoView();
+    else return false;
+    return true;
+  }
+  window.addEventListener('hashchange',showSupplement);
   function displayKit() {
     if (!kit) return;
     const count = kit.checks.rows;
@@ -756,6 +900,7 @@
     const mib = (kit.bytes/1048576).toFixed(2) + ' MiB';
     const states = kit.checks.validation_status;
     showAudit();
+    displayExtra(zh);
     $('kit-coverage').textContent = zh
       ? mib + ' · ' + count.measurements + ' 条单臂记录、' + count.ratios + ' 组吞吐对照、' + count.hle + ' 组 HLE 与 ' + count.hle_diagnostics + ' 组独立诊断，另附分组准确率、数据集验证、排行榜和调优实验。'
       : mib + ' · ' + count.measurements + ' arm records, ' + count.ratios + ' paired comparisons, ' + count.hle + ' HLE groups and ' + count.hle_diagnostics + ' separate diagnostics, plus accuracy, validation, leaderboard and tuning tables.';
@@ -900,6 +1045,7 @@
     await loadAudit();
     const current = $('record-list').querySelector('[aria-current="true"]');
     if (current) $('record-list').scrollTop = current.offsetTop - $('record-list').offsetTop;
+    if (showSupplement()) return;
     if (location.hash === '#offline') $('offline').scrollIntoView();
     else if (location.hash === '#hermes-followup' && hasFollowup) $('hermes-followup').scrollIntoView();
     else if (location.hash === '#tau14-retest' && hasRetest) $('tau14-retest').scrollIntoView();

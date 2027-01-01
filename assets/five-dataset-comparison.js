@@ -863,6 +863,46 @@
         }))fail();
       }
     }
+    if(item.historical_tails!==undefined){
+      const archive=item.historical_tails,sets=archive.observations;
+      const versions=[fixed,'r11','candidate-0.28.0rc1-source'];
+      if(archive.schema!=='r11-historical-tails/v1'||Object.keys(sets).length!==versions.length)fail();
+      for(const version of versions){
+        const tasks=['mmlu','hle','frontier'];
+        if(version!=='r11')tasks.push(...r11Supplement.profiles.map(p=>p.id));
+        if(Object.keys(sets[version]).length!==tasks.length)fail();
+        for(const id of tasks){
+          const stage=sets[version][id],row=item.observations[version][id];
+          const solver=id==='hle'||id==='frontier',synthetic=id.endsWith('-formal');
+          if(stage.source_seal_sha256!==row.source_seal_sha256||stage.requests!==row.requests||
+             !close(stage.duration_seconds,row.duration_seconds)||stage.output_tokens!==row.output_tokens||
+             stage.stream_check!==(solver?'digest':'first_delta_usage_done')||
+             !Array.isArray(stage.clocks)||stage.clocks.length!==row.requests)fail();
+          const values={ttft:[],tpot:[]};
+          let tokens=0,last=0,end=0;
+          for(const clock of stage.clocks){
+            if(!Array.isArray(clock)||clock.length!==4||!clock.every(Number.isFinite))fail();
+            const [start,first,stop,count]=clock;
+            if(start<last||!(start<first&&first<stop&&stop<=row.duration_seconds)||
+               !Number.isInteger(count)||count<=1||(synthetic&&count!==256))fail();
+            tokens+=count;
+            last=start;
+            end=Math.max(end,stop);
+            values.ttft.push((first-start)*1000);
+            values.tpot.push((stop-first)*1000/(count-1));
+          }
+          if(tokens!==row.output_tokens||(solver&&(stage.clocks[0][0]!==0||!close(end,row.duration_seconds))))fail();
+          for(const [name,series] of Object.entries(values)){
+            series.sort((a,b)=>a-b);
+            if(!close(series.reduce((s,v)=>s+v,0)/series.length,stage['mean_'+name+'_ms']))fail();
+            for(const pct of [95,99]){
+              const field=name+'_p'+pct+'_ms',value=series[Math.ceil(series.length*pct/100)-1];
+              if(!close(value,row[field])||!close(value,stage[field]))fail();
+            }
+          }
+        }
+      }
+    }
     return {...item,historicalRows:prior.arms.B0.formal};
   }
 
@@ -923,8 +963,8 @@
     }
     return `<section data-latency-tails><h3>${t('尾时延','Tail latency')} · P95 / P99</h3>
       <p>${paired?t('复用同机同卡的 0.18 封存，R11 另测。','R11 was measured separately on the same node and cards as the archived 0.18 baseline.'):t('两臂独立实测，不能据此认定收益。','Independent observations do not establish a version gain.')}
-      ${t('— 表示可核验的原件没有给出该分位数，均值仍见上表。轨迹沿用原报告值，合成 C8 和答题回放取最近秩，真实上下文使用整段统计。',
-        'Dashes mark percentiles unavailable from verified sources. Means are shown above. Traces retain the reported values, synthetic C8 and answer replays use nearest ranks, and real contexts use full-run statistics.')}</p>
+      ${report.historical_tails?t('已用封存的逐请求时钟补齐原先缺失的分位数。HLE 与 Frontier 只计答题阶段。','The missing percentiles were recomputed from archived request clocks. HLE and Frontier cover answer generation only.'):t('— 表示可核验的原件没有给出该分位数。','Dashes mark percentiles unavailable from verified sources.')}
+      ${t('轨迹沿用原报告值，合成 C8 和答题回放取最近秩，真实上下文使用整段统计。','Traces retain the reported values, synthetic C8 and answer replays use nearest ranks, and real contexts use full-run statistics.')}</p>
       ${table(t(['工况','运行臂','请求','TTFT P95 / P99 · ms','TPOT P95 / P99 · ms'],['Scenario','Arm','Requests','TTFT P95 / P99 · ms','TPOT P95 / P99 · ms']),rows,true)}
       <details><summary>${t('各工况的租金估算与 AI Core 利用率','Rental estimates and AI Core utilization by workload')}</summary>
       <p>${t('按双卡、每月 30 天、含排空的耗时和成功输出量折算。每卡每月','Two cards, 30 days per month, elapsed time including drain and successful output tokens. Monthly CNY per card')} ${n(report.rental_quote.cny_per_card_month)}${t(' 元。','.') }
@@ -3299,12 +3339,15 @@
           n(ai_core_percent?.mean_all_cards)+'%']),true)}
       <p>${t('AI Core 按双卡样本等权平均，分位数取最近秩。','AI Core weights samples from both cards equally. Percentiles use nearest ranks.')}</p>
       ${history?`<div data-historical-c8>${t('0.18 另有 R10 期间的独立历史值','Separate 0.18 records from the R10 campaign')}
-        ${table(t(['R10 · B0 0.18','成功 / 请求','输出 token/s','平均 TTFT · ms','平均 TPOT · ms'],
+        ${table([...t(['R10 · B0 0.18','成功 / 请求','输出 token/s','平均 TTFT · ms','平均 TPOT · ms'],
           ['R10 · B0 0.18','Success / total','Output token/s','Mean TTFT · ms','Mean TPOT · ms']),
+          ...(report.historical_tails?['TTFT P95 / P99 · ms','TPOT P95 / P99 · ms']:[])],
           item.profiles.map(p=>{
-            const h=report.historicalRows[p.id];
-            return [p.label,h.successful+'/'+h.recorded,n(h.output_tokens_per_second),n(h.mean_ttft_ms),n(h.mean_tpot_ms)];
-          }),true)}<a href="./${esc(history.path)}">${t('历史来源','Historical source')} ↗</a></div>`:''}
+            const h=report.historicalRows[p.id],row=report.observations[report.paired_baseline][p.id];
+            return [p.label,h.successful+'/'+h.recorded,n(h.output_tokens_per_second),n(h.mean_ttft_ms),n(h.mean_tpot_ms),
+              ...(report.historical_tails?['ttft','tpot'].map(k=>n(row[k+'_p95_ms'])+' / '+n(row[k+'_p99_ms'])):[])];
+          }),true)}<a href="./${esc(history.path)}">${t('历史来源','Historical source')} ↗</a>
+          ${report.historical_tails?' · '+coverageLink():''}</div>`:''}
       <p>${t('这两档与真实任务回放和控制器实验分开统计。B0 与 B1 未做同卡配对，不能据此认定版本收益。',
         'These windows are separate from task replays and controller trials. B0 and B1 are unpaired, so differences do not establish version gains.')}
       <a href="./${r11SupplementPath}">${t('输入和封存摘要','Input and evidence digests')} ↗</a></p>

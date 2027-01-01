@@ -803,6 +803,13 @@
                     <p>${zh ? '另一个在审方案处理同一响应中前后两个调用的关系。单独用 CPU 回放时，前一个合法调用得以保留，缺结束标签且带尾文的第二个调用仍作为正文返回。此项单独核查，未计入流式补丁对照表。' : 'A separate open PR addresses malformed regions after valid calls. In a separate CPU replay it kept the first call and returned the unclosed second call and trailing prose as text. This check is outside the streaming comparison.'}</p>
                     ${link('https://github.com/vllm-project/vllm/pull/63375', 'vLLM #63375')}
                     ${link('https://github.com/vllm-project/vllm/blob/5e31f6bd0c0bf831dc7af2202ac15f656d168412/vllm/tool_parsers/hermes_tool_parser.py', '5e31f6bd')}
+                    <h4>${zh ? 'Hermes · 完整标签之间和之后的正文' : 'Hermes · Text between and after complete calls'}</h4>
+                    <p>${zh ? '用同一批生成结果回放，#51937 在逐 token 流式解析时保留了全部 24 段正文。改成两块输入后，1,896 个切点中有 58 个出现调序。叠加 #75006 后顺序全部正确。恢复非流式正文还需 #72084。这里验证的是三个在审方案的相关代码，仅做了 CPU 解析回放。' : 'With one token per step, #51937 retained all 24 spans. Two chunks reordered text at 58 of 1,896 split points. Adding the relevant #75006 change fixed every ordering error. Non-streaming recovery required #72084. These are CPU parser replays of changes under review.'}</p>
+                    ${link('https://github.com/vllm-project/vllm/pull/51937', 'vLLM #51937')}
+                    ${link('https://github.com/vllm-project/vllm/pull/72084', 'vLLM #72084')}
+                    ${link('https://github.com/vllm-project/vllm/pull/75006', 'vLLM #75006')}
+                    ${link('https://github.com/vllm-project/vllm/pull/51937#issuecomment-8283472069', zh ? '我方同卡实测与合成回归用例' : 'Our device results and synthetic regression test')}
+                    <a href="./reproduce.html#hermes-content">${zh ? '查看同卡实测与分片用例 →' : 'Device results and chunk example →'}</a>
                 </aside>
             </div>`;
         panel.querySelectorAll('button[data-filter]').forEach(button => {

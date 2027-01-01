@@ -1,0 +1,38 @@
+diff --git a/tests/tool_parsers/test_hermes_tool_parser.py b/tests/tool_parsers/test_hermes_tool_parser.py
+index 0481645..f7fa347 100644
+--- a/tests/tool_parsers/test_hermes_tool_parser.py
++++ b/tests/tool_parsers/test_hermes_tool_parser.py
+@@ -473,3 +473,33 @@ def test_hermes_streaming_content_and_tool_call_in_single_chunk(
+     assert tool_parts[0].function.name == "f"
+     args_str = "".join(tc.function.arguments or "" for tc in tool_parts)
+     assert json.loads(args_str) == {"x": 1}
++
++
++def test_hermes_content_between_and_after_tool_calls(
++    qwen_tokenizer: TokenizerLike,
++    any_chat_request: ChatCompletionRequest,
++) -> None:
++    """Both paths must preserve text split between two complete tool calls."""
++    first = 'A<tool_call>{"name":"noop","arguments":{}}</tool_call>1'
++    second = '2<tool_call>{"name":"toggle","arguments":{}}</tool_call>D'
++    text = first + second
++    parser = Hermes2ProToolParser(qwen_tokenizer)
++    deltas = _simulate_streaming(
++        qwen_tokenizer,
++        parser,
++        any_chat_request,
++        text,
++        stream_interval=len(qwen_tokenizer.encode(first)),
++    )
++    if (last := parser.finish_streaming()) is not None:
++        deltas.append(last)
++    streamed = "".join(d.content or "" for d in deltas)
++    full = Hermes2ProToolParser(qwen_tokenizer).extract_tool_calls(
++        text, any_chat_request
++    )
++
++    calls = [tc for d in deltas for tc in d.tool_calls]
++    names = [get_function_delta(tc).name for tc in calls]
++    assert [name for name in names if name] == ["noop", "toggle"]
++    assert [tc.function.name for tc in full.tool_calls] == ["noop", "toggle"]
++    assert (streamed, full.content) == ("A12D", "A12D")

@@ -1751,8 +1751,13 @@ def test_upstream_followup_separates_our_active_prs_from_external_validation():
         "65247#issuecomment-8281824685",
         "53638",
         "63375",
+        "51937",
+        "51937#issuecomment-8283472069",
+        "72084",
+        "75006",
     ]:
         assert "/pull/" + anchor in outside
+    assert "./reproduce.html#hermes-content" in outside and "1,896" in outside
     assert "./reproduce.html#hermes-followup" in outside and "未合并" in outside
 
 
