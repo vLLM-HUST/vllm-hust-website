@@ -1636,7 +1636,7 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "upstream-pr-track" not in css_text
     assert "upstream-pr-card" not in css_text
     assert "assets/site.css?v=benchmarks-ia-20261003" in html_text
-    assert "assets/achievements-page.js?v=upstream-20270101T164805Z" in html_text
+    assert "assets/achievements-page.js?v=upstream-20270101T180537Z" in html_text
     assert (
         "number: 49017, title: '[Perf] Batch KV scale host conversion', status: 'draft'"
         not in js_text
@@ -1645,7 +1645,7 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "number: 49017" not in js_text
     assert "number: 47793" not in js_text
     assert "number: 49034" not in js_text
-    assert "const UPSTREAM_VERIFIED_AT = '2027-01-01T16:48:05Z'" in js_text
+    assert "const UPSTREAM_VERIFIED_AT = '2027-01-01T18:05:37Z'" in js_text
     assert "5fa62af3" in js_text
     assert "ready-precise" not in js_text
     assert "status: 'open'" in js_text
@@ -1678,13 +1678,13 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     expected = {
         "vllm-project/vllm": {"open": [49504, 49500]},
         "vllm-project/vllm-ascend": {
-            "draft": [12316, 12661],
-            "open": [12342, 12344, 15543, 15544, 15545, 29416],
+            "draft": [12316],
+            "open": [12342, 15543, 15544, 29416],
         },
         "QwenLM/qwen-code": {"merged": [5185, 7701]},
     }
     records = published_prs.split("        {\n")[1:]
-    assert len(records) == 12
+    assert len(records) == 9
     for repository, states in expected.items():
         for state, numbers in states.items():
             for number in numbers:
@@ -1718,18 +1718,15 @@ def test_upstream_followup_separates_our_active_prs_from_external_validation():
         "49504",
         "49500",
         "29416",
-        "15545",
         "15544",
         "15543",
-        "12661",
-        "12344",
         "12342",
         "12316",
     }
     for num, item in entries.items():
         assert "zh: '" in item and "en: '" in item
         assert "ciZh:" in item and "ciEn:" in item
-        assert ("conflict:" in item) == (num in ["12344", "12661", "15545"])
+        assert "conflict:" not in item
     assert 'id="followup-legacy"' in js
     assert "https://github.com/vllm-project/vllm/pull/47793" in js
     assert "bf59c7b5" in js
@@ -1738,13 +1735,20 @@ def test_upstream_followup_separates_our_active_prs_from_external_validation():
         assert replacement in js
     assert "4660692105" in entries["12342"]
     assert "正文中的旧草稿" not in js
+    for closed in (15545, 12344, 12661):
+        assert f'id="followup-{closed}"' in js and str(closed) not in entries
+    for num in ("12316", "12342", "15543", "15544", "29416"):
+        assert "requested:" in entries[num] and "run:" in entries[num]
+    for num in ("12342", "29416"):
+        assert "replied:" in entries[num]
+    assert "53171345487" in entries["29416"]
     assert "releases/v0.30.0" in entries["29416"] and "MTP2" in entries["29416"]
     assert "const followups = UPSTREAM_PULL_REQUESTS.filter(" in js
     assert "['open', 'draft'].includes(pr.status)" in js
     assert "pr.headSha" in js and "stamp(pr.updatedAt)" in js
     assert "开放待评审 · 非草稿" in js and "Open for review · Non-draft" in js
     assert "#discussion_r5094561300" in js and "action_required" in js
-    assert "actions/runs/52684882374" in js
+    assert "actions/runs/53171345514" in js
     assert "window.addEventListener('hashchange', revealFollowup)" in js
     assert 'aria-controls="followup-list"' in js
     outside = js.split('<aside aria-labelledby="followup-others">', 1)[1].split(
@@ -1859,7 +1863,7 @@ def test_diffspec_is_presented_as_an_sc2026_result_repository() -> None:
     ) < result_repositories.index("repositoryName: 'vllm-ascend-hust-diffspec'")
     assert "artifact: { en: 'Decoding system', zh: '解码系统' }" in js_text
     assert "boundary: { en: 'Draft + verify + decode hooks'" in js_text
-    assert "assets/achievements-page.js?v=upstream-20270101T164805Z" in html_text
+    assert "assets/achievements-page.js?v=upstream-20270101T180537Z" in html_text
 
 
 def test_published_result_repository_sits_between_hero_and_upstream() -> None:
