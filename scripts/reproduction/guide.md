@@ -82,7 +82,7 @@ CSV。可以重复运行。若文件不一致，原文件会保留，请在新�
 **τ² 空参数。** vLLM 0.18.0 的
 [Hermes 流式分支](https://github.com/vllm-project/vllm/blob/v0.18.0/vllm/tool_parsers/hermes_tool_parser.py#L385-L410)
 按真假值判断参数，显式空对象 `{}` 会被跳过。采集端未收到任何参数片段时只留下空串，τ² 严格解码 JSON 时中断。最终批次仅将零字节参数转为 `{}`。 两次误用模拟用户工具
-`run_speed_test` 仍记为错误。前两批中断请求不计分。历史回执缺逐帧内容和生成 token ID，无法逐次确认模型是生成了空对象还是漏写了参数键，也不能据此推断无适配时的完整成绩。
+`run_speed_test` 仍记为错误。前两批中断请求不计分。历史回执未保存逐帧内容和生成 token ID。下文的逐条核验使用本次复测新采集的证据。
 
 **上游修复。** [vLLM #38168](https://github.com/vllm-project/vllm/pull/38168) 重写了增量处理，按参数文本长度传递差量。0.18.0
 和 0.18.1 使用旧逻辑。0.19.0、0.30.0 及核验时的
@@ -105,6 +105,34 @@ CSV。可以重复运行。若文件不一致，原文件会保留，请在新�
 `nonstream_historical_fields_match` 分别比对本次流式、非流式与历史流式的工具名、参数、文本、停止原因和用量。流式五步均一致，非流式仅前三步一致。历史流式未存生成
 token ID，逐 token 对照仅限本次重放。 脚本比对本次配对的 token 摘要、历史用量和专项计数，按两种模式核对原三题汇总，另外两题沿用原回执。
 逐帧原文、生成序列和题面未随包公开。离线可复核汇总关系，不能据此重建原文或独立判分。
+
+## 14B τ² 六题补充实验 · Supplemental 14B τ² retest
+
+本次在同一张卡上依次运行原 0.18 环境和未打补丁的 0.30。正式成绩和专项原表不变。下表的参数统计取自客户端兼容处理之前。
+
+@TAU14@
+
+**计分复测。** 两版沿用相同的电信领域题目、顺序、模型和分词器，代理与模拟用户都使用 Qwen2.5-14B-Instruct。单卡 FP16、TP1、温度 0、并发 1，每题一次。YaRN
+扩展倍数和服务上限相同，0.30 按要求显式声明扩展后的容量。版本、镜像摘要、随机种子与计数见 data/serving-coverage-v1.json 的 `tau14_retest`。计分批次为
+`run18` 和 `run30`。双方首次生成分叉时，每题输入 ID 均相同，且该轮均无工具调用。
+
+在 results/tau14_tasks.csv 中，original 是历史得分，reward18 和 reward30 是本次官方 ALL 评分复算结果。逐题计算时，action
+为空就取环境断言 env，否则取 env 与 action 的乘积。reward_delta 为 reward30 减 original。只有一题得分发生变化。两版都通过了该题的环境断言，0.18
+调用了 `transfer_to_human_agents`，0.30 未调用，动作检查失败。first_turn 和 first_token 从 1 开始。将兼容逻辑加回已保存的 0.30
+答复，未改写任何参数，六题全部奖励明细一致。将其从 0.18 答复移除后，τ² 无法解码空串，没有有效总分。分差来自对话轨迹变化。样本量小，两版的运行环境也有差异，不能据此判定版本总体优劣。
+
+**逐条核验。** 用历史回执重建请求并核对摘要。0.18 复测的文本、工具名、聚合参数、结束原因和用量都与历史回执一致。新采集的原始帧与 token ID 表明，所有目标调用都写出了
+`"arguments":{}`，但 0.18 Hermes 流式增量都缺参数键，聚合得到零字节。只在送入评分客户端前补为 `{}`。模拟用户调用的工具无需参数，两次代理误用模拟用户工具的错误均保留。
+
+results/tau14_calls.csv 中每行对应一个历史零字节调用。id、episode、message、request 从 1 开始，index 是从 0
+开始的响应内工具下标。同一请求的多个工具共享一组 token 计数，按 request 去重求和。另将这些请求固定回放，`fixed18` 和 `fixed30` 的输入 ID 均匹配，生成 ID
+是否一致见 same_output。raw18 和 raw30 表示生成的 JSON 参数，bytes18 和 bytes30 记录固定回放的流式参数字节数。stream30 记录 0.30
+固定回放的解析状态。固定回放不计分，只对表中的目标调用计算空对象传递率，完整请求还包含带字段的调用。
+
+**标签异常。** 未闭合的工具标签出现在第二个调用中。JSON 已完整生成，0.30 将后文也拼进了参数，形成非法 JSON。该异常未出现在 0.30 计分轨迹。CPU 上另将同一组 0.18 生成
+ID 送给两版解析器，流式结果见 cpu18 和 cpu30，非流式结果见 nonstream18 和
+nonstream30。两版非流式都未识别该异常响应中的两个调用。在诊断副本中只补上结束标签，0.30 即可解析两个空对象，0.18
+流式仍漏传。包内仅提供脱敏记录供核计数和评分分项，未公开原始帧、token 序列和对话，不能据此重新解码或独立判题。
 
 ## Offline use
 
@@ -163,10 +191,10 @@ See the bilingual table above and `hermes_audit` in data/serving-coverage-v1.jso
 Hermes skipped explicit empty objects while streaming. With no argument delta, the collector
 retained an empty string and the τ² JSON decoder failed. Only zero-byte arguments were mapped to
 `{}`. The two agent attempts to use a simulator-only tool remained errors. Aborted batches were
-excluded. The historical archive lacks raw frames and token IDs, so the original model may also have
-omitted the argument key in individual calls. The upstream length-based fix in #38168 is present in
-0.19.0, 0.30.0, 0.36.0 and the checked main revision. The chunk tests cover four legal call patterns
-on CPU with simplified dependencies. They do not measure inference performance.
+excluded. The original archive lacks frames and token IDs. See the retest below for new frame-level
+evidence. The upstream length-based fix in #38168 is present in 0.19.0, 0.30.0, 0.36.0 and the
+checked main revision. The chunk tests cover four legal call patterns on CPU with simplified
+dependencies. They do not measure inference performance.
 
 For ToolBench 608, each row of results/hermes_diagnostics.csv pairs two chat modes on one archived
 prefix using the original 0.18.0 configuration on another 910B2. Both modes produced identical token
@@ -187,5 +215,44 @@ Multiply inputs and outputs by requests per row and sum. Blank cells denote abse
 that were not run. The verifier checks paired digests, historical token counts and aggregate grades
 with the other two G1 cases held fixed. Raw text and token sequences are excluded. All scores and
 timings are unchanged.
+
+### Supplemental 14B τ² retest
+
+The bilingual tables above separate scored runs from fixed-request replay. See `tau14_retest` in
+data/serving-coverage-v1.json for the configuration, seeds, image digest and counts. Both versions
+ran sequentially on the same chip with Qwen2.5-14B-Instruct in both roles, FP16, TP1, temperature
+zero, concurrency one and one trial per episode. The original 0.18 environment and stock 0.30 used
+the same YaRN factor and served limit. Version 0.30 explicitly declared the extended capacity.
+
+In results/tau14_tasks.csv, original is the historical reward. For each ALL rescore, use env when
+action is blank, otherwise multiply env by action. reward_delta equals reward30 minus original. Only
+one reward changed. Both runs passed the environment check. Version 0.18 called
+`transfer_to_human_agents` while 0.30 missed the required action. At the first divergence in each
+episode, prompt IDs matched and neither response invoked a tool. first_turn and first_token start at
+one. Restoring the adapter on recorded 0.30 replies changed no arguments or rewards. Removing it on
+0.18 replies led to a JSON decoding error and no valid score. The small sample and different
+runtimes limit any general comparison.
+
+Each row of results/tau14_calls.csv traces an original zero-byte call. Reconstructed requests
+matched archived digests. Text, tools, aggregate arguments, stop reasons and usage matched the 0.18
+rerun. Frame and token evidence comes from this retest. The model wrote explicit empty objects
+throughout. The streaming parser in 0.18 omitted the argument key, leaving zero bytes. Only the
+scored 0.18 run restored `{}` before the client decoded the arguments. Simulator tools needed no
+parameters. Both agent tool errors remained errors.
+
+The scored batches are run18 and run30. Separate fixed18 and fixed30 replays cover the same
+historical requests with identical prompt IDs. Multiple tools in one response share token counts.
+Count each request once when summing tokens. id, episode, message and request start at one. index
+starts at zero. raw18 and raw30 record decoded arguments. bytes18 and bytes30 count streamed
+argument bytes in fixed replay. stream30 describes the 0.30 replay. Additional calls with fields
+share some responses and stay outside the target denominator.
+
+In the exceptional response, the second tool call had complete JSON but lacked its closing tag.
+Version 0.30 included trailing text in its arguments during fixed replay. This did not occur in its
+scored run. Replaying the same 0.18 generated IDs on CPU yielded cpu18 and cpu30 for streaming,
+nonstream18 and nonstream30 for non-streaming. Both non-streaming parsers missed both calls in that
+response. Adding only the closing tag in a diagnostic copy recovered both empty objects in 0.30,
+while 0.18 streaming still omitted them. The kit verifies projected counts and reward components.
+Raw frames, token sequences and conversations remain private. All historical results stand.
 
 Benchmark revision · @REVISION@

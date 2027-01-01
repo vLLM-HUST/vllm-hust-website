@@ -301,6 +301,7 @@ def calculate(root):
         "serving": serving,
         "specialist": service["specialist"](data, serving),
         "hermes_diagnostics": service["hermes_diagnostics"](data),
+        **runpy.run_path(str(root / "tau14.py"))["collect"](data),
         "serving_history": service["history"](data),
         "leaderboard": leaderboards(data),
         "trials": trials(data),

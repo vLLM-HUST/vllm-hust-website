@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227&amp;guest=20261231&amp;records=20261231" />
   <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
-  <link rel="stylesheet" href="./assets/reproduce.css?v=public-kit-r6" />
+  <link rel="stylesheet" href="./assets/reproduce.css?v=public-kit-r7" />
 </head>
 <body data-page="reproduce">
   <nav class="site-nav">
@@ -36,6 +36,7 @@
         <a class="kit-jump" id="kit-download" hidden download="vllm-hust-public-measurements-v1.zip" data-copy="download"></a>
         <a href="#offline" data-copy="jump"></a>
         <a id="coverage-jump" href="#coverage">Dataset coverage</a>
+        <a id="tau14-jump" href="#tau14-retest" hidden></a>
         <a id="specialist-jump" href="./reproduce.html?resolution=specialist#coverage" hidden>Specialist results</a>
       </div>
     </header>
@@ -93,6 +94,37 @@
           <a id="specialist-download" download="specialist.csv"></a>
         </div>
         <p id="specialist-count" class="fine" aria-live="polite"></p>
+        <details id="tau14-retest" hidden>
+          <summary id="tau14-title"></summary>
+          <p id="tau14-method" class="fine"></p>
+          <div id="tau14-scores"></div>
+          <p id="tau14-difference"></p>
+          <p id="tau14-adapter"></p>
+          <details>
+            <summary id="tau14-task-title"></summary>
+            <table aria-labelledby="tau14-task-title">
+              <thead><tr id="tau14-head"></tr></thead>
+              <tbody id="tau14-tasks"></tbody>
+            </table>
+            <p id="tau14-note"></p>
+          </details>
+          <h4 id="tau14-review"></h4>
+          <p id="tau14-origin"></p>
+          <p id="tau14-fixed"></p>
+          <p id="tau14-tag"></p>
+          <details>
+            <summary id="tau14-calls-title"></summary>
+            <p id="tau14-cpu"></p>
+            <div class="audit-controls">
+              <label><span id="tau14-filter-title"></span><select id="tau14-filter"></select></label>
+              <label><span id="tau14-search-title"></span><input id="tau14-search" type="search" autocomplete="off"></label>
+            </div>
+            <p id="tau14-count" class="fine" role="status"></p>
+            <div id="tau14-calls" tabindex="0" role="region" aria-labelledby="tau14-calls-title"></div>
+          </details>
+          <a id="tau14-tasks-download" download="tau14_tasks.csv"></a>
+          <a id="tau14-calls-download" download="tau14_calls.csv"></a>
+        </details>
         <details id="hermes-audit" hidden>
           <summary id="hermes-title"></summary>
           <div class="hermes-pair">
@@ -162,6 +194,6 @@
   </main>
   <footer class="site-footer"><strong>vLLM-HUST</strong> · <span id="footer-copy">Public measurement records and offline checks.</span></footer>
   <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231&amp;guest=20261231&amp;records=20261231"></script>
-  <script src="./assets/reproduce.js?v=public-kit-r8"></script>
+  <script src="./assets/reproduce.js?v=public-kit-r9"></script>
 </body>
 </html>
