@@ -131,6 +131,13 @@ body[data-page="reproduce"] .repro .eyebrow { color: var(--sea); font: 700 13px/
 #tau14-scores strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
 #tau14-retest > details { margin: 16px 0 4px; border-block-start: 1px solid var(--stroke); padding-top: 12px; }
 #tau14-retest > details > summary { font-size: 15px; font-weight: 600; }
+#hermes-followup { scroll-margin-top: 94px; margin-top: 22px; border-top: 1px solid var(--stroke); }
+#hermes-followup table a { margin: 0; }
+#hermes-followup td:nth-child(2) { font-family: ui-monospace, Consolas, monospace; }
+@media(max-width: 840px) {
+    #coverage #followup-runs tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #coverage #followup-runs th { grid-column: auto; align-content: center; }
+}
 #tau14-retest table { margin: 10px 0; }
 #coverage #tau14-retest :is(th,td) { min-width: 0; white-space: normal; }
 #tau14-tasks tr.changed > * { color: var(--sea); background: var(--wash); font-weight: 700; }

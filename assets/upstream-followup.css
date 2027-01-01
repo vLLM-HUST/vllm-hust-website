@@ -1,0 +1,93 @@
+#upstream-followup {
+    --sub-ink: #152827;
+    --sub-muted: #465d5d;
+    --sub-line: #c9d8d5;
+    --sub-panel: #fff;
+    --followup-accent: #006657;
+    --followup-emphasis: #905100;
+    --followup-soft: #eef6f3;
+    color-scheme: light;
+    overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+    #upstream-followup {
+        --sub-ink: #f5f9fa;
+        --sub-muted: #bccecf;
+        --sub-line: #365457;
+        --sub-panel: #0e2025;
+        --followup-accent: #82e5cc;
+        --followup-emphasis: #ffd290;
+        --followup-soft: #173139;
+        color-scheme: dark;
+    }
+}
+#upstream-followup, #followup-list details { scroll-margin-top: 96px; }
+#upstream-followup .section-head { margin-bottom: 8px; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+#upstream-followup .section-head span, #upstream-followup time { font-size: 13px; color: var(--sub-muted); }
+#upstream-followup p { margin: 4px 0 8px; font-size: 14px; line-height: 1.7; }
+#upstream-followup a {
+    display: inline-block;
+    margin: 3px 14px 3px 0;
+    color: var(--followup-accent);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+#upstream-followup :focus-visible { outline: 3px solid var(--followup-accent); outline-offset: 3px; }
+.followup-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 14px; }
+.followup-filters button {
+    color: var(--sub-ink);
+    background: var(--sub-panel);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 9px 15px;
+    border: 1px solid var(--sub-line);
+    border-radius: 6px;
+}
+.followup-filters button:hover, .followup-filters button[aria-pressed="true"] {
+    border-color: var(--followup-accent);
+    background: var(--followup-soft);
+    color: var(--followup-accent);
+}
+.followup-filters button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--followup-accent); font-weight: 700; }
+.followup-grid { display: grid; grid-template-columns: minmax(0,2.2fr) minmax(240px,1fr); gap: 24px; font-size: 14px; align-items: start; }
+.followup-grid aside { padding: 18px; background: var(--followup-soft); border-radius: 6px; }
+.followup-grid aside h3 { font-size: 17px; margin: 0 0 8px; }
+.followup-grid aside h4 { color: var(--sub-ink); margin: 14px 0 0; border-top: 1px solid var(--sub-line); padding: 14px 0 4px; font-size: 15px; }
+#followup-list { min-width: 0; border-bottom: 1px solid var(--sub-line); }
+#followup-list details { border-top: 1px solid var(--sub-line); }
+#followup-list summary {
+    display: grid;
+    grid-template-columns: 12px minmax(152px,1fr) minmax(100px,1fr) 9ch auto;
+    align-items: center;
+    cursor: pointer;
+    padding: 11px 8px;
+    gap: 6px 12px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
+#followup-list summary::before { content: "+"; color: var(--followup-accent); }
+#followup-list details[open] summary::before { content: "−"; }
+#followup-list summary span { font-weight: 700; }
+#followup-list summary strong { font-size: 13px; color: var(--followup-accent); }
+#followup-list [data-status="draft"] strong { color: var(--followup-emphasis); }
+#followup-list [open], #followup-list summary:hover { background: var(--followup-soft); }
+#followup-list code { background: transparent; font-size: 13px; color: var(--sub-muted); }
+.followup-body { padding: 0 14px 12px 32px; }
+@media(max-width: 1130px) {
+    #followup-list summary { grid-template-columns: 12px minmax(0,1fr) minmax(0,1fr); }
+    #followup-list code { grid-column: 2; }
+}
+@media(max-width: 900px) {
+    .followup-grid { grid-template-columns: minmax(0,1fr); gap: 16px; }
+}
+@media(max-width: 540px) {
+    #followup-list summary { grid-template-columns: 10px minmax(0,1fr) auto; gap: 5px 8px; padding: 12px 4px; }
+    #followup-list summary span { grid-column: 2 / -1; }
+    #followup-list summary strong { grid-column: 2; }
+    #followup-list code { grid-column: 3; }
+    #followup-list time { grid-column: 2 / -1; }
+    .followup-filters button { padding-inline: 10px; }
+    .followup-body { padding: 0 8px 12px 22px; }
+}

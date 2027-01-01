@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./assets/brand/vllm-hust-icon.png" />
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227&amp;guest=20261231&amp;records=20261231" />
   <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217" />
-  <link rel="stylesheet" href="./assets/reproduce.css?v=public-kit-r7" />
+  <link rel="stylesheet" href="./assets/reproduce.css?v=public-kit-r8" />
 </head>
 <body data-page="reproduce">
   <nav class="site-nav">
@@ -112,6 +112,7 @@
           <p id="tau14-origin"></p>
           <p id="tau14-fixed"></p>
           <p id="tau14-tag"></p>
+          <a id="hermes-followup-jump" href="#hermes-followup" hidden></a>
           <details>
             <summary id="tau14-calls-title"></summary>
             <p id="tau14-cpu"></p>
@@ -124,6 +125,24 @@
           </details>
           <a id="tau14-tasks-download" download="tau14_tasks.csv"></a>
           <a id="tau14-calls-download" download="tau14_calls.csv"></a>
+          <section id="hermes-followup" aria-labelledby="followup-title" hidden>
+            <h4 id="followup-title"></h4>
+            <p id="followup-finding"></p>
+            <table aria-labelledby="followup-title" aria-describedby="followup-method">
+              <thead><tr id="followup-head"></tr></thead>
+              <tbody id="followup-runs"></tbody>
+            </table>
+            <p id="followup-method" class="fine"></p>
+            <p id="followup-limits"></p>
+            <details>
+              <summary id="followup-example"></summary>
+              <pre><code>&lt;tool_call&gt;{"name":"noop","arguments":{}}&lt;/tool_call&gt;
+&lt;tool_call&gt;{"name":"toggle","arguments":{}}
+note</code></pre>
+            </details>
+            <a id="hermes-followup-download" download="hermes_followup.csv"></a>
+            <a id="followup-board" href="./achievements.html#upstream-followup"></a>
+          </section>
         </details>
         <details id="hermes-audit" hidden>
           <summary id="hermes-title"></summary>
@@ -194,6 +213,6 @@
   </main>
   <footer class="site-footer"><strong>vLLM-HUST</strong> · <span id="footer-copy">Public measurement records and offline checks.</span></footer>
   <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231&amp;guest=20261231&amp;records=20261231"></script>
-  <script src="./assets/reproduce.js?v=public-kit-r9"></script>
+  <script src="./assets/reproduce.js?v=public-kit-r10"></script>
 </body>
 </html>

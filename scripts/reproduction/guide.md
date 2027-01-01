@@ -134,6 +134,44 @@ ID 送给两版解析器，流式结果见 cpu18 和 cpu30，非流式结果见 
 nonstream30。两版非流式都未识别该异常响应中的两个调用。在诊断副本中只补上结束标签，0.30 即可解析两个空对象，0.18
 流式仍漏传。包内仅提供脱敏记录供核计数和评分分项，未公开原始帧、token 序列和对话，不能据此重新解码或独立判题。
 
+@FOLLOWUP_BEGIN@
+
+### Hermes 上游解析器追踪 · Hermes upstream replay
+
+@FOLLOWUP_TABLE@
+
+**范围。** 本次仅在 CPU 上复用上述 0.18 复测保存的生成序列。我们抽取 Hermes 类，简化外围依赖，交叉核对直接调用和 Python
+前端委派的结果。两项候选分别将对应的解析器类替换到所列 main 版本中。未启动完整服务，也未在 NPU 上重新推理。候选结果只适用于表中提交，不改变 τ² 计分或正式成绩。
+
+**结果。** 所列稳定版和 main 的流式解析仍会将未闭合标签后的文字拼进参数。两项候选在所有测试分片下都能取出完整空对象。非流式路径仍漏掉该响应中的两个调用。合成对照 synthetic
+使用合法 JSON、缺失结束标签和额外尾文。另一个反例 malformed_outer 使用
+`{"name":"noop","arguments":{} garbage}`。两项候选对反例也返回空对象，因此仅凭提取成功无法断定整个工具调用合法。
+
+**离线核对。** results/hermes_followup.csv 每个版本一行，revision 和 parser_blob 标识被测提交与解析器文件。对异常响应去掉 EOS 后，在每个相邻
+token 之间切成两块，再按 intervals 中每个步长分别分片。分片方案总数 partitions 等于 token_splits 加步长个数。chunks_ok 与
+chunks_invalid 之和应等于 partitions。流式按 stream_empty 与 stream_invalid、非流式按 nonstream_empty 与
+nonstream_missing 分别核对目标调用数。离线包核算公开记录，不含原始序列。
+
+The CPU check reused generated sequences from the 0.18 retest. It compared direct calls to the
+extracted Hermes class with the Python delegation path using simplified dependencies. Each candidate
+replaced only the corresponding class in the listed main snapshot. This experiment ran neither a
+full service nor NPU inference. The results apply to the listed revisions and leave all scores
+unchanged.
+
+In streaming mode the stable and main snapshots included trailing text in the arguments. Both
+candidates recovered the empty object across all tested partitions. Non-streaming still missed both
+calls in the affected response. The synthetic case used complete JSON with a missing closing tag
+followed by text. Both candidates also extracted an empty object from the malformed_outer
+counterexample above. Successful argument extraction alone cannot establish that the enclosing call
+is valid.
+
+In results/hermes_followup.csv each row identifies a commit and parser blob. Exclude EOS and split
+at every internal token boundary, then test each fixed stride in intervals. The sum of chunks_ok and
+chunks_invalid equals token_splits plus the number of strides. Compare each mode against targets
+separately. The package checks the published counts and excludes raw sequences.
+
+@FOLLOWUP_END@
+
 ## Offline use
 
 Extract the entire archive into an empty, writable directory. Run the command above next to
