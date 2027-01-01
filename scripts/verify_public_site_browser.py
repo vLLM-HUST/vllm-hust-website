@@ -154,6 +154,66 @@ def verify_stable_install_manifest(release, stable):
     assert all(name.endswith("-cp312-cp312-linux_aarch64.whl") for name in wheel_hashes)
 
 
+async def check_hermes(page, root, audit, zh):
+    links = page.locator('#specialist-rows a[href="#hermes-audit"]')
+    assert await links.count() == 2
+    await links.first.focus()
+    await links.first.press("Enter")
+    panel = page.locator("#hermes-audit")
+    assert await panel.evaluate("e => e.open && !e.hidden")
+    assert ("原成绩不变" if zh else "Scores unchanged") in await panel.inner_text()
+    tau = audit["tau"]
+    summary = await page.locator("#hermes-tau").inner_text()
+    for value in (
+        "{}",
+        str(tau["empty_calls"]),
+        str(tau["simulator_empty"]),
+        f"{tau['reward']}/{tau['episodes']}",
+    ):
+        assert value in summary
+    up = audit["upstream"]
+    upstream = page.locator("#hermes-upstream")
+    assert (
+        await upstream.locator(
+            f'a[href="https://github.com/vllm-project/vllm/pull/{up["pr"]}"]'
+        ).count()
+        == 1
+    )
+    assert (
+        f"{up['stable_pass']}/{sum(up['chunk_counts'])}" in await upstream.inner_text()
+    )
+    tb = audit["toolbench"]
+    assert str(tb["id"]) in await page.locator("#hermes-task").inner_text()
+    rows = await page.locator("#hermes-steps tr").all()
+    for step, row in zip(tb["steps"], rows, strict=True):
+        cells = await row.locator("td").all_text_contents()
+        assert cells[0] == f"{step['inputs']} / {step['outputs']}"
+        if step["raw_valid"]:
+            assert cells[2] == cells[3] == ("解析成功" if zh else "Parsed")
+        else:
+            assert str(step["literal_lf"]) in cells[1]
+            assert str(step["stream_chars"]) in cells[2]
+            assert ("无工具调用" if zh else "no call") in cells[3]
+            assert (
+                str(step["replay_stream_chars"])
+                in await page.locator("#hermes-replay").inner_text()
+            )
+    grade = tb["grades"]["historic"]
+    assert (
+        f"{grade['exact_hits']}/{grade['tool_steps']}"
+        in await page.locator("#hermes-score").inner_text()
+    )
+    table = "downloads/reproduction/hermes_diagnostics.csv"
+    checksum = hashlib.sha256((root / table).read_bytes()).hexdigest()
+    assert (
+        await page.locator("#hermes-download").get_attribute("href")
+        == f"./{table}?sha256={checksum}"
+    )
+    assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    await panel.locator("summary").press("Enter")
+    assert not await panel.evaluate("e => e.open")
+
+
 async def check_specialists(page, root, coverage, key):
     rows = coverage["specialist"]
     jump = page.locator("#specialist-jump")
@@ -199,6 +259,8 @@ async def check_specialists(page, root, coverage, key):
         + hashlib.sha256(data).hexdigest()
     )
     assert await page.locator("#specialist-download").get_attribute("href") == link
+    if "hermes_audit" in coverage:
+        await check_hermes(page, root, coverage["hermes_audit"], key == "note_zh")
     for status in ("unsupported", "measured"):
         await page.select_option("#specialist-filter", status)
         assert await cards.count() == sum(r["status"] == status for r in rows)

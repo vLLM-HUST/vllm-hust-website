@@ -103,6 +103,26 @@ body[data-page="reproduce"] .repro .eyebrow { color: var(--sea); font: 700 13px/
 #specialist .audit-controls { align-items: center; gap: 14px 24px; }
 #specialist .audit-controls label { max-width: 240px; }
 #specialist-download { align-self: flex-end; padding-block: 9px; font-size: 14px; }
+#hermes-audit {
+    margin-top: 14px; padding: 14px clamp(14px,2vw,22px);
+    border: 1px solid var(--stroke); border-radius: 14px;
+    background: var(--surface); scroll-margin-top: 95px; overflow-wrap: anywhere;
+}
+#hermes-title { font-size: 16px; font-weight: 700; }
+#hermes-audit h4 { font-size: 16px; margin: 0; color: var(--fg); }
+#hermes-audit p { font-size: 14px; line-height: 1.7; max-width: none; margin-top: 8px; }
+#hermes-audit .hermes-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin: 18px 0; }
+#hermes-toolbench { border-top: 1px solid var(--stroke); padding-top: 16px; }
+#hermes-toolbench table { margin: 12px 0; }
+#coverage #hermes-toolbench :is(th,td) { min-width: 0; text-align: left; white-space: normal; }
+#hermes-toolbench #hermes-score { border-left: 3px solid var(--sea); background: var(--wash); padding: 10px 14px; }
+#hermes-audit a, #specialist-rows a { display: inline-block; margin: 10px 16px 0 0; font-size: 14px; }
+@media(max-width: 840px) {
+    #hermes-audit .hermes-pair { grid-template-columns: minmax(0,1fr); }
+    #hermes-toolbench #hermes-steps tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #hermes-toolbench #hermes-steps th { background: var(--back); }
+    #hermes-steps th::before { content: attr(data-unit) " "; }
+}
 #specialist-rows { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-top: 12px; }
 #specialist-rows article { padding: clamp(14px,2vw,22px); border-radius: 14px; overflow-wrap: anywhere; }
 #specialist-rows header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }

@@ -300,6 +300,7 @@ def calculate(root):
         "validation": validation,
         "serving": serving,
         "specialist": service["specialist"](data, serving),
+        "hermes_diagnostics": service["hermes_diagnostics"](data),
         "serving_history": service["history"](data),
         "leaderboard": leaderboards(data),
         "trials": trials(data),

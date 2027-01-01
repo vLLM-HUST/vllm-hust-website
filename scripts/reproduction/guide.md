@@ -73,6 +73,39 @@ CSV。可以重复运行。若文件不一致，原文件会保留，请在新�
   逐项列出已发布指标，未重新评定参榜资格。trials 保留失败记录。
 - 其他归档由清单逐文件核对，未逐项重做统计。所有检查均为离线核对，不能证明硬件资格或推理可重复性。
 
+## 14B 工具调用复核 · 14B tool call diagnostics
+
+复核日期见 data/serving-coverage-v1.json 的 hermes_audit。以下数据只用于诊断。原有正式成绩、专项成绩和计时均保留。
+
+@HERMES@
+
+**τ² 空参数。** vLLM 0.18.0 的
+[Hermes 流式分支](https://github.com/vllm-project/vllm/blob/v0.18.0/vllm/tool_parsers/hermes_tool_parser.py#L385-L410)
+按真假值判断参数，显式空对象 `{}` 会被跳过。采集端未收到任何参数片段时只留下空串，τ² 严格解码 JSON 时中断。最终批次仅将零字节参数转为 `{}`。 两次误用模拟用户工具
+`run_speed_test` 仍记为错误。前两批中断请求不计分。历史回执缺逐帧内容和生成 token ID，无法逐次确认模型是生成了空对象还是漏写了参数键，也不能据此推断无适配时的完整成绩。
+
+**上游修复。** [vLLM #38168](https://github.com/vllm-project/vllm/pull/38168) 重写了增量处理，按参数文本长度传递差量。0.18.0
+和 0.18.1 使用旧逻辑。0.19.0、0.30.0 及核验时的
+[0.36.0](https://github.com/vllm-project/vllm/blob/770a0d5eab903ce8c34f7fd24334cb190dabae94/vllm/tool_parsers/hermes_tool_parser.py#L174-L202)
+和
+[main](https://github.com/vllm-project/vllm/blob/04eaaa35cab637a65c5d659ab188c4c0a61fe6c7/vllm/tool_parsers/hermes_tool_parser.py#L174-L202)
+已包含修复。上表的分片对照覆盖无参、有参及两种调用顺序。仅在 CPU 验证解析器，简化外围依赖，未重测新版推理性能。
+
+**ToolBench 第 608 题。** 在另一张同型号 910B2 上用原 0.18.0 配置重放五个历史前缀。每步各跑流式和非流式，输入和生成 token ID 逐步一致。
+前三步解析正常。后两步生成的 `Finish` 参数字符串包含未转义的换行，均正常结束。流式仅保留非法参数前缀，非流式回退为普通文本。
+这两步各额外重发一次原请求，再绕过解析器直接补全一次。直接补全生成的 token ID 与两条聊天路径相同，说明非法 JSON 已出现在模型输出中。 0.36.0
+的解析器离线回放保留更多字符，仍无法得到合法参数。单独把换行转义为 `\n` 后，两步在两版本、两模式均可解析。 第 4 步提前选择 `Finish`，第 5
+步才应结束。单独转义只增加有效提交和终止模式匹配，不能证明答案正确。
+
+**复算。** results/hermes_diagnostics.csv 每行一个前缀，step 从 1 开始，log_index 从 0 开始。 inputs、outputs
+为每次请求的输入、生成 token 数，分别乘 requests 后汇总。stream 和 nonstream 是服务实际返回的解析状态，replay 指新版解析器回放。
+参数长度以字符计，空白代表没有相应调用或未做该项对照。
+
+`stream_historical_fields_match`（JSON 中为 `historical_fields_match`）及
+`nonstream_historical_fields_match` 分别比对本次流式、非流式与历史流式的工具名、参数、文本、停止原因和用量。流式五步均一致，非流式仅前三步一致。历史流式未存生成
+token ID，逐 token 对照仅限本次重放。 脚本比对本次配对的 token 摘要、历史用量和专项计数，按两种模式核对原三题汇总，另外两题沿用原回执。
+逐帧原文、生成序列和题面未随包公开。离线可复核汇总关系，不能据此重建原文或独立判分。
+
 ## Offline use
 
 Extract the entire archive into an empty, writable directory. Run the command above next to
@@ -123,5 +156,36 @@ to the latest end, including errors and gaps. Request success is 100 × success 
 averages first output minus start over successful calls. For successful calls with two or more
 output tokens, compute (end − first output) / (output tokens − 1) per call, then average those
 values for TPOT. Both latency metrics are converted to milliseconds.
+
+### 14B tool calls
+
+See the bilingual table above and `hermes_audit` in data/serving-coverage-v1.json. In vLLM 0.18.0,
+Hermes skipped explicit empty objects while streaming. With no argument delta, the collector
+retained an empty string and the τ² JSON decoder failed. Only zero-byte arguments were mapped to
+`{}`. The two agent attempts to use a simulator-only tool remained errors. Aborted batches were
+excluded. The historical archive lacks raw frames and token IDs, so the original model may also have
+omitted the argument key in individual calls. The upstream length-based fix in #38168 is present in
+0.19.0, 0.30.0, 0.36.0 and the checked main revision. The chunk tests cover four legal call patterns
+on CPU with simplified dependencies. They do not measure inference performance.
+
+For ToolBench 608, each row of results/hermes_diagnostics.csv pairs two chat modes on one archived
+prefix using the original 0.18.0 configuration on another 910B2. Both modes produced identical token
+IDs. Steps 1–3 parsed normally. At steps 4 and 5 the model already emitted unescaped line feeds in
+`Finish` arguments. Streaming truncated the malformed text and non-streaming returned plain text.
+Each of those steps also had an original-request repeat and a direct completion bypassing the
+parser. The direct output token IDs matched both chat modes. Offline 0.36.0 replay retained more
+characters but still failed to parse. Escaping line feeds alone restored parsing, but the fourth
+step still finished too early. A valid submission does not establish answer correctness.
+
+The CSV fields `stream_historical_fields_match` (JSON `historical_fields_match`) and
+`nonstream_historical_fields_match` compare each mode against the archived stream. Tool name,
+arguments, text, stop reason and usage agreed on all five streaming steps and only the first three
+non-streaming steps. The archive lacks generated token IDs. Token equality refers only to this
+replay.
+
+Multiply inputs and outputs by requests per row and sum. Blank cells denote absent calls or controls
+that were not run. The verifier checks paired digests, historical token counts and aggregate grades
+with the other two G1 cases held fixed. Raw text and token sequences are excluded. All scores and
+timings are unchanged.
 
 Benchmark revision · @REVISION@

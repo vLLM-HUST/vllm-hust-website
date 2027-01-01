@@ -653,6 +653,179 @@ def specialist(data, serving):
     return rows
 
 
+def check_empty_calls(audit, run, original):
+    """Reconcile both τ² roles, the adapter scope and the CPU parser controls."""
+    tau = audit["tau"]
+    old = original["empty_arguments_14b"]
+    check(
+        tau["tool"] == "run_speed_test"
+        and tau["responses"] == run["calls"] + run["simulator_calls"]
+        and 0 < tau["empty_responses"] <= tau["with_calls"] <= tau["responses"]
+        and tau["empty_responses"] <= tau["empty_calls"]
+        and tau["with_calls"] - tau["empty_responses"] <= tau["nonempty"]
+        and tau["empty_calls"] + tau["nonempty"] == tau["calls"]
+        and tau["empty_calls"] == tau["simulator_empty"] + tau["agent_errors"]
+        and tau["simulator_empty"] == old["empty_schema"]
+        and tau["agent_errors"] == old["undeclared"]
+        and 0 < tau["parameterless_tools"] <= tau["simulator_empty"]
+        and old["with_fields"] == 0
+        and tau["excluded"] == old["aborted_batches"]
+        and tau["raw_frames_saved"] is False,
+        "τ² empty argument accounting",
+    )
+    check(
+        tau["episodes"] == len(run["task_rows"])
+        and tau["reward"] == run["counts"]["reward"]
+        and 1 <= tau["episode"] <= tau["episodes"]
+        and run["task_rows"][tau["episode"] - 1][2] == 0,
+        "τ² preserved errors and reward",
+    )
+    cpu = audit["upstream"]
+    chunks = cpu["chunk_counts"]
+    check(
+        len(chunks) == 4
+        and whole(*chunks)
+        and min(chunks) > 0
+        and cpu["stable_pass"] == cpu["main_pass"] == sum(chunks)
+        and cpu["stable"] in cpu["fixed"]
+        and set(cpu["legacy"]).isdisjoint(cpu["fixed"])
+        and all(
+            re.fullmatch("[0-9a-f]{40}", cpu[k])
+            for k in ("stable_commit", "main_commit", "merge_commit", "hermes_blob")
+        ),
+        "Hermes CPU parser controls",
+    )
+
+
+def check_hermes_step(row, index, call, limit):
+    """Compare replay token digests and archived lengths. No historic token IDs."""
+    check(
+        row["step"] == index
+        and call[3:6] == [row["inputs"], row["outputs"], 1]
+        and 0 < row["outputs"] < limit
+        and row["historical_fields_match"] is True
+        and row["nonstream_historical_fields_match"] is row["raw_valid"]
+        and row["eos"] is True
+        and row["closed"] is True,
+        "ToolBench archived usage and completion",
+    )
+    for part in ("prompt", "generated"):
+        digest = row[f"stream_{part}_sha256"]
+        check(
+            sig(digest)
+            and digest == row[f"nonstream_{part}_sha256"]
+            and row[f"{part}_match"] is True,
+            f"ToolBench {part} token digests",
+        )
+    check(
+        whole(row["literal_lf"], row["stream_chars"], row["replay_stream_chars"])
+        and row["raw_valid"] is (row["literal_lf"] == 0)
+        and row["stream"] == row["replay_stream"]
+        and row["nonstream"] == row["replay_nonstream"],
+        "ToolBench parser replay",
+    )
+    if row["raw_valid"]:
+        size = row["stream_chars"]
+        check(
+            row["stream"] == row["nonstream"] == "parsed"
+            and 0 < size == row["nonstream_chars"] == row["replay_stream_chars"]
+            and row["plain_match"] is None
+            and row["plain_generated_sha256"] is None
+            and row["escape_pass"] is None,
+            "ToolBench valid call",
+        )
+        return 2  # streaming and non-streaming
+    check(
+        row["stream"] == "malformed_arguments"
+        and row["nonstream"] == "no_call"
+        and row["nonstream_chars"] is None
+        and 0 < row["stream_chars"] < row["replay_stream_chars"]
+        and row["plain_match"] is True
+        and row["plain_generated_sha256"] == row["stream_generated_sha256"]
+        and row["escape_pass"] == 4,  # two parser versions × two modes
+        "ToolBench invalid call and escape control",
+    )
+    return 4  # also the archived request and direct completion
+
+
+def hermes_diagnostics(data):
+    """Rebuild the diagnostic rows without adding requests to official results."""
+    doc = json.loads((data / REPORT).read_bytes())
+    audit = doc.get("hermes_audit")
+    check(
+        audit
+        and audit["schema"] == 1
+        and audit["model"] == "14b"
+        and audit["scores_changed"] is False,
+        "Hermes audit scope",
+    )
+    runs = {r["dataset"]: r for r in doc["specialist"] if r["model"] == audit["model"]}
+    protocol = doc["specialist_protocol"]
+    check_empty_calls(audit, runs["tau2-bench"], protocol["tau"])
+    trial = audit["toolbench"]
+    run = runs["toolbench"]
+    tasks = run["task_rows"]
+    steps = trial["steps"]
+    check(
+        trial["id"] == 608
+        and [r[0] for r in tasks] == protocol["tool"]["query_ids"]
+        and trial["version"] in audit["upstream"]["legacy"]
+        and trial["max_tokens"] == protocol["tool"]["max_output"],
+        "ToolBench diagnostic protocol",
+    )
+    pos = protocol["tool"]["query_ids"].index(trial["id"])
+    start = sum(t[1] + 1 for t in tasks[:pos])
+    calls = sorted(run["requests"], key=lambda t: t[0])
+    check(
+        len(steps) == tasks[pos][1] + 1
+        and sum(not r["raw_valid"] for r in steps)
+        == run["termination"]["malformed_arguments"]
+        and all(r["raw_valid"] for r in steps[:-2])
+        and not any(r["raw_valid"] for r in steps[-2:]),
+        "ToolBench steps and terminal call",
+    )
+    rows = []
+    for index, step in enumerate(steps, 1):
+        n = check_hermes_step(
+            step, index, calls[start + index - 1], trial["max_tokens"]
+        )
+        rows.append(
+            dict(
+                model=audit["model"],
+                query_id=trial["id"],
+                step=index,
+                log_index=index - 1,
+                requests=n,
+                total_inputs=n * step["inputs"],
+                total_outputs=n * step["outputs"],
+                stream_historical_fields_match=step["historical_fields_match"],
+                **{
+                    k: v
+                    for k, v in step.items()
+                    if k not in {"step", "historical_fields_match"}
+                },
+            )
+        )
+    for key in ("requests", "total_inputs", "total_outputs"):
+        check(sum(r[key] for r in rows) == trial[key], "ToolBench diagnostic " + key)
+    grades = trial["grades"]
+    base = grades["historic"]
+    escaped = dict(base)
+    for field in ("finish_with_answer", "finish_mode_match"):
+        escaped[field] += 1
+    check(
+        grades["stream"] == grades["nonstream"] == base
+        and grades["only_escape"] == escaped
+        and all(base[key] == value for key, value in run["counts"].items())
+        and base["tasks"] == len(tasks)
+        and base["requests"] == run["calls"]
+        and base["ok"] == run["success"]
+        and base["errors"] == run["calls"] - run["success"],
+        "ToolBench preserved grades and isolated escape control",
+    )
+    return rows
+
+
 def verify_sessions(data):
     """Check that each new client belongs to one verified service session."""
     doc = json.loads((data / REPORT).read_bytes())

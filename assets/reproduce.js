@@ -136,6 +136,130 @@
     return expected.size===0;
   }
 
+  function verifiedHermes(doc) {
+    const diagnostic = doc.hermes_audit;
+    if (diagnostic?.schema!==1 || diagnostic.model!=='14b' || diagnostic.scores_changed!==false) return false;
+    const {tau:t,upstream:u,toolbench:b} = diagnostic;
+    const source = dataset => doc.specialist.find(r=>r.dataset===dataset && r.status==='measured' && r.model===diagnostic.model);
+    const telecom = source('tau2-bench'), tools = source('toolbench');
+    const count = n => Number.isSafeInteger(n) && n>=0;
+    const date = s => typeof s==='string' && /^\d{4}-\d\d-\d\d$/.test(s);
+    const version = s => typeof s==='string' && /^\d+\.\d+\.\d+$/.test(s);
+    const commit = s => typeof s==='string' && /^[a-f0-9]{40}$/.test(s);
+    if (!t || !u || !b || !telecom || !tools || t.raw_frames_saved!==false ||
+        ![t.calls,t.empty_calls,t.simulator_empty,t.nonempty,t.agent_errors,t.reward,t.episodes].every(count) ||
+        t.empty_calls!==t.simulator_empty+t.agent_errors || t.calls!==t.empty_calls+t.nonempty ||
+        t.tool!=='run_speed_test' || t.reward!==telecom.counts?.reward || t.episodes!==telecom.planned ||
+        !date(diagnostic.date) || !date(u.merged) || !count(u.pr) || !Array.isArray(u.legacy) || !Array.isArray(u.fixed) ||
+        !u.legacy.includes(b.version) || !u.fixed.includes(u.stable) || ![...u.legacy,...u.fixed].every(version) ||
+        ![u.stable_commit,u.main_commit].every(commit) || !Array.isArray(u.chunk_counts) ||
+        !u.chunk_counts.every(count) || !u.stable_pass || u.stable_pass!==u.main_pass ||
+        u.stable_pass!==u.chunk_counts.reduce((a,n)=>a+n,0)) return false;
+    const g = b.grades?.historic, escaped = b.grades?.only_escape;
+    if (!count(b.id) || !count(b.max_tokens) || !count(b.requests) || !Array.isArray(b.steps) || b.steps.length!==5 ||
+        b.requests!==2*b.steps.length+2*b.steps.filter(r=>r?.raw_valid===false).length ||
+        !Array.isArray(tools.task_rows) || !tools.task_rows.some(row=>row?.[0]===b.id && row[1]===b.steps.length-1) ||
+        !g || g.tasks!==tools.planned || !count(escaped?.finish_with_answer) || escaped.tasks!==g.tasks ||
+        escaped.trajectory_and_finish!==g.trajectory_and_finish ||
+        !['name_hits','exact_hits','tool_steps','finish_with_answer','trajectory_and_finish'].every(key =>
+          count(g[key]) && g[key]===tools.counts?.[key] && g[key]===b.grades.stream?.[key] && g[key]===b.grades.nonstream?.[key])) return false;
+    const match = (a,b) => a===b && typeof a==='string' && /^[a-f0-9]{64}$/.test(a);
+    return b.steps.every((r,i) => r && r.step===i+1 && r.prompt_match===true && r.generated_match===true &&
+      match(r.stream_prompt_sha256,r.nonstream_prompt_sha256) && match(r.stream_generated_sha256,r.nonstream_generated_sha256) &&
+      r.historical_fields_match===true &&
+      [r.inputs,r.outputs,r.literal_lf,r.stream_chars,r.replay_stream_chars].every(count) &&
+      (i<b.steps.length-2
+        ? r.nonstream_historical_fields_match===true && r.raw_valid===true && r.stream==='parsed' && r.nonstream==='parsed' && r.nonstream_chars===r.stream_chars
+        : r.nonstream_historical_fields_match===false && r.raw_valid===false && r.literal_lf>0 && r.stream==='malformed_arguments' && r.nonstream==='no_call' &&
+          r.replay_stream===r.stream && r.replay_nonstream===r.nonstream && r.plain_match===true &&
+          match(r.stream_generated_sha256,r.plain_generated_sha256) && r.eos===true && r.closed===true && r.outputs<b.max_tokens && r.escape_pass===4));
+  }
+
+  const relevantToHermes = row => hasHermes && row.model===audit.hermes_audit.model &&
+    (row.dataset==='tau2-bench' || row.dataset==='toolbench');
+
+  function renderHermes(zh) {
+    const {date,model,tau:t,upstream:u,toolbench:b} = audit.hermes_audit;
+    const name = model.toUpperCase(), task = 'ToolBench #'+b.id;
+    $('hermes-title').textContent = zh
+      ? `${name} · τ² 空参数与 ${task} 流式对照 · 原成绩不变`
+      : `${name} · τ² empty arguments and ${task} streaming checks · Scores unchanged`;
+    $('hermes-tau').replaceChildren(
+      node('h4',zh?'τ² · 为什么会收到空字符串？':'τ² · Why was the argument string empty?'),
+      node('p',zh
+        ? `vLLM ${b.version} 的 Hermes 流式解析器把显式空对象 {} 当成尚无参数，跳过了参数片段。采集端拼接后留下空串，τ² 客户端按 JSON 解码时中断。非流式对照能返回 {}。`
+        : `In vLLM ${b.version}, streaming Hermes treated an explicit {} as absent and skipped the argument fragment. The collector retained an empty string, so the τ² client failed to decode JSON. Non-streaming returned {} in the control.`),
+      node('p',zh
+        ? `适配器仅将零字节参数转成 {}。${t.calls} 次工具调用中有 ${t.empty_calls} 次空串，含 ${t.simulator_empty} 次模拟用户的无参调用。代理误调用户侧工具 ${t.tool} 的 ${t.agent_errors} 次仍判错。复算得分 ${t.reward}/${t.episodes}。`
+        : `The adapter converted only zero-byte arguments to {}. Of ${t.calls} tool calls, ${t.empty_calls} had empty strings, including ${t.simulator_empty} parameterless simulator calls. The agent’s ${t.agent_errors} attempts to use the user-only ${t.tool} tool remained errors. Rescored reward ${t.reward}/${t.episodes}.`),
+      node('p',zh
+        ? '历史记录缺少逐帧原文和生成 token ID，无法证明每次空串都源于显式 {}。'
+        : 'The archive lacks raw frames and generated token IDs. The original input to the parser cannot be established for every empty string.'));
+    const link = (label,path) => {
+      const a = node('a',label+' ↗');
+      a.href = 'https://github.com/vllm-project/vllm/'+path;
+      return a;
+    };
+    const parser = ref => 'blob/'+ref+'/vllm/tool_parsers/hermes_tool_parser.py';
+    const total = u.chunk_counts.reduce((a,n)=>a+n,0);
+    $('hermes-upstream').replaceChildren(
+      node('h4',zh?'上游已修复显式空对象丢失':'Upstream fix for explicit empty objects'),
+      node('p',zh
+        ? `vLLM ${u.legacy.join('、')} 仍用旧逻辑。上游于 ${u.merged} 合入新版解析器，按参数文本长度发送增量，能保留 {}。${date} 已核对 ${u.fixed.join('、')} 及所列主分支提交。`
+        : `vLLM ${u.legacy.join(' and ')} used the old logic. The parser rewrite merged on ${u.merged}. It sends deltas by argument text length, preserving {}. Checks on ${date} covered ${u.fixed.join(', ')} and the linked main revision.`),
+      node('p',zh
+        ? `CPU 解析器测试中，${u.stable} 与主分支分别有 ${u.stable_pass}/${total}、${u.main_pass}/${total} 种分片与非流式一致。测试使用合法输入，未在 NPU 上重跑新版服务。缺少 arguments 字段和非法 JSON 需另行判断。`
+        : `In CPU parser tests, ${u.stable} matched non-streaming on ${u.stable_pass}/${total} chunkings and main on ${u.main_pass}/${total}. These tests used valid inputs. The newer service was not rerun on NPU. Missing arguments and invalid JSON require separate checks.`),
+      link('PR #'+u.pr,'pull/'+u.pr),
+      link('v'+b.version,parser('v'+b.version)),
+      link('v'+u.stable,parser(u.stable_commit)),
+      link('main · '+u.main_commit.slice(0,7),parser(u.main_commit)));
+    const issues = b.steps.filter(r=>!r.raw_valid);
+    const matches = b.steps.length+'/'+b.steps.length;
+    const same = b.steps.filter(r=>r.nonstream_historical_fields_match).length;
+    $('hermes-task').textContent = task+(zh?' · 模型生成了未转义的换行':' · The model emitted unescaped line breaks');
+    $('hermes-method').textContent = zh
+      ? `在同型号的另一张 NPU 上，用 vLLM ${b.version} 重放存档前缀。含额外复跑和直接补全，共 ${b.requests} 次诊断请求。流式与非流式的输入及生成 token ID 逐一相同（${matches}）。历史流式回执未保存 token ID。按留存字段核对，本次流式全部匹配（${matches}），非流式仅前 ${same} 步匹配（${same}/${b.steps.length}）。异常步骤绕过解析器直接补全，生成 ID 仍相同，JSON 字符串中已有未转义的换行。`
+      : `On another NPU of the same type, vLLM ${b.version} replayed archived prefixes. The ${b.requests} diagnostic requests include repeats and direct completions. Streaming and non-streaming input and output token IDs matched exactly (${matches}). The archived stream lacks token IDs. Streaming matched all saved fields on every step (${matches}). Non-streaming did so only on the first ${same} steps (${same}/${b.steps.length}). Direct completion bypassed the parser on the affected steps and produced identical IDs with unescaped line breaks inside JSON strings.`;
+    const headings = zh
+      ? ['步骤','输入 / 生成 token','原始 JSON','流式','非流式']
+      : ['Step','Input / output tokens','Raw JSON','Streaming','Non-streaming'];
+    $('hermes-head').replaceChildren(...headings.map(title=>node('th',title)));
+    $('hermes-steps').replaceChildren(...b.steps.map(r=>{
+      const tr = node('tr'), th = node('th',r.step);
+      th.scope = 'row';
+      th.dataset.unit = headings[0];
+      const parsed = zh?'解析成功':'Parsed';
+      const values = [
+        r.inputs+' / '+r.outputs,
+        r.raw_valid ? (zh?'合法':'Valid') : (zh?`${r.literal_lf} 个未转义换行`:`${r.literal_lf} unescaped LFs`),
+        r.stream==='parsed' ? parsed : (zh?`Finish 参数被截短至 ${r.stream_chars} 个字符，解析失败`:`Finish cut to ${r.stream_chars} characters, invalid`),
+        r.nonstream==='parsed' ? parsed : (zh?'普通文本，无工具调用':'Plain text, no call')
+      ];
+      tr.append(th,...values.map((value,i)=>{
+        const td = node('td',value);
+        td.dataset.unit = headings[i+1];
+        return td;
+      }));
+      return tr;
+    }));
+    const chars = issues.map(r=>r.replay_stream_chars).join(zh?'、':' and ');
+    const passed = issues.reduce((a,r)=>a+r.escape_pass,0);
+    $('hermes-replay').textContent = zh
+      ? `异常步骤均正常结束，未达到 ${b.max_tokens} token 上限。用 ${u.stable} 在 CPU 回放，流式分别保留 ${chars} 个参数字符，JSON 仍非法，非流式仍无调用。仅转义换行后，两版两种模式共 ${passed}/${issues.length*4} 次解析成功。这只验证格式。`
+      : `The affected steps ended normally below the ${b.max_tokens}-token limit. In CPU replay, ${u.stable} streamed ${chars} argument characters respectively, still invalid. Non-streaming still returned no call. Escaping just the line breaks restored parsing in ${passed}/${issues.length*4} checks across both versions and modes. This tests syntax only.`;
+    const g = b.grades.historic, escaped = b.grades.only_escape;
+    $('hermes-score').textContent = zh
+      ? `沿用其他题的原回执，原成绩与两种模式复算一致。工具名匹配 ${g.name_hits}/${g.tool_steps}，名称和参数严格匹配 ${g.exact_hits}/${g.tool_steps}，有效回答提交 ${g.finish_with_answer}/${g.tasks}，全轨迹匹配且提交回答 ${g.trajectory_and_finish}/${g.tasks}。第 ${issues[0].step} 步提前选择 Finish。仅转义换行可使有效提交变为 ${escaped.finish_with_answer}/${escaped.tasks}，全轨迹匹配且提交回答仍为 ${escaped.trajectory_and_finish}/${escaped.tasks}。此对照不计分，提交成功也不代表答案正确。`
+      : `With the other traces held fixed, both modes reproduced the original scores. Tool names matched on ${g.name_hits}/${g.tool_steps} steps and exact calls on ${g.exact_hits}/${g.tool_steps}. Valid submissions were ${g.finish_with_answer}/${g.tasks}, full matches with answers ${g.trajectory_and_finish}/${g.tasks}. Step ${issues[0].step} chose Finish too early. Escaping line breaks alone would yield ${escaped.finish_with_answer}/${escaped.tasks} valid submissions and still ${escaped.trajectory_and_finish}/${escaped.tasks} full matches with answers. The control is excluded from scoring. Submission does not establish answer correctness.`;
+    const table = kit.tables['hermes_diagnostics.csv'], download = $('hermes-download');
+    download.hidden = !Number.isSafeInteger(table?.bytes) || table.bytes<=0 || !/^[a-f0-9]{64}$/.test(table.sha256);
+    if (!download.hidden) {
+      download.href = './downloads/reproduction/hermes_diagnostics.csv?sha256='+table.sha256;
+      download.textContent = zh?'下载诊断对照 · CSV':'Download diagnostic checks · CSV';
+    }
+  }
+
   function specialistCard(row, names, labels, zh) {
     const card = node('article');
     const {model,dataset,status} = row;
@@ -145,6 +269,14 @@
     const note = node('p',zh ? row.note_zh : row.note);
     note.className = 'specialist-note';
     card.append(title,note);
+    if (relevantToHermes(row)) {
+      const link = node('a',dataset==='tau2-bench'
+        ? (zh?'空参数原因与上游修复':'Empty arguments and the upstream fix')
+        : 'ToolBench #'+audit.hermes_audit.toolbench.id+(zh?' 流式与非流式对照':' streaming vs. non-streaming'));
+      link.href = '#hermes-audit';
+      link.addEventListener('click',()=>{ $('hermes-audit').open=true; });
+      card.append(link);
+    }
     if (status==='unsupported') {
       const profile = node('p',row.profile);
       profile.className = 'specialist-profile fine';
@@ -185,7 +317,7 @@
     return card;
   }
 
-  let hasSpecialists = false;
+  let hasSpecialists = false, hasHermes = false;
   function showSpecialists(selectedRows,names,zh) {
     const active = $('audit-filter').value==='specialist';
     const section = $('specialist');
@@ -223,6 +355,9 @@
       ? (zh?'当前 '+rows.length+' 组 · 已实测 '+measured+' 组 · 模型不支持 '+(rows.length-measured)+' 组'
            :rows.length+' groups · '+measured+' measured · '+(rows.length-measured)+' unsupported')
       : (zh?'没有匹配的专项。请调整筛选条件或搜索词。':'No matching specialist groups. Change the filters or search term.');
+    const panel = $('hermes-audit');
+    panel.hidden = !rows.some(relevantToHermes);
+    if (!panel.hidden) renderHermes(zh);
     $('specialist-rows').replaceChildren(...rows.map(row=>specialistCard(row,names,labels,zh)));
     $('specialist-method').textContent = zh?'专项服务指标如何计算':'How specialist service metrics are calculated';
     $('specialist-formulas').textContent = zh
@@ -319,6 +454,10 @@
       const value = query.get(key);
       el.value = Array.from(el.options).some(o=>o.value===value) ? value : 'all';
     }
+    if (location.hash==='#hermes-audit' && hasHermes) {
+      $('audit-filter').value = 'specialist';
+      $('hermes-audit').open = true;
+    }
     $('audit-query').value = query.get('dataset') || '';
     showAudit();
   }
@@ -347,6 +486,7 @@
       if (doc.schema!=='serving-coverage/v1' || doc.groups.length*doc.metrics.length!==kit.checks.rows.serving ||
           !(kit.tables && kit.tables['serving.csv'])) throw Error('Invalid coverage');
       hasSpecialists=verifiedSpecialists(doc,kit.tables['specialist.csv']);
+      hasHermes=hasSpecialists && verifiedHermes(doc);
       audit=doc;
       displayKit();
       readAuditLocation();
@@ -376,6 +516,12 @@
       : 'After review, ' + states.passed + ' paired, ' + states.baseline_only + ' control-only, ' + (states.not_tested || 0) + ' still untested, ' + states.not_applicable + ' inapplicable and ' + (states.restricted || 0) + ' restricted. See validation_archive.csv for the original cells. Linked measurements are shared.';
     if (hasSpecialists) {
       $('kit-scope').append(zh ? ' 专项结果另见 specialist.csv。' : ' See specialist.csv for separate task results.');
+    }
+    if (hasHermes && kit.tables['hermes_diagnostics.csv']) {
+      const task = 'ToolBench #' + audit.hermes_audit.toolbench.id;
+      const link = node('a', audit.hermes_audit.model.toUpperCase() + (zh ? ' τ² 空参数与 ' + task + ' 流式对照' : ' τ² empty arguments and ' + task + ' streaming checks'));
+      link.href = './reproduce.html?resolution=specialist#hermes-audit';
+      $('kit-scope').append(' ', link, zh ? ' 见 hermes_diagnostics.csv 和 README.md。' : ' · See hermes_diagnostics.csv and README.md.');
     }
     for (const id of ['kit-download','kit-alt']) {
       $(id).textContent = text('download') + ' · ' + mib;
@@ -497,7 +643,8 @@
     const current = $('record-list').querySelector('[aria-current="true"]');
     if (current) $('record-list').scrollTop = current.offsetTop - $('record-list').offsetTop;
     if (location.hash === '#offline') $('offline').scrollIntoView();
-    else if (location.hash === '#coverage') $('coverage').scrollIntoView();
+    else if (location.hash === '#hermes-audit' && !$('hermes-audit').hidden) $('hermes-audit').scrollIntoView();
+    else if (location.hash === '#coverage' || location.hash === '#hermes-audit') $('coverage').scrollIntoView();
     else if (location.search && selected && matchMedia('(max-width:840px)').matches) {
       $('record').scrollIntoView({block:'start'});
     }
