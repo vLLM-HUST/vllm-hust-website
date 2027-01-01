@@ -114,6 +114,41 @@ def tau14_summary(a):
     )
 
 
+def followup_guide(guide, coverage):
+    """Render the upstream table only for publications containing this follow-up."""
+    before, start, rest = guide.partition("@FOLLOWUP_BEGIN@")
+    section, end, after = rest.partition("@FOLLOWUP_END@")
+    require(start and end, "Missing follow-up section boundaries")
+    if "hermes_followup" not in coverage:
+        return before.rstrip() + "\n\n" + after.lstrip()
+    evidence = coverage["hermes_followup"]
+    steps = evidence["intervals"]
+    n = evidence["targets"]
+    cases = evidence["token_splits"] + len(steps)
+    intro = [
+        f"{evidence['date']} · {evidence['requests']} 个请求 / requests · {n} 次目标调用 / target calls",
+        "",
+        f"去掉 EOS 后的 token 数 / Tokens excluding EOS · {evidence['response_tokens'] - 1}",
+        "",
+        f"二分切点 / Two-part splits · {evidence['token_splits']}　步长 / Strides · {', '.join(map(str, steps))}",
+        "",
+        f"| 解析器 / Parser | 提交 / Commit | 流式空对象 / Stream {{}} | 非流式空对象 / Full {{}} | 第 {evidence['call']} 次参数字节 / Bytes | 分片成功 / Recovered |",
+        "| --- | --- | ---: | ---: | ---: | ---: |",
+    ]
+    for r in evidence["runs"]:
+        intro.append(
+            f"| {r['ref']} | {r['revision'][:12]} | {r['stream_empty']}/{n} "
+            f"| {r['nonstream_empty']}/{n} | {r['bytes53']} | {r['chunks_ok']}/{cases} |"
+        )
+    return (
+        before.rstrip()
+        + "\n\n"
+        + section.strip().replace("@FOLLOWUP_TABLE@", "\n".join(intro))
+        + "\n\n"
+        + after.lstrip()
+    )
+
+
 def write_guide(dest, info):
     rows = json.loads((dest / "records.json").read_bytes())["records"]
     lines = [
@@ -153,6 +188,7 @@ def write_guide(dest, info):
         .replace("@TAU14@", tau14_summary(coverage["tau14_retest"]))
         .replace("@REVISION@", info["publication"])
     )
+    guide = followup_guide(guide, coverage)
     require(COMMAND in guide, "Keep the documented command in sync")
     (dest / "README.md").write_bytes(guide.encode())
 
@@ -314,7 +350,7 @@ def build(site, bench, policy):
         )
         out.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(target, out / ZIP)
-        for name in (
+        tables = [
             "serving.csv",
             "specialist.csv",
             "hermes_diagnostics.csv",
@@ -322,7 +358,10 @@ def build(site, bench, policy):
             "tau14_tasks.csv",
             "validation.csv",
             "validation_archive.csv",
-        ):
+        ]
+        if "hermes_followup" in info["checks"]["rows"]:
+            tables.append("hermes_followup.csv")
+        for name in tables:
             contents = (test / "results" / name).read_bytes()
             meta.setdefault("tables", {})[name] = {
                 "bytes": len(contents),

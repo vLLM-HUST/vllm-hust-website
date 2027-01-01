@@ -214,7 +214,7 @@ async def check_hermes(page, root, audit, zh):
     assert not await panel.evaluate("e => e.open")
 
 
-async def check_tau14(page, root, data, zh):
+async def check_tau14(page, root, data, zh, followup):
     panel = page.locator("#tau14-retest")
     link = page.locator('#specialist-rows a[href="#tau14-retest"]')
     assert await link.count() == 1
@@ -281,6 +281,27 @@ async def check_tau14(page, root, data, zh):
             await page.locator(f"#tau14-{kind}-download").get_attribute("href")
             == f"./{path}?sha256={sha}"
         )
+    if followup:
+        assert await page.locator("#hermes-followup").is_visible()
+        assert f"{bad['id']}" in await page.locator("#followup-title").inner_text()
+        n = followup["targets"]
+        chunks = followup["token_splits"] + len(followup["intervals"])
+        rows = await page.locator("#followup-runs tr").all()
+        for row, run in zip(rows, followup["runs"], strict=True):
+            assert await row.locator("th, td").all_text_contents() == [
+                run["ref"],
+                run["revision"][:8],
+                f"{run['stream_empty']}/{n}",
+                str(run["bytes53"]),
+                f"{run['chunks_ok']}/{chunks}",
+                f"{run['nonstream_empty']}/{n}",
+            ]
+        path = "downloads/reproduction/hermes_followup.csv"
+        sha = hashlib.sha256((root / path).read_bytes()).hexdigest()
+        assert (
+            await page.locator("#hermes-followup-download").get_attribute("href")
+            == f"./{path}?sha256={sha}"
+        )
     for summary in ("tau14-calls-title", "tau14-task-title", "tau14-title"):
         await page.locator("#" + summary).press("Enter")
     assert not await panel.evaluate("e => e.open")
@@ -334,7 +355,13 @@ async def check_specialists(page, root, coverage, key):
     if "hermes_audit" in coverage:
         await check_hermes(page, root, coverage["hermes_audit"], key == "note_zh")
     if "tau14_retest" in coverage:
-        await check_tau14(page, root, coverage["tau14_retest"], key == "note_zh")
+        await check_tau14(
+            page,
+            root,
+            coverage["tau14_retest"],
+            key == "note_zh",
+            coverage.get("hermes_followup"),
+        )
     for status in ("unsupported", "measured"):
         await page.select_option("#specialist-filter", status)
         assert await cards.count() == sum(r["status"] == status for r in rows)

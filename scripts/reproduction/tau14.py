@@ -266,6 +266,114 @@ def verify_calls(a, old):
     return rows
 
 
+def followup(evidence, calls, upstream):
+    """Join parser-only observations to the original response by call ID."""
+    target = next(c for c in calls if not c["closed"])
+    usable = target["tokens18"] - 1  # Remove EOS before varying chunk boundaries.
+    steps = evidence["intervals"]
+    check(
+        evidence["schema"] == 1
+        and evidence["model"] == "14b"
+        and evidence["frontend"] == "python"
+        and evidence["cpu_only"] is True
+        and evidence["scores_changed"] is False
+        and evidence["requests"] == len({c["request"] for c in calls})
+        and evidence["targets"] == len(calls)
+        and evidence["call"] == target["id"] == 53
+        and evidence["response_tokens"] == target["tokens18"]
+        and evidence["token_splits"] == usable - 1
+        and steps == [1, 2, 3, 5, 8, 16, usable],
+        "upstream replay scope and partition plan",
+    )
+    partitions = usable - 1 + len(steps)
+    missed = sum(c["nonstream18"] == "no_call" for c in calls)
+    rows = []
+    for run in evidence["runs"]:
+        kind = run["kind"]
+        candidate = kind == "candidate"
+        pr, ref = run["pr"], run["ref"]
+        check(
+            re.fullmatch("[0-9a-f]{40}", run["revision"])
+            and re.fullmatch("[0-9a-f]{40}", run["parser_blob"])
+            and (
+                (candidate and type(pr) is int and pr > 0 and ref == f"#{pr}")
+                or (
+                    pr is None
+                    and run["parser_blob"] == upstream["hermes_blob"]
+                    and (
+                        (kind == "main" and ref == "main")
+                        or (
+                            kind == "stable"
+                            and ref == "v" + upstream["stable"]
+                            and run["revision"] == upstream["stable_commit"]
+                        )
+                    )
+                )
+            ),
+            "Hermes parser provenance",
+        )
+        check(
+            counts(
+                *(
+                    run[k]
+                    for k in (
+                        "stream_empty",
+                        "stream_invalid",
+                        "nonstream_empty",
+                        "nonstream_missing",
+                        "chunks_ok",
+                        "chunks_invalid",
+                        "bytes53",
+                    )
+                )
+            )
+            and run["stream_empty"] + run["stream_invalid"] == len(calls)
+            and run["nonstream_empty"] + run["nonstream_missing"] == len(calls)
+            and run["nonstream_missing"] == missed
+            and run["chunks_ok"] + run["chunks_invalid"] == partitions,
+            "Hermes replay denominators",
+        )
+        # In this snapshot the candidates stop at the end of the arguments
+        # even for the malformed outer object. That is not validation of the call.
+        check(
+            run["bytes53"] == (len(b"{}") if candidate else target["bytes30"])
+            and run["stream_invalid"] == (0 if candidate else 1)
+            and run["chunks_ok"] == (partitions if candidate else 0)
+            and run["synthetic"]
+            == run["malformed_outer"]
+            == ("empty" if candidate else "invalid"),
+            "Hermes boundary and malformed-outer controls",
+        )
+        rows.append(
+            dict(
+                date=evidence["date"],
+                model=evidence["model"],
+                frontend=evidence["frontend"],
+                cpu_only=evidence["cpu_only"],
+                call=evidence["call"],
+                request=target["request"],
+                tool=target["tool"],
+                requests=evidence["requests"],
+                targets=len(calls),
+                response_tokens=evidence["response_tokens"],
+                non_eos_tokens=usable,
+                token_splits=usable - 1,
+                intervals=json.dumps(steps, separators=(",", ":")),
+                partitions=partitions,
+                **run,
+            )
+        )
+    check(
+        Counter(r["kind"] for r in rows) == {"main": 1, "stable": 1, "candidate": 2}
+        and len({r["revision"] for r in rows})
+        == len({r["ref"] for r in rows})
+        == len(rows)
+        and len({r["parser_blob"] for r in rows}) == len(rows) - 1,
+        "distinct upstream runs",
+    )
+    return rows
+
+
 def collect(data):
     doc = json.loads((data / "serving-coverage-v1.json").read_bytes())
     a = doc["tau14_retest"]
@@ -278,4 +386,9 @@ def collect(data):
     verify_runs(a, old, reference, doc["specialist_protocol"]["tau"])
     tasks = verify_tasks(a, reference)
     calls = verify_calls(a, old)
-    return {"tau14_tasks": tasks, "tau14_calls": calls}
+    result = {"tau14_tasks": tasks, "tau14_calls": calls}
+    if "hermes_followup" in doc:
+        result["hermes_followup"] = followup(
+            doc["hermes_followup"], calls, doc["hermes_audit"]["upstream"]
+        )
+    return result

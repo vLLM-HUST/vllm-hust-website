@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/site.css?v=benchmarks-ia-20261003-clarity2-20261025-nav-20261029&amp;ia=archive-20261217&amp;layout=20261217&amp;access=20261227&amp;guest=20261231&amp;records=20261231" />
   <link rel="stylesheet" href="./assets/subpages.css?v=site-structure-20260816-page-focus-20260901-clarity-20261024-public-pages-20261024&amp;ia=archive-20261217&amp;layout=20261217&amp;credits=20261218" />
+  <link rel="stylesheet" href="./assets/upstream-followup.css?v=20270101" />
 </head>
 <body data-page="achievements">
   <nav class="site-nav">
@@ -36,7 +37,7 @@
         <h1 id="achievements-title">Achievements</h1>
       </div>
     </section>
-    <p class="serving-plan-entry"><a id="serving-plan-link" href="./serving-plan.html">估算产能与成本 →</a></p>
+    <p class="serving-plan-entry"><a id="followup-jump" href="#upstream-followup">Upstream PR follow-up ↓</a> · <a id="serving-plan-link" href="./serving-plan.html">估算产能与成本 →</a></p>
     <div id="achievements-loading" class="loading-state">Loading achievements...</div>
     <div id="achievements-error" class="empty-state" style="display: none">Failed to load achievements data.</div>
     <div id="achievements-content" style="display: none">
@@ -64,6 +65,7 @@
           <dd><span lang="zh">双卡运行 35B 模型，从 15 个智能体中保留 10 个分支，两卡的 KV 和 GDN 状态检查均通过。56 道 MMLU-Pro 题中，直接推理答对 29 题，多智能体答对 27 题。另在 R11 上开展等时程序搜索，G4 与直接生成相比，15 组配对中 12 胜 3 平。</span><span lang="en">On two cards with a 35B model, KV and GDN checks passed after pruning 15 agents to 10 branches. Direct inference answered 29 of 56 MMLU-Pro questions correctly, compared with 27 for the multi-agent run. In a separate R11 program search with equal time budgets, G4 won 12 pairs and tied three against direct generation.</span> <a href="https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/tree/593e9e4e06eab786a383da02e0180a6d1c28bfd0/reports/swarmevolve-r11-20261210"><span lang="zh">程序搜索报告 ↗</span><span lang="en">Program search report ↗</span></a></dd>
         </dl>
       </section>
+      <section id="upstream-followup" class="content-panel" aria-labelledby="followup-title"></section>
       <section class="content-panel upstream-pr-panel" aria-labelledby="upstream-pr-title">
         <div class="section-head">
           <div>
@@ -100,6 +102,7 @@
     window.vllmHustPageDict = {
       en: {
         title: 'Achievements - vllm-hust',
+        'followup-jump': 'Upstream PR follow-up ↓',
         'serving-plan-link': 'Estimate capacity and cost →',
         'brand-tagline': 'Domestic-compute inference engine',
         'achievements-title': 'Achievements',
@@ -117,6 +120,7 @@
       },
       zh: {
         title: '成果 - vllm-hust',
+        'followup-jump': '上游 PR 跟进 ↓',
         'serving-plan-link': '估算产能与成本 →',
         'brand-tagline': '面向国产算力的推理引擎',
         'achievements-title': '成果',
@@ -135,6 +139,6 @@
     };
   </script>
   <script src="./assets/site.js?v=public-audit-20261101&amp;ui=product-workspace-20261118-r1&amp;nav=bonus-20261223&amp;ia=archive-20261217&amp;compact=20261219&amp;access=20261227-2&amp;fix=20261231&amp;guest=20261231&amp;records=20261231"></script>
-  <script src="./assets/achievements-page.js?v=upstream-20261231T103900Z-credits-20261218&amp;compact=20261219&amp;links=20261227"></script>
+  <script src="./assets/achievements-page.js?v=upstream-20261231T103900Z-credits-20261218&amp;compact=20261219&amp;links=20261227&amp;followup=20270101"></script>
 </body>
 </html>

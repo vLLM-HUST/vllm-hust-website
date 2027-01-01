@@ -665,6 +665,167 @@
         `).join('');
     }
 
+    // A separate check of the listed vLLM and Ascend requests only. The complete
+    // repository snapshot above keeps its own timestamp and inclusion rules.
+    const FOLLOWUP_VERIFIED_AT = '2027-01-01T13:16:52Z';
+    const FOLLOWUP_NOTES = {
+        29416: {
+            zh: '仅保留 releases/v0.30.0 维护分支的 MRV1 正确性修复。串行 MTP2 在下一步草稿计算时排除被拒绝的位置。同步回读仍可能降低吞吐。GitHub 已转为正式评审，正文中的旧草稿说明早于状态切换。',
+            en: 'The releases/v0.30.0 backport keeps only the MRV1 correctness fix. Serial MTP2 excludes rejected positions on the next draft step. Synchronous readback can still reduce throughput. GitHub marks the PR ready for review despite an earlier draft note in the description.',
+        },
+        49504: {
+            conflict: '6065513853',
+            zh: '核对 Guidance 语法序列化缓存的适用范围，重跑结构化输出回归。',
+            en: 'Check which Guidance grammars can share cached serialization and rerun structured output tests.',
+        },
+        49500: {
+            conflict: '5644161536',
+            zh: '上游已发出长期无更新提醒。核对调度准入逻辑是否仍有重复检查，再复测。',
+            en: 'A stale notice is on file. Recheck whether admission still repeats the full-fit check before benchmarking.',
+        },
+        15545: {
+            conflict: '7273071863',
+            zh: '确认 PyTorch AOT 缓存覆盖仅作用于 npugraph_ex，复查其他图模式。',
+            en: 'Verify the PyTorch AOT cache override applies only to npugraph_ex and test other graph modes.',
+        },
+        15544: {
+            conflict: '7439481458',
+            zh: '核对 CI 从包元数据读取 Torch 版本的路径，重跑构建检查。',
+            en: 'Verify Torch version detection from package metadata in CI and rerun build checks.',
+        },
+        15543: {
+            conflict: '5715181577',
+            zh: '回归 Triton 3.6 及以上的原生 Gluon 导入和旧版本兼容路径。',
+            en: 'Retest native Gluon imports on Triton 3.6 and later, and compatibility with older versions.',
+        },
+        12661: {
+            conflict: '7207446823',
+            zh: '复核 EPLB 专家更新计划的等价性和耗时，再决定是否转为正式评审。',
+            en: 'Check the equivalence and cost of EPLB expert update plans before deciding on review readiness.',
+        },
+        12344: {
+            conflict: '7652605824',
+            zh: '在 Python 3.12 下重查 NPU 显存探测和设备接口回归。',
+            en: 'Recheck NPU memory profiling and the accelerator API on Python 3.12.',
+        },
+        12342: {
+            conflict: '5187581147',
+            zh: '回应评审提出的配置冲突，核对工作进程重载时图模式与静态内核开关是否一致。',
+            en: 'Address the review concern about inconsistent graph and static-kernel flags when workers reload the configuration.',
+        },
+        12316: {
+            conflict: '5658580347',
+            zh: '从安装包重查自定义 opapi 的动态库查找路径，再评估是否提交评审。',
+            en: 'Retest custom opapi library lookup from the installed package before deciding on review readiness.',
+        },
+    };
+
+    const followups = UPSTREAM_PULL_REQUESTS.filter(pr =>
+        ['vLLM', 'vLLM-Ascend'].includes(pr.repository) &&
+        ['open', 'draft'].includes(pr.status) && FOLLOWUP_NOTES[pr.number]
+    ).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    let followupFilter = 'all';
+
+    function renderFollowup(lang = currentLang()) {
+        const panel = document.getElementById('upstream-followup');
+        if (!panel) return;
+        const zh = lang === 'zh';
+        const stamp = value => `<time datetime="${value}">${value.slice(0, 16).replace('T', ' ')} UTC</time>`;
+        const link = (href, text) => `<a href="${href}" target="_blank" rel="noreferrer">${text} ↗</a>`;
+        const labels = zh
+            ? { all: '全部', open: '开放非草稿', draft: '草稿', conflict: '有合并冲突' }
+            : { all: 'All', open: 'Open, non-draft', draft: 'Drafts', conflict: 'Merge conflicts' };
+        const matches = (pr, filter) => filter === 'all' || pr.status === filter ||
+            (filter === 'conflict' && FOLLOWUP_NOTES[pr.number].conflict);
+        const active = panel.querySelector('details[open]')?.id;
+        const current = followups.find(pr => '#followup-' + pr.number === location.hash);
+        if (current && !matches(current, followupFilter)) followupFilter = 'all';
+        const rows = followups.filter(pr => matches(pr, followupFilter));
+        const selected = rows.find(pr => 'followup-' + pr.number === active) || current || rows[0];
+        const filters = Object.entries(labels).map(([key, label]) =>
+            `<button type="button" data-filter="${key}" aria-controls="followup-list" aria-pressed="${key === followupFilter}">${label} · ${followups.filter(pr => matches(pr, key)).length}</button>`
+        ).join('');
+        const review = pr => `
+            <p>${zh
+                ? '待上游确认维护分支是否接收该修复。自动评审建议覆盖更多推测深度。目前仅验证了 MTP2。E2E 状态为 action_required，待上游处理。'
+                : 'Maintainers have yet to confirm backport eligibility. Automated review suggested wider coverage. The patch remains limited to MTP2 pending validation at other depths. E2E reports action_required and needs upstream action.'}</p>
+            ${link(pr.href + '#discussion_r5094561300', zh ? '自动评审意见' : 'Automated review')}
+            ${link('https://github.com/vllm-project/vllm-ascend/actions/runs/52684882374', zh ? '查看 E2E' : 'E2E run')}`;
+        const entry = pr => {
+            const item = FOLLOWUP_NOTES[pr.number];
+            const id = 'followup-' + pr.number;
+            const status = pr.status === 'draft' ? ui(lang).draftStatus
+                : pr.number === 29416 ? (zh ? '开放待评审 · 非草稿' : 'Open for review · Non-draft') : ui(lang).openStatus;
+            return `
+                <details name="followup" id="${id}" data-status="${pr.status}" ${pr === selected ? 'open' : ''}>
+                    <summary>
+                        <span>${pr.repository} #${pr.number}</span>
+                        <strong>${status}${item.conflict ? (zh ? ' · 有冲突' : ' · Conflict') : ''}</strong>
+                        <code>${pr.headSha}</code>
+                        ${stamp(pr.updatedAt)}
+                    </summary>
+                    <div class="followup-body">
+                        ${link(pr.href, pr.title)}
+                        <p>${item.conflict ? (zh ? 'GitHub 报告合并冲突，需先与目标分支对齐。' : 'GitHub reports merge conflicts. Reconcile the target branch first. ') : ''}${pick(item, lang)}</p>
+                        ${item.conflict ? link(pr.href + '#issuecomment-' + item.conflict, zh ? '冲突提示' : 'Conflict notice') : ''}
+                        ${pr.number === 29416 ? review(pr) : ''}
+                        ${pr.number === 12342 ? link(pr.href + '#discussion_r4660692105', zh ? '配置评审' : 'Configuration review') : ''}
+                        ${pr.number === 49500 ? link(pr.href + '#issuecomment-7663767984', zh ? '长期无更新提醒' : 'Stale notice') : ''}
+                        <a href="#${id}">${zh ? '本条链接' : 'Permalink'}</a>
+                    </div>
+                </details>`;
+        };
+        panel.innerHTML = `
+            <div class="section-head">
+                <h2 id="followup-title">${zh ? '上游 PR 跟进' : 'Upstream PR follow-up'}</h2>
+                <span>GitHub API · ${stamp(FOLLOWUP_VERIFIED_AT)}</span>
+            </div>
+            <p>${zh
+                ? `本次核对官网收录的 ${followups.length} 条我方开放 PR。每行列出核对时的状态、最新提交和更新时间。展开可查看 GitHub 原文和后续事项。`
+                : `This snapshot covers ${followups.length} open PRs from our team listed on this site. Each row shows status, head commit and last update. Expand for GitHub sources and next steps.`}</p>
+            <div class="followup-filters" role="group" aria-label="${zh ? '按状态筛选' : 'Filter by status'}">${filters}</div>
+            <div class="followup-grid">
+                <div id="followup-list">${rows.map(entry).join('')}</div>
+                <aside aria-labelledby="followup-others">
+                    <h3 id="followup-others">${zh ? '其他贡献者的 PR' : 'PRs from other contributors'}</h3>
+                    <p>${zh ? '以下记录仅说明我方实测和跟踪情况，单独列出，不计入我方提交。' : 'These validation and tracking notes are excluded from our submission counts.'}</p>
+                    <h4>vLLM-Ascend #29128</h4>
+                    <p>${zh ? 'LfWhat 提交的 MRV2 修复仍为草稿。我方在同一对设备上对照实测并向上游反馈，作者已回复。' : 'LfWhat’s MRV2 fix remains a draft. We tested it on the same device pair, reported the comparison and received a reply.'}</p>
+                    ${link('https://github.com/vllm-project/vllm-ascend/pull/29128#issuecomment-8211969079', zh ? '我方实测反馈' : 'Our test report')}
+                    ${link('https://github.com/vllm-project/vllm-ascend/pull/29128#issuecomment-8212538119', zh ? '作者回复' : 'Author reply')}
+                    <h4>${zh ? 'Hermes · 第 53 次调用' : 'Hermes · Call #53'}</h4>
+                    <p>${zh ? '两项在审补丁都能在流式回放中恢复缺结束标签的调用参数，尚未合并。我方已在 #65247 反馈验证结果并附脱敏回归用例。' : 'Both open patches recover the streamed arguments when the closing tag is missing. We shared our results and a synthetic regression test on #65247.'}</p>
+                    ${link('https://github.com/vllm-project/vllm/pull/65247', 'vLLM #65247')}
+                    ${link('https://github.com/vllm-project/vllm/pull/53638', 'vLLM #53638')}
+                    ${link('https://github.com/vllm-project/vllm/pull/65247#issuecomment-8281824685', zh ? '我方验证评论及回归用例' : 'Our findings and regression test')}
+                    <a href="./reproduce.html#hermes-followup">${zh ? '查看流式补丁对照 →' : 'Compare streaming candidates →'}</a>
+                    <h4>${zh ? 'Hermes · 非流式解析' : 'Hermes · Non-streaming parsing'}</h4>
+                    <p>${zh ? '另一个在审方案处理同一响应中前后两个调用的关系。单独用 CPU 回放时，前一个合法调用得以保留，缺结束标签且带尾文的第二个调用仍作为正文返回。此项单独核查，未计入流式补丁对照表。' : 'A separate open PR addresses malformed regions after valid calls. In a separate CPU replay it kept the first call and returned the unclosed second call and trailing prose as text. This check is outside the streaming comparison.'}</p>
+                    ${link('https://github.com/vllm-project/vllm/pull/63375', 'vLLM #63375')}
+                    ${link('https://github.com/vllm-project/vllm/blob/5e31f6bd0c0bf831dc7af2202ac15f656d168412/vllm/tool_parsers/hermes_tool_parser.py', '5e31f6bd')}
+                </aside>
+            </div>`;
+        panel.querySelectorAll('button[data-filter]').forEach(button => {
+            button.addEventListener('click', () => {
+                followupFilter = button.dataset.filter;
+                if (location.hash.startsWith('#followup-')) history.replaceState(history.state, '', '#upstream-followup');
+                renderFollowup(lang);
+                panel.querySelector(`[data-filter="${followupFilter}"]`).focus({ preventScroll: true });
+            });
+        });
+    }
+
+    function revealFollowup() {
+        const pr = followups.find(item => '#followup-' + item.number === location.hash);
+        if (!pr && location.hash !== '#upstream-followup') return;
+        const id = pr ? 'followup-' + pr.number : 'upstream-followup';
+        if (!document.getElementById(id)) renderFollowup();
+        const target = document.getElementById(id);
+        if (!target) return;
+        if (pr) target.open = true;
+        target.scrollIntoView({ block: 'start' });
+    }
+
     function renderUpstreamPRs(lang = currentLang()) {
         const target = document.getElementById('upstream-repository-browser');
         if (!target) return;
@@ -754,6 +915,7 @@
 
     function renderDynamic(lang = currentLang()) {
         renderResultRepositories(lang);
+        renderFollowup(lang);
         renderUpstreamPRs(lang);
         renderTimeline(lang);
     }
@@ -766,6 +928,8 @@
         document.getElementById('upstream-repository-' + selected.id)?.scrollIntoView({ block: 'center' });
     }
 
+    window.addEventListener('hashchange', revealFollowup);
+    window.addEventListener('load', revealFollowup);
     window.addEventListener('hashchange', revealRepository);
     window.addEventListener('load', revealRepository);
 

@@ -225,7 +225,83 @@
       calls.filter(v=>v.stream30==='empty_object').length===y.empty_objects && y.invalid===1;
   }
 
+  function verifiedFollowup(doc) {
+    const h=doc.hermes_followup, file=kit.tables['hermes_followup.csv'];
+    const {model,calls,fixed18}=doc.tau14_retest;
+    const bad=calls.find(v=>!v.closed);
+    const count=n=>Number.isSafeInteger(n) && n>=0;
+    const sha=s=>/^[a-f0-9]{40}$/.test(s);
+    if (h?.schema!==1 || h.model!==model || h.call!==bad.id || h.cpu_only!==true ||
+        h.scores_changed!==false || h.frontend!=='python' || !/^\d{4}-\d\d-\d\d$/.test(h.date) ||
+        h.requests!==fixed18.requests || h.targets!==calls.length || h.response_tokens!==bad.tokens18 ||
+        h.token_splits!==h.response_tokens-2 || !Array.isArray(h.intervals) || !h.intervals.length ||
+        !h.intervals.every(n=>count(n) && n>0 && n<h.response_tokens) ||
+        !Array.isArray(h.runs) || h.runs.length<3 || !count(file?.bytes) || !file.bytes ||
+        !/^[a-f0-9]{64}$/.test(file.sha256)) return false;
+    const missing=calls.filter(c=>c.request===bad.request).length;
+    return h.runs.every((v,i)=>{
+      const candidate=i>=2;
+      return v?.kind===(candidate?'candidate':i?'main':'stable') &&
+        (candidate ? count(v.pr) && v.pr>0 && v.ref==='#'+v.pr
+          : v.pr===null && (i?v.ref==='main':/^v\d+\.\d+\.\d+$/.test(v.ref))) &&
+        sha(v.revision) && sha(v.parser_blob) &&
+        [v.stream_empty,v.stream_invalid,v.nonstream_empty,v.nonstream_missing,v.bytes53,
+          v.chunks_ok,v.chunks_invalid].every(count) &&
+        v.stream_empty+v.stream_invalid===h.targets && v.nonstream_empty+v.nonstream_missing===h.targets &&
+        v.chunks_ok+v.chunks_invalid===h.token_splits+h.intervals.length &&
+        v.nonstream_missing===missing && v.stream_invalid===(candidate?0:1) &&
+        v.bytes53===(candidate?2:bad.bytes30) && (candidate?v.chunks_invalid:v.chunks_ok)===0 &&
+        v.synthetic===(candidate?'empty':'invalid') && v.malformed_outer===v.synthetic;
+    });
+  }
+
+  function renderFollowup(zh) {
+    const h=audit.hermes_followup, bad=audit.tau14_retest.calls.find(c=>c.id===h.call);
+    const chunks=h.token_splits+h.intervals.length;
+    const missed=h.runs[0].nonstream_missing;
+    $('followup-title').textContent=zh
+      ? `第 ${h.call} 次 · 缺少 </tool_call> 时，流式参数在哪里结束？`
+      : `Call #${h.call} · Where do streamed arguments end without </tool_call>?`;
+    $('followup-finding').textContent=zh
+      ? `${h.date} 核验时，${h.runs[0].ref} 和主分支仍把 ${bad.tool} 的外层右括号和尾文拼入参数。其他贡献者的两个在审补丁都只传出 {}。此前上游已修复合法空对象丢失，缺标签时的尾文问题仍待合入。`
+      : `On ${h.date}, ${h.runs[0].ref} and main still included the outer closing brace and trailing text in ${bad.tool} arguments. Both open PRs from other contributors returned just {}. The earlier fix for dropped empty objects did not cover missing end tags with trailing text.`;
+    const labels=zh?['版本或 PR','源码提交','流式传出 {}','本次参数字节','本次分片通过','非流式识别']
+      :['Version or PR','Source','Streamed {}','Bytes in call','Splits passed','Non-streaming'];
+    $('followup-head').replaceChildren(...labels.map(s=>node('th',s)));
+    const link=(label,path)=>{
+      const a=node('a',label);
+      a.href='https://github.com/vllm-project/vllm/'+path;
+      return a;
+    };
+    $('followup-runs').replaceChildren(...h.runs.map(v=>{
+      const tr=node('tr'), th=node('th'), td=node('td');
+      th.scope='row';
+      th.append(v.pr?link(v.ref,'pull/'+v.pr):v.kind==='stable'?link(v.ref,'releases/tag/'+v.ref):v.ref);
+      td.dataset.unit=labels[1];
+      td.append(link(v.revision.slice(0,8),'blob/'+v.revision+'/vllm/tool_parsers/hermes_tool_parser.py'));
+      tr.append(th,td,...[v.stream_empty+'/'+h.targets,v.bytes53,v.chunks_ok+'/'+chunks,v.nonstream_empty+'/'+h.targets].map((n,i)=>{
+        const cell=node('td',n);
+        cell.dataset.unit=labels[i+2];
+        return cell;
+      }));
+      return tr;
+    }));
+    $('followup-method').textContent=zh
+      ? `复用 ${h.requests} 个固定请求的生成 ID，在 CPU 上回放 Python Hermes。简化外围依赖，候选仅替换解析器类。${chunks} 种分片来自同一响应的 ${h.token_splits} 个二分位置和 ${h.intervals.length} 个固定步长。未启动完整服务，未重新推理或改分。`
+      : `CPU replay of generated IDs from ${h.requests} fixed requests used Python Hermes with simplified dependencies. Only the parser class changed for each PR. The ${chunks} checks cover ${h.token_splits} split points and ${h.intervals.length} fixed intervals on a single response. No full server run, new inference or rescoring.`;
+    $('followup-limits').textContent=zh
+      ? `非流式解析在各版均漏掉同一响应的 ${missed} 个调用。另将外层 JSON 故意写错，两个补丁仍能提取 {}。调用方仍需校验完整工具调用。`
+      : `Non-streaming extraction missed all ${missed} calls in the affected response on every revision. Both candidates also extracted {} from a deliberately invalid outer JSON object. Callers still need to validate the full tool call.`;
+    $('hermes-followup-download').textContent=zh?'下载解析器对照 · CSV':'Parser comparison · CSV';
+    $('hermes-followup-download').href='./downloads/reproduction/hermes_followup.csv?sha256='+kit.tables['hermes_followup.csv'].sha256;
+    $('hermes-followup-jump').textContent=zh?'对照上游版本和候选补丁 ↓':'Compare versions and proposed fixes ↓';
+    $('followup-example').textContent=zh?'展开脱敏合成示例':'Show synthetic reproducer';
+    $('followup-board').textContent=zh?'查看上游 PR 跟进 →':'Upstream PR follow-up →';
+  }
+
   function renderRetest(zh) {
+    $('hermes-followup-jump').hidden=$('hermes-followup').hidden=!hasFollowup;
+    if (hasFollowup) renderFollowup(zh);
     const {date,model,config:c,history:h,run18:a,run30:z,fixed18:x,fixed30:y,tasks,calls,swap} = audit.tau14_retest;
     const name = model.toUpperCase()+' τ²', total = tasks.length;
     const sum = key => tasks.reduce((s,v)=>s+v[key],0);
@@ -475,7 +551,7 @@
     return card;
   }
 
-  let hasSpecialists = false, hasHermes = false, hasRetest = false;
+  let hasSpecialists = false, hasHermes = false, hasRetest = false, hasFollowup = false;
   function showSpecialists(selectedRows,names,zh) {
     const active = $('audit-filter').value==='specialist';
     const section = $('specialist');
@@ -626,7 +702,8 @@
       const value = query.get(key);
       el.value = Array.from(el.options).some(o=>o.value===value) ? value : 'all';
     }
-    if (location.hash==='#tau14-retest' && hasRetest) return openRetest();
+    if ((location.hash==='#tau14-retest' && hasRetest) ||
+        (location.hash==='#hermes-followup' && hasFollowup)) return openRetest();
     if (location.hash==='#hermes-audit' && hasHermes) {
       $('audit-filter').value = 'specialist';
       $('hermes-audit').open = true;
@@ -661,6 +738,7 @@
       hasSpecialists=verifiedSpecialists(doc,kit.tables['specialist.csv']);
       hasHermes=hasSpecialists && verifiedHermes(doc);
       hasRetest=hasHermes && verifiedRetest(doc);
+      hasFollowup=hasRetest && verifiedFollowup(doc);
       audit=doc;
       displayKit();
       readAuditLocation();
@@ -823,6 +901,7 @@
     const current = $('record-list').querySelector('[aria-current="true"]');
     if (current) $('record-list').scrollTop = current.offsetTop - $('record-list').offsetTop;
     if (location.hash === '#offline') $('offline').scrollIntoView();
+    else if (location.hash === '#hermes-followup' && hasFollowup) $('hermes-followup').scrollIntoView();
     else if (location.hash === '#tau14-retest' && hasRetest) $('tau14-retest').scrollIntoView();
     else if (location.hash === '#hermes-audit' && !$('hermes-audit').hidden) $('hermes-audit').scrollIntoView();
     else if (location.hash === '#coverage' || location.hash === '#hermes-audit') $('coverage').scrollIntoView();

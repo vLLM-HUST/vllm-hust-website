@@ -387,3 +387,71 @@ def test_tau14_retest(tmp_path):
         )
         with pytest.raises(ValueError):
             derive(tmp_path)
+
+
+def test_hermes_upstream_replay(tmp_path):
+    report = DATA / CHECKS["REPORT"]
+    if not report.exists():
+        pytest.skip("Run after benchmark materialization")
+    doc = json.loads(report.read_bytes())
+    if "hermes_followup" not in doc:
+        pytest.skip("Snapshot predates the upstream replay")
+    derive = runpy.run_path(str(ROOT / "scripts/reproduction/tau14.py"))["collect"]
+    results = derive(DATA)
+    runs = results.pop("hermes_followup")
+    evidence = doc.pop("hermes_followup")
+    # An older source remains usable without the optional table. The two
+    # original retest tables must be identical with or without it.
+    (tmp_path / report.name).write_text(json.dumps(doc), encoding="utf8")
+    assert derive(tmp_path) == results
+    assert len(runs) == 4 and {r["ref"] for r in runs} == {
+        "v0.36.0",
+        "main",
+        "#65247",
+        "#53638",
+    }
+    for row in runs:
+        assert (row["call"], row["requests"], row["targets"]) == (53, 51, 54)
+        assert (row["non_eos_tokens"], row["token_splits"], row["partitions"]) == (
+            82,
+            81,
+            88,
+        )
+        assert row["nonstream_missing"] == 2
+        if row["kind"] == "candidate":
+            assert row["stream_empty"] == 54 and row["chunks_ok"] == 88
+            assert row["bytes53"] == 2 and row["malformed_outer"] == "empty"
+        else:
+            assert row["stream_empty"] == 53 and row["chunks_invalid"] == 88
+            assert row["bytes53"] == 298 and row["malformed_outer"] == "invalid"
+    for path, bad in [
+        (("scores_changed",), True),
+        (("frontend",), "other"),
+        (("cpu_only",), False),
+        (("call",), 52),
+        (("requests",), 54),
+        (("targets",), 51),
+        (("response_tokens",), 82),
+        (("token_splits",), 82),
+        (("intervals", 0), 2),
+        (("runs", 1, "parser_blob"), "0" * 40),
+        (("runs", 2, "pr"), 0),
+        (("runs", 3, "revision"), runs[2]["revision"]),
+        (("runs", 0, "stream_invalid"), 0),
+        (("runs", 0, "bytes53"), 2),
+        (("runs", 1, "nonstream_missing"), 0),
+        (("runs", 2, "chunks_invalid"), 1),
+        (("runs", 3, "malformed_outer"), "invalid"),
+        (("runs", 0, "synthetic"), "empty"),
+        (("runs", 1), evidence["runs"][0]),
+    ]:
+        changed = copy.deepcopy(evidence)
+        cursor = changed
+        for key in path[:-1]:
+            cursor = cursor[key]
+        cursor[path[-1]] = bad
+        (tmp_path / report.name).write_text(
+            json.dumps(dict(doc, hermes_followup=changed)), encoding="utf8"
+        )
+        with pytest.raises(ValueError):
+            derive(tmp_path)

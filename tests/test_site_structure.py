@@ -1700,6 +1700,62 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
         assert f"/pull/{superseded_number}" not in js_text
 
 
+def test_upstream_followup_separates_our_active_prs_from_external_validation():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "achievements.html").read_text(encoding="utf8")
+    js = (root / "assets/achievements-page.js").read_text(encoding="utf8")
+    css = (root / "assets/upstream-followup.css").read_text(encoding="utf8")
+    assert html.index('id="upstream-followup"') < html.index('id="upstream-pr-title"')
+    assert 'href="#upstream-followup"' in html and "upstream-followup.css?v=" in html
+    assert "followup=20270101" in html and "fetch(" not in js
+    assert "FOLLOWUP_VERIFIED_AT = '2027-01-01T13:16:52Z'" in js
+    assert "prefers-color-scheme: dark" in css and ":focus-visible" in css
+    assert "#followup-list" in css and "@media(max-width: 540px)" in css
+    notes = js.split("const FOLLOWUP_NOTES = {", 1)[1].split("    };", 1)[0]
+    sections = re.split(r"^        ([0-9]+): \{$", notes, flags=re.M)
+    entries = dict(zip(sections[1::2], sections[2::2], strict=True))
+    assert set(entries) == {
+        "49504",
+        "49500",
+        "29416",
+        "15545",
+        "15544",
+        "15543",
+        "12661",
+        "12344",
+        "12342",
+        "12316",
+    }
+    for num, item in entries.items():
+        assert "zh: '" in item and "en: '" in item
+        assert ("conflict:" in item) == (num != "29416")
+    assert "releases/v0.30.0" in entries["29416"] and "MTP2" in entries["29416"]
+    assert "const followups = UPSTREAM_PULL_REQUESTS.filter(" in js
+    assert "['open', 'draft'].includes(pr.status)" in js
+    assert "pr.headSha" in js and "stamp(pr.updatedAt)" in js
+    assert "开放待评审 · 非草稿" in js and "Open for review · Non-draft" in js
+    assert "#discussion_r5094561300" in js and "action_required" in js
+    assert "actions/runs/52684882374" in js
+    assert "window.addEventListener('hashchange', revealFollowup)" in js
+    assert 'aria-controls="followup-list"' in js
+    outside = js.split('<aside aria-labelledby="followup-others">', 1)[1].split(
+        "</aside>", 1
+    )[0]
+    assert (
+        "不计入我方提交" in outside and "excluded from our submission counts" in outside
+    )
+    for anchor in [
+        "29128#issuecomment-8211969079",
+        "29128#issuecomment-8212538119",
+        "65247",
+        "65247#issuecomment-8281824685",
+        "53638",
+        "63375",
+    ]:
+        assert "/pull/" + anchor in outside
+    assert "./reproduce.html#hermes-followup" in outside and "未合并" in outside
+
+
 def test_achievements_page_does_not_treat_upstream_sync_as_achievement() -> None:
     root = Path(__file__).resolve().parents[1]
     js_text = (root / "assets" / "achievements-page.js").read_text(encoding="utf-8")
