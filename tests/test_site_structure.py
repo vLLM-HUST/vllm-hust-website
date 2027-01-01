@@ -1636,7 +1636,7 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "upstream-pr-track" not in css_text
     assert "upstream-pr-card" not in css_text
     assert "assets/site.css?v=benchmarks-ia-20261003" in html_text
-    assert "assets/achievements-page.js?v=upstream-20261231T103900Z" in html_text
+    assert "assets/achievements-page.js?v=upstream-20270101T164805Z" in html_text
     assert (
         "number: 49017, title: '[Perf] Batch KV scale host conversion', status: 'draft'"
         not in js_text
@@ -1645,7 +1645,7 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "number: 49017" not in js_text
     assert "number: 47793" not in js_text
     assert "number: 49034" not in js_text
-    assert "const UPSTREAM_VERIFIED_AT = '2026-12-31T10:39:00Z'" in js_text
+    assert "const UPSTREAM_VERIFIED_AT = '2027-01-01T16:48:05Z'" in js_text
     assert "5fa62af3" in js_text
     assert "ready-precise" not in js_text
     assert "status: 'open'" in js_text
@@ -1707,8 +1707,8 @@ def test_upstream_followup_separates_our_active_prs_from_external_validation():
     css = (root / "assets/upstream-followup.css").read_text(encoding="utf8")
     assert html.index('id="upstream-followup"') < html.index('id="upstream-pr-title"')
     assert 'href="#upstream-followup"' in html and "upstream-followup.css?v=" in html
-    assert "followup=20270101" in html and "fetch(" not in js
-    assert "FOLLOWUP_VERIFIED_AT = '2027-01-01T13:16:52Z'" in js
+    assert "followup=20270102" in html and "fetch(" not in js
+    assert "FOLLOWUP_VERIFIED_AT = UPSTREAM_VERIFIED_AT" in js
     assert "prefers-color-scheme: dark" in css and ":focus-visible" in css
     assert "#followup-list" in css and "@media(max-width: 540px)" in css
     notes = js.split("const FOLLOWUP_NOTES = {", 1)[1].split("    };", 1)[0]
@@ -1728,7 +1728,16 @@ def test_upstream_followup_separates_our_active_prs_from_external_validation():
     }
     for num, item in entries.items():
         assert "zh: '" in item and "en: '" in item
-        assert ("conflict:" in item) == (num != "29416")
+        assert "ciZh:" in item and "ciEn:" in item
+        assert ("conflict:" in item) == (num in ["12344", "12661", "15545"])
+    assert 'id="followup-legacy"' in js
+    assert "https://github.com/vllm-project/vllm/pull/47793" in js
+    assert "bf59c7b5" in js
+    assert "54fe3820" in entries["29416"] and "1383" in entries["29416"]
+    for replacement in ("23815", "25134", "22244"):
+        assert replacement in js
+    assert "4660692105" in entries["12342"]
+    assert "正文中的旧草稿" not in js
     assert "releases/v0.30.0" in entries["29416"] and "MTP2" in entries["29416"]
     assert "const followups = UPSTREAM_PULL_REQUESTS.filter(" in js
     assert "['open', 'draft'].includes(pr.status)" in js
@@ -1850,7 +1859,7 @@ def test_diffspec_is_presented_as_an_sc2026_result_repository() -> None:
     ) < result_repositories.index("repositoryName: 'vllm-ascend-hust-diffspec'")
     assert "artifact: { en: 'Decoding system', zh: '解码系统' }" in js_text
     assert "boundary: { en: 'Draft + verify + decode hooks'" in js_text
-    assert "assets/achievements-page.js?v=upstream-20261231T103900Z" in html_text
+    assert "assets/achievements-page.js?v=upstream-20270101T164805Z" in html_text
 
 
 def test_published_result_repository_sits_between_hero_and_upstream() -> None:

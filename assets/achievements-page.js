@@ -237,17 +237,17 @@
     // Refreshed from the GitHub Pull Request API. Keep merged history and
     // relevant open/draft work; exclude closed-unmerged, superseded, internal
     // synchronization, and legacy-source entries from this current list.
-    const UPSTREAM_VERIFIED_AT = '2026-12-31T10:39:00Z';
+    const UPSTREAM_VERIFIED_AT = '2027-01-01T16:48:05Z';
     const UPSTREAM_PULL_REQUESTS = [
         {
             repository: 'vLLM',
             number: 49504,
-            title: 'perf(structured-output): cache Guidance grammar serialization',
+            title: '[Perf][Structured Output] Cache Guidance grammar serialization',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-10-08T17:33:37Z',
+            updatedAt: '2027-01-01T16:47:16Z',
             headRepository: 'ShuhaoZhangTony/vllm',
-            headSha: '8e15432e',
+            headSha: 'b938a2b8',
             href: 'https://github.com/vllm-project/vllm/pull/49504',
         },
         {
@@ -256,9 +256,9 @@
             title: '[Performance] Skip redundant full-fit admission pass',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-12-13T01:38:41Z',
+            updatedAt: '2027-01-01T16:46:35Z',
             headRepository: 'ShuhaoZhangTony/vllm',
-            headSha: '009f05a8',
+            headSha: '5df210b6',
             href: 'https://github.com/vllm-project/vllm/pull/49500',
         },
         {
@@ -267,7 +267,7 @@
             title: '[BugFix][SpecDecode][v0.30.0] Exclude rejected positions from serial MTP2 host KV lengths',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-12-30T09:35:08Z',
+            updatedAt: '2027-01-01T16:30:07Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
             headSha: '5fa62af3',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/29416',
@@ -278,7 +278,7 @@
             title: '[BugFix] Scope PyTorch AOT cache override to npugraph_ex',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-12-26T07:57:05Z',
+            updatedAt: '2027-01-01T16:39:02Z',
             headRepository: 'vLLM-HUST/vllm-ascend-hust',
             headSha: 'f23e64bc',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/15545',
@@ -286,23 +286,23 @@
         {
             repository: 'vLLM-Ascend',
             number: 15544,
-            title: '[CI] Read Torch version from package metadata',
+            title: '[CI] Discover Torch in CMake without importing its backend',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-12-26T07:57:06Z',
+            updatedAt: '2027-01-01T16:38:01Z',
             headRepository: 'vLLM-HUST/vllm-ascend-hust',
-            headSha: '671a2f2f',
+            headSha: 'c41c9980',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/15544',
         },
         {
             repository: 'vLLM-Ascend',
             number: 15543,
-            title: '[BugFix] Preserve native Triton Gluon on Triton 3.6+',
+            title: '[BugFix] Limit Gluon fallback to missing packages',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-12-26T07:57:06Z',
+            updatedAt: '2027-01-01T16:37:55Z',
             headRepository: 'vLLM-HUST/vllm-ascend-hust',
-            headSha: '980b1c83',
+            headSha: '42b83065',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/15543',
         },
         {
@@ -311,7 +311,7 @@
             title: '[Performance] Optimize EPLB expert update planning',
             status: 'draft',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-12-26T07:57:15Z',
+            updatedAt: '2027-01-01T16:39:09Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
             headSha: '786280e3',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12661',
@@ -322,7 +322,7 @@
             title: '[Ops][BugFix] Fix NPU memory profiling on Python 3.12',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-12-26T07:57:16Z',
+            updatedAt: '2027-01-01T16:39:05Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
             headSha: '9c942a67',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12344',
@@ -330,12 +330,12 @@
         {
             repository: 'vLLM-Ascend',
             number: 12342,
-            title: '[BugFix] Persist enable_npugraph_ex override for worker processes',
+            title: '[Test][Platform] Cover worker config reconstruction without CUDA graphs',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-12-26T07:57:16Z',
+            updatedAt: '2027-01-01T16:41:44Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
-            headSha: 'db67fb9e',
+            headSha: '69ea6dee',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12342',
         },
         {
@@ -344,9 +344,9 @@
             title: '[BugFix] Fix packaged custom opapi lookup',
             status: 'draft',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2026-12-26T07:57:16Z',
+            updatedAt: '2027-01-01T16:41:50Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
-            headSha: '240654cb',
+            headSha: '6b3d29c9',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12316',
         },
         {
@@ -667,63 +667,107 @@
 
     // A separate check of the listed vLLM and Ascend requests only. The complete
     // repository snapshot above keeps its own timestamp and inclusion rules.
-    const FOLLOWUP_VERIFIED_AT = '2027-01-01T13:16:52Z';
+    const FOLLOWUP_VERIFIED_AT = UPSTREAM_VERIFIED_AT;
     const FOLLOWUP_NOTES = {
-        29416: {
-            zh: '仅保留 releases/v0.30.0 维护分支的 MRV1 正确性修复。串行 MTP2 在下一步草稿计算时排除被拒绝的位置。同步回读仍可能降低吞吐。GitHub 已转为正式评审，正文中的旧草稿说明早于状态切换。',
-            en: 'The releases/v0.30.0 backport keeps only the MRV1 correctness fix. Serial MTP2 excludes rejected positions on the next draft step. Synchronous readback can still reduce throughput. GitHub marks the PR ready for review despite an earlier draft note in the description.',
+        12316: {
+            review: '3607816274',
+            run: '53167590764',
+            job: 'Cancel PR CI',
+            zh: '按评审意见隔离各扩展的库路径。保留现有厂商优先级，在首次查找时补查安装包内的 custom_transformer。合成动态库的 49 次符号查找符合预期，仍待真实安装包和 NPU 验证。',
+            en: 'Scoped library paths to each extension and added a packaged custom_transformer fallback at first lookup, preserving vendor order. All 49 lookups with synthetic shared libraries matched expectations. Wheel and NPU verification remain pending.',
+            ciZh: '合并冲突已解决，DCO 通过。推送后 Cancel PR CI 显示 action_required，尚未启动测试作业。',
+            ciEn: 'Merge conflict resolved and DCO passed. Cancel PR CI reports action_required after the push. No test jobs have started.',
         },
-        49504: {
-            conflict: '6065513853',
-            zh: '核对 Guidance 语法序列化缓存的适用范围，重跑结构化输出回归。',
-            en: 'Check which Guidance grammars can share cached serialization and rerun structured output tests.',
-        },
-        49500: {
-            conflict: '5644161536',
-            zh: '上游已发出长期无更新提醒。核对调度准入逻辑是否仍有重复检查，再复测。',
-            en: 'A stale notice is on file. Recheck whether admission still repeats the full-fit check before benchmarking.',
-        },
-        15545: {
-            conflict: '7273071863',
-            zh: '确认 PyTorch AOT 缓存覆盖仅作用于 npugraph_ex，复查其他图模式。',
-            en: 'Verify the PyTorch AOT cache override applies only to npugraph_ex and test other graph modes.',
-        },
-        15544: {
-            conflict: '7439481458',
-            zh: '核对 CI 从包元数据读取 Torch 版本的路径，重跑构建检查。',
-            en: 'Verify Torch version detection from package metadata in CI and rerun build checks.',
-        },
-        15543: {
-            conflict: '5715181577',
-            zh: '回归 Triton 3.6 及以上的原生 Gluon 导入和旧版本兼容路径。',
-            en: 'Retest native Gluon imports on Triton 3.6 and later, and compatibility with older versions.',
-        },
-        12661: {
-            conflict: '7207446823',
-            zh: '复核 EPLB 专家更新计划的等价性和耗时，再决定是否转为正式评审。',
-            en: 'Check the equivalence and cost of EPLB expert update plans before deciding on review readiness.',
+        12342: {
+            review: '4660692105',
+            run: '53167577286',
+            job: 'Cancel PR CI',
+            zh: '主线已同步图模式相关开关。按评审意见删除旧的单开关修复，改为检查工作进程从驱动端配置重建后，图模式、静态内核和超级内核开关是否一致。CPU 隔离验证可检出残留的静态开关，完整单测待跑。',
+            en: 'Main already persists the related settings together. The revised test reconstructs worker configuration from the driver options and checks the graph, static-kernel and super-kernel flags together. An isolated CPU probe caught the stale static flag. The full test is pending.',
+            ciZh: '合并冲突已解决，DCO 通过。推送后 Cancel PR CI 显示 action_required，尚未启动测试作业。',
+            ciEn: 'Merge conflict resolved and DCO passed. Cancel PR CI reports action_required after the push. No test jobs have started.',
         },
         12344: {
             conflict: '7652605824',
-            zh: '在 Python 3.12 下重查 NPU 显存探测和设备接口回归。',
-            en: 'Recheck NPU memory profiling and the accelerator API on Python 3.12.',
+            replaced: '25134',
+            review: '3608387094',
+            run: '29645690772',
+            job: 'E2E',
+            zh: '上游 #25134 在 torch-npu 2.13 原生支持后移除了旧的显存接口补丁。评审涉及的注册顺序已不适用于主线，旧版本兼容性需单独判断。',
+            en: 'Upstream #25134 removed the memory API override following native allocator support in torch-npu 2.13. The registration order reviewed here no longer applies to main. Older stacks need separate validation.',
+            ciZh: '历史工作流显示成功，实际设备测试和 ci-gate 均跳过。',
+            ciEn: 'The earlier workflow completed successfully with device tests and ci-gate skipped.',
         },
-        12342: {
-            conflict: '5187581147',
-            zh: '回应评审提出的配置冲突，核对工作进程重载时图模式与静态内核开关是否一致。',
-            en: 'Address the review concern about inconsistent graph and static-kernel flags when workers reload the configuration.',
+        12661: {
+            conflict: '7207446823',
+            replaced: '22244',
+            review: '3632465378',
+            run: '29943457497',
+            job: 'E2E',
+            zh: '上游 #22244 已删除 MRV1 的 EPLB 实现和对应测试。评审提到的循环随之移除，原有计时仅适用于 V1。',
+            en: 'Upstream #22244 removed the MRV1 EPLB implementation, including the loop discussed in review and its tests. The original timings apply only to V1.',
+            ciZh: '历史工作流显示成功，实际设备测试和 ci-gate 均跳过。',
+            ciEn: 'The earlier workflow completed successfully with device tests and ci-gate skipped.',
         },
-        12316: {
-            conflict: '5658580347',
-            zh: '从安装包重查自定义 opapi 的动态库查找路径，再评估是否提交评审。',
-            en: 'Retest custom opapi library lookup from the installed package before deciding on review readiness.',
+        15543: {
+            replaced: '16767',
+            review: '3911086625',
+            run: '53167075915',
+            job: 'Cancel PR CI',
+            zh: '接续 #16767 的原生 Gluon 检测。按评审意见，未安装 Triton 时不再注册占位模块，仅在缺少 Gluon 或其父包时回退，保留内部依赖错误。4 项隔离导入测试通过。',
+            en: 'Building on #16767, the plugin skips stubs without Triton and only falls back for a missing Gluon package or its parent. Internal import errors surface. Four isolated import tests passed.',
+            ciZh: '合并冲突已解决，DCO 通过。推送后 Cancel PR CI 显示 action_required，尚未启动测试作业。',
+            ciEn: 'Merge conflict resolved and DCO passed. Cancel PR CI reports action_required after the push. No test jobs have started.',
+        },
+        15544: {
+            review: '3911070156',
+            run: '53167106445',
+            job: 'Cancel PR CI',
+            zh: '按评审意见同时修正 CMake 的 Torch 路径和版本探测。默认区域设置下两项测试通过。Windows 中文路径强制 PYTHONUTF8=1 时仍有编码错配。',
+            en: 'Both CMake probes now discover Torch without importing it. Two tests passed with the default locale. Forcing PYTHONUTF8=1 on a non-ASCII Windows path still causes an encoding mismatch.',
+            ciZh: '合并冲突已解决，DCO 通过。推送后 Cancel PR CI 显示 action_required，尚未启动测试作业。',
+            ciEn: 'Merge conflict resolved and DCO passed. Cancel PR CI reports action_required after the push. No test jobs have started.',
+        },
+        15545: {
+            conflict: '7273071863',
+            replaced: '23815',
+            review: '3911073320',
+            run: '33595921589',
+            job: 'E2E',
+            zh: '上游 #23815 已在昇腾图编译期间关闭本地和远程 AOTAutograd 缓存，覆盖了同一断言故障。旧方案还会关闭额外缓存开关，未叠加。',
+            en: 'Upstream #23815 addresses the same assertion by disabling local and remote AOTAutograd caches during Ascend graph compilation. The broader cache overrides in this proposal were not reapplied.',
+            ciZh: '历史检查中 pre-commit 通过，ci-gate 失败，相关设备测试跳过。',
+            ciEn: 'Historical pre-commit passed. The ci-gate failed and selected device tests were skipped.',
+        },
+        29416: {
+            zh: '维护分支 releases/v0.30.0 的 MRV1 串行 MTP2 正确性修复。补丁可直接应用到 54fe3820，源码和测试文件均与本 PR 一致。CPU 隔离复核通过，拒绝 2、1、0 个位置时下一步长度分别为 1383、1384、1385，越界重置为 1。',
+            en: 'Serial MTP2 correctness backport for releases/v0.30.0 (MRV1). Applied cleanly to 54fe3820 with both files matching the PR. The isolated CPU check returned 1383, 1384 and 1385 after two, one and zero rejections. Overflow reset the length to 1.',
+            ciZh: '无合并冲突，DCO 通过。E2E 显示 action_required，尚无作业启动。本轮未重跑 NPU。',
+            ciEn: 'No merge conflicts. DCO passed. E2E reports action_required with zero jobs started. No new NPU run.',
+        },
+        49500: {
+            run: '53168217445',
+            job: 'PR title',
+            zh: '将跳过重复容量检查的条件收窄至普通全注意力、当前步覆盖完整序列且两处预留量相等。保留推测解码预留不同、分块预填充和混合缓存组的检查。前缀缓存测试 326 项通过，2 项符合上游预期失败。',
+            en: 'Skips a duplicate capacity check only for plain full attention, complete sequence coverage and matching token reserves. Unequal decode reserves, chunked prefill and hybrid groups retain the check. Prefix caching tests had 326 passes and two expected failures.',
+            ciZh: '合并冲突已解决，DCO 通过。pre-commit 和 PR title 显示 action_required，尚未启动作业。',
+            ciEn: 'Merge conflict resolved and DCO passed. The pre-commit and PR title workflows report action_required with no jobs started.',
+        },
+        49504: {
+            run: '53168299576',
+            job: 'PR title',
+            zh: '仅缓存重复的 Guidance 语法序列化结果。每次编译独立创建匹配器，限制缓存规模并绕过大输入。8 项 Guidance 测试通过。',
+            en: 'Caches repeated Guidance grammar serialization only. Each compilation creates its own matcher. Large inputs bypass the bounded cache. Eight selected Guidance tests passed.',
+            ciZh: '合并冲突已解决，DCO 通过。pre-commit 和 PR title 显示 action_required，尚未启动作业。',
+            ciEn: 'Merge conflict resolved and DCO passed. The pre-commit and PR title workflows report action_required with no jobs started.',
         },
     };
 
     const followups = UPSTREAM_PULL_REQUESTS.filter(pr =>
         ['vLLM', 'vLLM-Ascend'].includes(pr.repository) &&
         ['open', 'draft'].includes(pr.status) && FOLLOWUP_NOTES[pr.number]
-    ).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    ).sort((a, b) => Number(b.number === 29416) - Number(a.number === 29416) ||
+        b.updatedAt.localeCompare(a.updatedAt));
     let followupFilter = 'all';
 
     function renderFollowup(lang = currentLang()) {
@@ -741,14 +785,14 @@
         const current = followups.find(pr => '#followup-' + pr.number === location.hash);
         if (current && !matches(current, followupFilter)) followupFilter = 'all';
         const rows = followups.filter(pr => matches(pr, followupFilter));
-        const selected = rows.find(pr => 'followup-' + pr.number === active) || current || rows[0];
-        const filters = Object.entries(labels).map(([key, label]) =>
+        const selected = current || rows.find(pr => 'followup-' + pr.number === active) || rows[0];
+        const filters = Object.entries(labels).filter(([key]) =>
+            key === 'all' || followups.some(pr => matches(pr, key))
+        ).map(([key, label]) =>
             `<button type="button" data-filter="${key}" aria-controls="followup-list" aria-pressed="${key === followupFilter}">${label} · ${followups.filter(pr => matches(pr, key)).length}</button>`
         ).join('');
         const review = pr => `
-            <p>${zh
-                ? '待上游确认维护分支是否接收该修复。自动评审建议覆盖更多推测深度。目前仅验证了 MTP2。E2E 状态为 action_required，待上游处理。'
-                : 'Maintainers have yet to confirm backport eligibility. Automated review suggested wider coverage. The patch remains limited to MTP2 pending validation at other depths. E2E reports action_required and needs upstream action.'}</p>
+            <p>${zh ? '已在 PR 正文说明保留串行 MTP2 的依据。自动评审建议扩到更深的推测解码，尚缺逐步验证。同步回读的吞吐代价仍在。待维护者确认回移并批准 E2E。' : 'The PR explains why the fix stays at serial MTP2. Greater depths suggested in automated review require per-step validation. Synchronous readback still costs throughput. Backport acceptance and E2E approval remain with maintainers.'}</p>
             ${link(pr.href + '#discussion_r5094561300', zh ? '自动评审意见' : 'Automated review')}
             ${link('https://github.com/vllm-project/vllm-ascend/actions/runs/52684882374', zh ? '查看 E2E' : 'E2E run')}`;
         const entry = pr => {
@@ -766,11 +810,14 @@
                     </summary>
                     <div class="followup-body">
                         ${link(pr.href, pr.title)}
-                        <p>${item.conflict ? (zh ? 'GitHub 报告合并冲突，需先与目标分支对齐。' : 'GitHub reports merge conflicts. Reconcile the target branch first. ') : ''}${pick(item, lang)}</p>
+                        <p>${item.conflict ? (zh ? 'GitHub 仍显示冲突。' : 'GitHub reports conflicts. ') : ''}${pick(item, lang)}</p>
                         ${item.conflict ? link(pr.href + '#issuecomment-' + item.conflict, zh ? '冲突提示' : 'Conflict notice') : ''}
                         ${pr.number === 29416 ? review(pr) : ''}
-                        ${pr.number === 12342 ? link(pr.href + '#discussion_r4660692105', zh ? '配置评审' : 'Configuration review') : ''}
-                        ${pr.number === 49500 ? link(pr.href + '#issuecomment-7663767984', zh ? '长期无更新提醒' : 'Stale notice') : ''}
+                        <p class="followup-ci">${zh ? item.ciZh : item.ciEn}</p>
+                        ${item.run ? link(pr.href.split('/pull/')[0] + '/actions/runs/' + item.run, item.job) : ''}
+                        ${item.review ? link(pr.href + '#discussion_r' + item.review, zh ? '评审意见' : 'Review thread') : ''}
+                        ${item.replaced ? link(pr.href.split('/pull/')[0] + '/pull/' + item.replaced, (zh ? '上游变更 #' : 'Upstream change #') + item.replaced) : ''}
+                        ${link(pr.href + '/checks', zh ? '全部检查' : 'All checks')}
                         <a href="#${id}">${zh ? '本条链接' : 'Permalink'}</a>
                     </div>
                 </details>`;
@@ -781,8 +828,8 @@
                 <span>GitHub API · ${stamp(FOLLOWUP_VERIFIED_AT)}</span>
             </div>
             <p>${zh
-                ? `本次核对官网收录的 ${followups.length} 条我方开放 PR。每行列出核对时的状态、最新提交和更新时间。展开可查看 GitHub 原文和后续事项。`
-                : `This snapshot covers ${followups.length} open PRs from our team listed on this site. Each row shows status, head commit and last update. Expand for GitHub sources and next steps.`}</p>
+                ? `本次核对官网收录的 ${followups.length} 条我方开放 PR。每行显示 GitHub 状态、最新提交和更新时间。展开可查看评审处理、验证范围和 CI 记录。旧仓库另列。`
+                : `This snapshot covers ${followups.length} open PRs from our team listed on this site. Each row shows status, head commit and last update. Expand for review follow-up, test scope and CI records. The archived fork is listed separately.`}</p>
             <div class="followup-filters" role="group" aria-label="${zh ? '按状态筛选' : 'Filter by status'}">${filters}</div>
             <div class="followup-grid">
                 <div id="followup-list">${rows.map(entry).join('')}</div>
@@ -811,7 +858,14 @@
                     ${link('https://github.com/vllm-project/vllm/pull/51937#issuecomment-8283472069', zh ? '我方同卡实测与合成回归用例' : 'Our device results and synthetic regression test')}
                     <a href="./reproduce.html#hermes-content">${zh ? '查看同卡实测与分片用例 →' : 'Device results and chunk example →'}</a>
                 </aside>
-            </div>`;
+            </div>
+            <section class="followup-history" aria-labelledby="followup-legacy">
+                <h3 id="followup-legacy">${zh ? '已归档仓库的开放 PR' : 'Open PR from an archived fork'}</h3>
+                <p>${link('https://github.com/vllm-project/vllm/pull/47793', 'vLLM #47793')} <code>bf59c7b5</code> · ${stamp('2026-12-12T01:39:05Z')}</p>
+                <p>${zh ? '来源仓库已归档，PR 仍开放且有冲突。原 CI 在 pre-run-check 失败，未执行 pre-commit。已在主线 ed14e319复现缺少安装元数据时误禁用 Triton，候选补丁通过 14 项隔离检查，仅本地验证。' : 'The source fork is read-only. This open PR has conflicts. The original pre-run-check failed before pre-commit ran. We reproduced the missing-metadata case on ed14e319. A local candidate passed 14 isolated checks and has not been pushed.'}</p>
+                ${link('https://github.com/intellistream/vllm-hust-legacy-20260831', zh ? '只读来源仓库' : 'Read-only source fork')}
+                ${link('https://github.com/vllm-project/vllm/actions/runs/30178135323', 'pre-commit')}
+            </section>`;
         panel.querySelectorAll('button[data-filter]').forEach(button => {
             button.addEventListener('click', () => {
                 followupFilter = button.dataset.filter;

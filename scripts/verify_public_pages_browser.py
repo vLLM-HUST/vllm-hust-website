@@ -165,6 +165,16 @@ async def verify_public_records(browser, base):
             await expect(row.locator("strong")).to_have_text(
                 "Open" if lang == "zh" else "开放"
             )
+            followup = page.locator("#upstream-followup")
+            await expect(followup.locator("#followup-list details")).to_have_count(10)
+            await expect(
+                followup.locator("#followup-29416 .followup-ci")
+            ).to_contain_text("action_required")
+            await expect(followup.locator('a[href$="/pull/47793"]')).to_have_count(1)
+            await followup.locator('[data-filter="draft"]').click()
+            await expect(followup.locator("#followup-list details")).to_have_count(2)
+            await page.evaluate("location.hash = 'followup-29416'")
+            await expect(followup.locator("#followup-29416[open]")).to_be_visible()
             for repo, count in (("qwen-code", 2), ("vllm", 2)):
                 await page.locator(f"#upstream-repository-{repo}").click()
                 await expect(section.locator(".upstream-pr-row")).to_have_count(count)
