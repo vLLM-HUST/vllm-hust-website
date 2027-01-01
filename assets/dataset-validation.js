@@ -368,8 +368,9 @@
             const linked = row.kind === 'reused';
             if ((added || linked) && (!Array.isArray(row.values) || row.values.length!==doc.metrics.length || !row.values.every(Number.isFinite))) throw Error('Missing measurement');
             if (!added && !linked && row.values !== undefined) throw Error('Unexpected value in an unmeasured cell');
-            if (named && !added && !linked) continue;
-            if (named && added && !items.has(row.dataset)) {
+            const controlled = row.kind === 'restricted' && row.profile === id;
+            if (named && !added && !linked && !controlled) continue;
+            if (named && (added || controlled) && !items.has(row.dataset)) {
                 datasets.push({id:row.dataset,label:row.label,group:row.section,description:row.dataset});
                 items.add(row.dataset);
             }
@@ -469,7 +470,7 @@
         const node = $('validation-freshness');
         if (state.data.reviewed) {
             const zh = lang()==='zh';
-            const latest = [...state.data.results.values()].filter(c=>c.coverage==='measured').map(c=>c.updated_at).sort().pop();
+            const latest = [...state.data.results.values()].filter(c=>c.coverage==='measured'||c.coverage==='restricted').map(c=>c.updated_at).filter(Boolean).sort().pop();
             node.dataset.state = 'unknown';
             node.textContent = (zh?'原表日期 ':'Archive ')+state.data.generated_at.slice(0,10)+(latest?(zh?' · 最新补测 ':' · Latest additional run ')+latest.slice(0,10)+' UTC':'');
             $('validation-source').textContent = zh?'历史原表与分配置补测，证据见各单元格':'Original observations and independent controls. See each cell for evidence.';

@@ -249,3 +249,18 @@ test('review links only empty cells and keeps the archive and independent contro
         assert.throws(()=>api.applyCoverage(data,{...doc,groups:[{...groups[0],values:[0,0,0,0,0,0]}]}),/Unexpected value/);
     }
 });
+
+test('named scenario shows matching restricted receipts and preserves blank values', () => {
+    const api = loadTestApi('en');
+    const keys = ['a','b','c','d','e','f'];
+    const data = {scenario:{id:'named',model:'test'},datasets:[],metrics:keys.map(id=>({id})),results:[]};
+    const row = {model:'35b',dataset:'controlled',kind:'restricted',profile:'named',date:'2027-01-01T00:00:00+00:00'};
+    const doc = {schema:'serving-coverage/v1',reference:'named',profiles:{'35b':{model:'test'}},metrics:keys,
+        groups:[row,{...row,dataset:'other',profile:'different'}]};
+    const result = api.applyCoverage(data, doc);
+    assert.equal(result.results.length,6);
+    assert.equal(result.datasets.length,1);
+    assert.ok(result.results.every(c=>c.dataset_id===row.dataset && c.status==='restricted' &&
+        c.updated_at===row.date && c.value===null && c.baseline_value===null));
+    assert.equal(data.results.length,0);
+});

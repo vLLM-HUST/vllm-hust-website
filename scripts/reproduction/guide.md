@@ -49,6 +49,9 @@ CSV。可以重复运行。若文件不一致，原文件会保留，请在新�
   表示普通服务指标不适用，missing 表示缺输入， restricted 表示仅公开核验状态。查看 data/serving-coverage-v1.json 可核对取样、运行参数、来源和摘要。
   两个模型分别使用对应的分词器。InfiniteBench 仅测 math_find 首尾截断输入，BurstGPT 回放长度， BFCL、SchemaStore
   等只测文本服务。均不推断任务准确率。旧版 GSM8K 工程配对在 serving_history.csv 单列，三项吞吐和成功率按计数复算，两项延迟取原均值。
+- 同一模型可以分多次启动服务。用 serving.csv 的 session 和 measured_at 核对每个批次对应的服务记录及日期。受限实测只提供配置、摘要和核验状态，不附企业数值或原文。
+  其中 35B 补测 Prefix-Shared 与 Reuse-Conv，35B 和 14B 各补测一次 LongText。各取原顺序前 200 条。LongText 按模型分词后保留首尾各至多
+  15,360 个 token，遇到不完整字符时向内调整，正文合计至多 30,720。此项只核对窗口化服务，不推断全长性能、准确率或缓存收益。
 - 新测每批 200 个请求，不限制到达率，最多并行 16 个序列。TTFT 包括排队时间。以会话日志核对请求数、服务配置、时间范围和退出状态。
 - 新测请求按成功次数及输入、输出 token 总量除以同一次压测的时长计算三项吞吐。成功率分母为计划数。 requests 每行依次是输入 token 数和首 token 延迟（秒）。TTFT
   取平均并换算为毫秒。固定输出长度下， TPOT 为客户端平均端到端时间减平均 TTFT 后除以每条输出 token 数减一。客户端预检不计入样本。
@@ -74,11 +77,16 @@ and distinguish judge traffic. No hardware qualification, inference, answer grad
 score change is performed.
 
 Use serving.csv to trace each former gap by model, dataset and metric. The resolved validation.csv
-adds references, independent measurements, specialist applicability and unresolved inputs.
-validation_archive.csv preserves the published cells. Linked controls recur in different views. The
-service tests use fixed output lengths. Mean TPOT uses the client mean end-to-end time minus mean
-TTFT, divided by output length minus one. The InfiniteBench subset uses middle truncation. BurstGPT
-uses length replay. These measurements assess serving performance only. Each new run submits 200
-requests with no arrival rate limit and at most 16 active sequences. TTFT includes queue time.
+adds references, independent measurements, specialist applicability and restricted receipts. The
+session and measured_at columns link tests to the corresponding server launch and observation date.
+PAIO uses the first 200 rows in source order. LongText keeps up to 15,360 tokens from each end,
+adjusting inward to complete character boundaries within a 30,720-token text budget. Only settings,
+digests and verification status are available for controlled runs. No full-length, quality or cache
+benefit claims follow. validation_archive.csv preserves the published cells. Linked controls recur
+in different views. The service tests use fixed output lengths. Mean TPOT uses the client mean
+end-to-end time minus mean TTFT, divided by output length minus one. The InfiniteBench subset uses
+middle truncation. BurstGPT uses length replay. These measurements assess serving performance only.
+Each new run submits 200 requests with no arrival rate limit and at most 16 active sequences. TTFT
+includes queue time.
 
 Benchmark revision · @REVISION@

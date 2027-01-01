@@ -125,18 +125,29 @@
     $('audit-label').textContent = zh ? '服务测试' : 'Serving tests';
     $('audit-title').textContent = zh ? '逐项核对原有 '+total+' 个未测指标' : 'Review of '+total+' previously untested cells';
     $('audit-summary').textContent = (zh ? groups.length+' 个模型与数据集组合，每组 '+names.length+' 项。' : groups.length+' model and dataset combinations × '+names.length+' metrics. ') +
-      Object.entries(labels).slice(1).filter(([key]) => counts[key]).map(([key,label]) => label+' '+counts[key]).join(' · ');
+      Object.entries(labels).slice(1).map(([key,label]) => label+' '+(counts[key] || 0)).join(' · ');
     $('audit-model').textContent = zh ? '模型' : 'Model';
     $('audit-type').textContent = zh ? '核对结果' : 'Disposition';
     $('audit-name').textContent = zh ? '搜索数据集' : 'Search datasets';
     optionList('audit-order',[['all',zh?'全部模型':'All models'],...Object.entries(audit.profiles).map(([key,v]) => [key,v.model])]);
-    optionList('audit-filter',Object.entries(labels).filter(([k])=>k==='all'||counts[k]));
+    optionList('audit-filter',Object.entries(labels));
     const search = $('audit-query').value.trim().toLowerCase();
     const selectedRows = groups.filter(row =>
         ($('audit-order').value === 'all' || row.model === $('audit-order').value) &&
         ($('audit-filter').value === 'all' || row.kind === $('audit-filter').value) &&
         (row.dataset+' '+row.label).toLowerCase().includes(search));
     $('audit-count').textContent = zh ? '当前 '+selectedRows.length+' 组，共 '+selectedRows.length*names.length+' 个指标。' : selectedRows.length+' groups · '+selectedRows.length*names.length+' cells';
+    if (!selectedRows.length) {
+      const resolved = $('audit-filter').value === 'missing' && !counts.missing;
+      $('audit-count').textContent = resolved
+        ? (zh ? '缺少原件的指标已降至 0。原来缺少的 PAIO 请求已补测。' : 'No inputs remain missing. The PAIO checks have been completed.')
+        : (zh ? '没有匹配项。请调整筛选条件或搜索词。' : 'No matches. Change the filters or search term.');
+      if (resolved) {
+        const link = node('a', zh ? '查看受限实测' : 'View restricted runs');
+        link.href = './reproduce.html?resolution=restricted#coverage';
+        $('audit-count').append(' ',link);
+      }
+    }
     $('audit-head').replaceChildren(...[zh?'模型 / 数据集':'Model / dataset',zh?'证据':'Evidence',...names].map(v=>node('th',v)));
     const content = document.createDocumentFragment();
     selectedRows.forEach(group => {
@@ -158,8 +169,8 @@
     });
     $('audit-rows').replaceChildren(content);
     $('audit-note').textContent = zh ?
-      '各组只统计一次。已有基线可追溯到原配置。补测每组 200 次请求，不限制到达率，未给历史 B1 配对。TTFT 为含排队等待的平均首 token 延迟，TPOT 为后续每 token 的平均耗时。横线表示没有可公开的通用数值。下载 CSV 可看原精度和逐格依据。'
-      : 'Each group is counted once. The supplementary runs do not establish any B1 pair. Each new run sends 200 requests at an unbounded arrival rate. Mean TTFT includes queue time. TPOT is also a mean. A dash indicates no public serving value. Download the CSV for original precision and reasons.';
+      '各组只统计一次。已有基线可追溯到原配置。补测每组 200 次请求，不限制到达率，未给历史 B1 配对。TTFT 为含排队等待的平均首 token 延迟，TPOT 为后续每 token 的平均耗时。横线表示没有可公开的通用数值。受限实测仅公开配置、摘要和核验状态。下载 CSV 可看原精度和逐格依据。'
+      : 'Each group is counted once. The supplementary runs do not establish any B1 pair. Each new run sends 200 requests at an unbounded arrival rate. Mean TTFT includes queue time. TPOT is also a mean. A dash indicates no public serving value. Restricted runs include settings, digests and verification status only. Download the CSV for original precision and reasons.';
     $('audit-download').textContent = zh ? '下载逐格清单 · CSV' : 'Download cell ledger · CSV';
     $('audit-download').href = './downloads/reproduction/serving.csv?sha256='+kit.tables['serving.csv'].sha256;
     $('audit-evidence').textContent = zh ? '查看测试依据 · JSON' : 'View evidence · JSON';
