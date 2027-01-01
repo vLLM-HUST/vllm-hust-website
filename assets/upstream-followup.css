@@ -91,3 +91,9 @@
     .followup-filters button { padding-inline: 10px; }
     .followup-body { padding: 0 8px 12px 22px; }
 }
+
+#upstream-followup .followup-ci { color: var(--sub-muted); }
+.followup-history { border-top: 1px solid var(--sub-line); margin-top: 18px; }
+.followup-history h3 { font-size: 16px; margin: 16px 0 6px; }
+.followup-history [id] { scroll-margin-top: 96px; }
+.followup-history div { border-top: 1px solid var(--sub-line); margin-top: 10px; padding-top: 10px; }

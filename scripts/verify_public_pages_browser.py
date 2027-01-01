@@ -152,12 +152,12 @@ async def verify_public_records(browser, base):
             await page.goto(f"{base}/achievements.html#upstream-repository-vllm-ascend")
             section = page.locator("#upstream-pr-details")
             await expect(section).to_be_visible()
-            await expect(section.locator(".upstream-pr-row")).to_have_count(8)
+            await expect(section.locator(".upstream-pr-row")).to_have_count(5)
             row = section.locator(
                 'a[href="https://github.com/vllm-project/vllm-ascend/pull/29416"]'
             )
             await expect(row.locator("strong")).to_have_attribute("data-status", "open")
-            await expect(section.locator('[data-status="draft"]')).to_have_count(2)
+            await expect(section.locator('[data-status="draft"]')).to_have_count(1)
             await expect(
                 page.locator("#achievement-timeline a[href$='/29416']")
             ).to_have_count(0)
@@ -165,6 +165,18 @@ async def verify_public_records(browser, base):
             await expect(row.locator("strong")).to_have_text(
                 "Open" if lang == "zh" else "开放"
             )
+            followup = page.locator("#upstream-followup")
+            await expect(followup.locator("#followup-list details")).to_have_count(7)
+            await expect(
+                followup.locator("#followup-29416 .followup-ci")
+            ).to_contain_text("action_required")
+            await expect(followup.locator('a[href$="/pull/47793"]')).to_have_count(1)
+            await expect(followup.locator(".followup-history div")).to_have_count(3)
+            await expect(followup.locator('[data-filter="conflict"]')).to_have_count(0)
+            await followup.locator('[data-filter="draft"]').click()
+            await expect(followup.locator("#followup-list details")).to_have_count(1)
+            await page.evaluate("location.hash = 'followup-29416'")
+            await expect(followup.locator("#followup-29416[open]")).to_be_visible()
             for repo, count in (("qwen-code", 2), ("vllm", 2)):
                 await page.locator(f"#upstream-repository-{repo}").click()
                 await expect(section.locator(".upstream-pr-row")).to_have_count(count)
