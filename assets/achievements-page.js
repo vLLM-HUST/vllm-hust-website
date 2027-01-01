@@ -797,7 +797,11 @@
                     <p>${zh ? '跟踪工具结束标签缺失时的参数解析。两项上游候选修复均未合并。' : 'Tracking argument parsing with a missing closing tag. Both upstream candidates remain unmerged.'}</p>
                     ${link('https://github.com/vllm-project/vllm/pull/65247', 'vLLM #65247')}
                     ${link('https://github.com/vllm-project/vllm/pull/53638', 'vLLM #53638')}
-                    <a href="./reproduce.html#hermes-followup">${zh ? '查看候选修复核查 →' : 'Review candidate checks →'}</a>
+                    <a href="./reproduce.html#hermes-followup">${zh ? '查看流式补丁对照 →' : 'Compare streaming candidates →'}</a>
+                    <h4>${zh ? 'Hermes · 非流式解析' : 'Hermes · Non-streaming parsing'}</h4>
+                    <p>${zh ? '另一个在审方案处理同一响应中前后两个调用的关系。单独用 CPU 回放时，前一个合法调用得以保留，缺结束标签且带尾文的第二个调用仍作为正文返回。此项单独核查，未计入流式补丁对照表。' : 'A separate open PR addresses malformed regions after valid calls. In a separate CPU replay it kept the first call and returned the unclosed second call and trailing prose as text. This check is outside the streaming comparison.'}</p>
+                    ${link('https://github.com/vllm-project/vllm/pull/63375', 'vLLM #63375')}
+                    ${link('https://github.com/vllm-project/vllm/blob/5e31f6bd0c0bf831dc7af2202ac15f656d168412/vllm/tool_parsers/hermes_tool_parser.py', '5e31f6bd')}
                 </aside>
             </div>`;
         panel.querySelectorAll('button[data-filter]').forEach(button => {
