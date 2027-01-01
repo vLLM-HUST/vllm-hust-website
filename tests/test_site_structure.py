@@ -1708,7 +1708,7 @@ def test_upstream_followup_separates_our_active_prs_from_external_validation():
     assert html.index('id="upstream-followup"') < html.index('id="upstream-pr-title"')
     assert 'href="#upstream-followup"' in html and "upstream-followup.css?v=" in html
     assert "followup=20270101" in html and "fetch(" not in js
-    assert "FOLLOWUP_VERIFIED_AT = '2027-01-01T12:56:00Z'" in js
+    assert "FOLLOWUP_VERIFIED_AT = '2027-01-01T13:16:52Z'" in js
     assert "prefers-color-scheme: dark" in css and ":focus-visible" in css
     assert "#followup-list" in css and "@media(max-width: 540px)" in css
     notes = js.split("const FOLLOWUP_NOTES = {", 1)[1].split("    };", 1)[0]
@@ -1748,6 +1748,7 @@ def test_upstream_followup_separates_our_active_prs_from_external_validation():
         "29128#issuecomment-8211969079",
         "29128#issuecomment-8212538119",
         "65247",
+        "65247#issuecomment-8281824685",
         "53638",
         "63375",
     ]:

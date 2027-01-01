@@ -667,7 +667,7 @@
 
     // A separate check of the listed vLLM and Ascend requests only. The complete
     // repository snapshot above keeps its own timestamp and inclusion rules.
-    const FOLLOWUP_VERIFIED_AT = '2027-01-01T12:56:00Z';
+    const FOLLOWUP_VERIFIED_AT = '2027-01-01T13:16:52Z';
     const FOLLOWUP_NOTES = {
         29416: {
             zh: '仅保留 releases/v0.30.0 维护分支的 MRV1 正确性修复。串行 MTP2 在下一步草稿计算时排除被拒绝的位置。同步回读仍可能降低吞吐。GitHub 已转为正式评审，正文中的旧草稿说明早于状态切换。',
@@ -794,9 +794,10 @@
                     ${link('https://github.com/vllm-project/vllm-ascend/pull/29128#issuecomment-8211969079', zh ? '我方实测反馈' : 'Our test report')}
                     ${link('https://github.com/vllm-project/vllm-ascend/pull/29128#issuecomment-8212538119', zh ? '作者回复' : 'Author reply')}
                     <h4>${zh ? 'Hermes · 第 53 次调用' : 'Hermes · Call #53'}</h4>
-                    <p>${zh ? '跟踪工具结束标签缺失时的参数解析。两项上游候选修复均未合并。' : 'Tracking argument parsing with a missing closing tag. Both upstream candidates remain unmerged.'}</p>
+                    <p>${zh ? '两项在审补丁都能在流式回放中恢复缺结束标签的调用参数，尚未合并。我方已在 #65247 反馈验证结果并附脱敏回归用例。' : 'Both open patches recover the streamed arguments when the closing tag is missing. We shared our results and a synthetic regression test on #65247.'}</p>
                     ${link('https://github.com/vllm-project/vllm/pull/65247', 'vLLM #65247')}
                     ${link('https://github.com/vllm-project/vllm/pull/53638', 'vLLM #53638')}
+                    ${link('https://github.com/vllm-project/vllm/pull/65247#issuecomment-8281824685', zh ? '我方验证评论及回归用例' : 'Our findings and regression test')}
                     <a href="./reproduce.html#hermes-followup">${zh ? '查看流式补丁对照 →' : 'Compare streaming candidates →'}</a>
                     <h4>${zh ? 'Hermes · 非流式解析' : 'Hermes · Non-streaming parsing'}</h4>
                     <p>${zh ? '另一个在审方案处理同一响应中前后两个调用的关系。单独用 CPU 回放时，前一个合法调用得以保留，缺结束标签且带尾文的第二个调用仍作为正文返回。此项单独核查，未计入流式补丁对照表。' : 'A separate open PR addresses malformed regions after valid calls. In a separate CPU replay it kept the first call and returned the unclosed second call and trailing prose as text. This check is outside the streaming comparison.'}</p>
