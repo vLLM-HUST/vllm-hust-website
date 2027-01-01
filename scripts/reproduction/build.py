@@ -149,6 +149,37 @@ def followup_guide(guide, coverage):
     )
 
 
+def supplemental_summary(evidence, rows):
+    """Derive the reader's summary from the same verified snapshot as the CSVs."""
+    table = [
+        f"历史时延工况 / Historical settings · {rows['historical_tails']}　"
+        f"闭合后正文 / Text spans · {rows['hermes_segments']}　"
+        f"流式与非流式配对 / Mode pairs · {rows['hermes_pairs']}",
+        "",
+        "| 版本 / Version | 计分响应 / Scored responses | 含正文 / With spans | 保留段数 / Retained spans |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+    for run in evidence["bodies"]["runs"]:
+        c = run["counts"]
+        table.append(
+            f"| {run['version']} | {c['responses']} | {c['responses_with_body']} "
+            f"| {c['segments_kept']}/{c['segments']} |"
+        )
+    table.extend(
+        [
+            "",
+            "| HotpotQA | 阶段 / Phase | 上限 / Limit | 完成 / Completed | EM | F1 % |",
+            "| --- | --- | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    for run in evidence["hotpot"]["runs"]:
+        table.append(
+            f"| {run['version']} | {run['phase']} | {run['limit']} "
+            f"| {run['completed']}/{len(run['items'])} | {run['em']} | {run['f1'] * 100:.2f} |"
+        )
+    return "\n".join(table)
+
+
 def write_guide(dest, info):
     rows = json.loads((dest / "records.json").read_bytes())["records"]
     lines = [
@@ -192,11 +223,10 @@ def write_guide(dest, info):
     before, start, rest = guide.partition("@EXTRA_BEGIN@")
     extra, end, after = rest.partition("@EXTRA_END@")
     require(start and end, "Missing supplemental guide block")
-    guide = (
-        before
-        + (extra.strip() + "\n\n" if "extra_checks" in coverage else "")
-        + after.lstrip()
-    )
+    if "extra_checks" in coverage:
+        section = supplemental_summary(coverage["extra_checks"], info["checks"]["rows"])
+        before += extra.strip().replace("@EXTRA_TABLE@", section) + "\n\n"
+    guide = before + after.lstrip()
     require(COMMAND in guide, "Keep the documented command in sync")
     (dest / "README.md").write_bytes(guide.encode())
 
