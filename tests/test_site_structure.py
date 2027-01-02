@@ -1636,7 +1636,7 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "upstream-pr-track" not in css_text
     assert "upstream-pr-card" not in css_text
     assert "assets/site.css?v=benchmarks-ia-20261003" in html_text
-    assert "assets/achievements-page.js?v=upstream-20270102T034935Z" in html_text
+    assert "assets/achievements-page.js?v=upstream-20270102T060604Z" in html_text
     assert (
         "number: 49017, title: '[Perf] Batch KV scale host conversion', status: 'draft'"
         not in js_text
@@ -1645,7 +1645,7 @@ def test_open_upstream_prs_render_in_repository_accordion() -> None:
     assert "number: 49017" not in js_text
     assert "number: 47793" not in js_text
     assert "number: 49034" not in js_text
-    assert "const UPSTREAM_VERIFIED_AT = '2027-01-02T03:49:35Z'" in js_text
+    assert "const UPSTREAM_VERIFIED_AT = '2027-01-02T06:06:04Z'" in js_text
     assert "5fa62af3" in js_text
     assert "ready-precise" not in js_text
     assert "status: 'open'" in js_text
@@ -1711,6 +1711,7 @@ def test_upstream_followup_separates_our_active_prs_from_external_validation():
     assert 'id="ascend-checks"' in html and 'href="#ascend-checks"' in html
     assert "assets/ascend-checks.js?v=" in html and 'href="#device-${pr.number}"' in js
     assert 'href="#op-registration-12316"' in js
+    assert 'href="#op-startup-12316"' in js
     assert "FOLLOWUP_VERIFIED_AT = UPSTREAM_VERIFIED_AT" in js
     assert "prefers-color-scheme: dark" in css and ":focus-visible" in css
     assert "#followup-list" in css and "@media(max-width: 540px)" in css
@@ -1871,7 +1872,7 @@ def test_diffspec_is_presented_as_an_sc2026_result_repository() -> None:
     ) < result_repositories.index("repositoryName: 'vllm-ascend-hust-diffspec'")
     assert "artifact: { en: 'Decoding system', zh: '解码系统' }" in js_text
     assert "boundary: { en: 'Draft + verify + decode hooks'" in js_text
-    assert "assets/achievements-page.js?v=upstream-20270102T034935Z" in html_text
+    assert "assets/achievements-page.js?v=upstream-20270102T060604Z" in html_text
 
 
 def test_published_result_repository_sits_between_hero_and_upstream() -> None:
