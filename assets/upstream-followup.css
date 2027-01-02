@@ -109,3 +109,29 @@
 @media(max-width: 720px) {
     #ascend-checks .device-pair { grid-template-columns: minmax(0, 1fr); }
 }
+
+#ascend-checks .initial-ascend-check { color: var(--sub-muted); font-size: 14px; }
+#op-registration-12316 {
+    scroll-margin-top: 96px;
+    border-left: 3px solid var(--followup-accent);
+    padding: 2px 0 2px 16px;
+    margin: 16px 0 8px;
+}
+#op-registration-12316 h4 { margin: 0 0 8px; font-size: 16px; }
+#op-registration-12316 .registration-finding { font-weight: 650; }
+#op-registration-12316 .registration-scope { color: var(--sub-muted); }
+#op-registration-12316 dl { margin: 12px 0; font-size: 14px; line-height: 1.65; }
+#op-registration-12316 dl div {
+    display: grid;
+    grid-template-columns: minmax(10rem, 24%) 1fr;
+    gap: 4px 18px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--sub-line);
+}
+#op-registration-12316 dl div:last-child { border-bottom: 1px solid var(--sub-line); }
+#op-registration-12316 dt { font-weight: 650; }
+#op-registration-12316 dd { margin: 0; }
+@media(max-width: 720px) {
+    #op-registration-12316 { padding-left: 10px; }
+    #op-registration-12316 dl div { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
+}

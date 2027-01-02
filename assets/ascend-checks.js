@@ -3,25 +3,38 @@
     const panel = document.getElementById('ascend-checks');
     if (!panel) return;
     const path = 'data/ascend-pr-checks-v1.json';
+    const registrationPath = 'data/ascend-op-registration-v1.json';
+    const fragment = /^#(?:ascend-checks|device-\d+|op-registration-12316)$/;
     const repository = 'https://github.com/vLLM-HUST/llm-workloads-and-benchmarks';
     let publication;
 
-    async function load() {
-        const [source, response] = await Promise.all(['data/benchmark-source-manifest.json', path]
-            .map(file => fetch('./' + file, { cache: 'no-cache' })));
-        if (!source.ok || !response.ok) throw Error('Missing publication');
-        const manifest = await source.json();
-        const entries = manifest.files.filter(file => file.website_path === path);
-        if (manifest.repository !== 'vLLM-HUST/vllm-hust-benchmark' || manifest.status !== 'published-source' ||
-            !/^[a-f0-9]{40}$/.test(manifest.commit) || entries.length !== 1 ||
-            entries[0].benchmark_path !== 'website-publication/' + path) throw Error('Unverified source');
+    const bilingual = value => ['en', 'zh'].every(lang => typeof value?.[lang] === 'string' && value[lang].trim());
+
+    async function readVerified(manifest, filePath) {
+        const entries = manifest.files.filter(file => file.website_path === filePath);
+        if (entries.length !== 1 || entries[0].benchmark_path !== 'website-publication/' + filePath) {
+            throw Error('Unverified source');
+        }
+        const response = await fetch('./' + filePath, { cache: 'no-cache' });
+        if (!response.ok) throw Error('Missing publication');
         const raw = await response.arrayBuffer();
         const digest = await crypto.subtle.digest('SHA-256', raw);
         const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
         if (raw.byteLength !== entries[0].bytes || hash !== entries[0].sha256) throw Error('Wrong revision');
+        return { data: JSON.parse(new TextDecoder().decode(raw)), hash };
+    }
 
-        const data = JSON.parse(new TextDecoder().decode(raw));
-        const bilingual = value => ['en', 'zh'].every(lang => typeof value?.[lang] === 'string' && value[lang].trim());
+    async function load() {
+        const source = await fetch('./data/benchmark-source-manifest.json', { cache: 'no-cache' });
+        if (!source.ok) throw Error('Missing manifest');
+        const manifest = await source.json();
+        if (manifest.repository !== 'vLLM-HUST/vllm-hust-benchmark' || manifest.status !== 'published-source' ||
+            !/^[a-f0-9]{40}$/.test(manifest.commit)) throw Error('Unverified manifest');
+        // The original comparisons remain useful if the supplementary publication is unavailable.
+        const [{ data, hash }, extra] = await Promise.all([
+            readVerified(manifest, path),
+            readVerified(manifest, registrationPath).then(result => result.data).catch(() => null)
+        ]);
         if (data.schema !== 'ascend-pr-checks/v1' || data.category !== 'supplementary' ||
             !/^reports\/ascend-pr-checks-\d{8}$/.test(data.report) || !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
             !bilingual(data.environment) || data.checks.map(row => row.number).sort().join() !== '12316,15543,15544' ||
@@ -29,7 +42,16 @@
                 row.base === row.head || ![row.title, row.method, row.before, row.after, row.scope].every(bilingual))) {
             throw Error('Incomplete comparison');
         }
-        return { data, commit: manifest.commit };
+        const prior = data.checks.find(row => row.number === 12316);
+        const valid = extra?.schema === 'ascend-op-registration/v1' && extra.category === 'supplementary' &&
+            extra.number === prior.number && extra.prior_sha256 === hash && extra.prior_head === prior.head &&
+            /^[a-f0-9]{40}$/.test(extra.head) && extra.head !== prior.head &&
+            /^reports\/ascend-op-registration-\d{8}$/.test(extra.report) && /^\d{4}-\d{2}-\d{2}$/.test(extra.date) &&
+            /^[a-f0-9]{64}$/.test(extra.evidence_sha256) &&
+            [extra.method, extra.finding, extra.scope].every(bilingual) &&
+            Array.isArray(extra.cases) && extra.cases.length > 0 &&
+            extra.cases.every(row => bilingual(row?.label) && bilingual(row?.result));
+        return { data, commit: manifest.commit, registration: valid ? extra : null };
     }
 
     function append(parent, tag, text = '', cls = '') {
@@ -41,9 +63,33 @@
     }
 
     function reveal() {
-        if (!/^#(?:ascend-checks|device-\d+)$/.test(location.hash)) return;
+        if (!fragment.test(location.hash)) return;
         const target = document.getElementById(location.hash.slice(1)) || panel;
         target.scrollIntoView({ block: 'start' });
+    }
+
+    function renderRegistration(card, zh, t) {
+        const section = append(card, 'section');
+        section.id = 'op-registration-12316';
+        append(section, 'h4', zh ? '补充验证 · 未设置算子路径时的 EZ1009' : 'Follow-up · EZ1009 without an operator path');
+        const { registration, commit } = publication;
+        if (!registration) {
+            append(section, 'p', zh ? '暂时无法核对补充验证的来源。' : 'Could not verify the follow-up source.');
+            return;
+        }
+        append(section, 'p', registration.date + ' · ' + t(registration.method));
+        append(section, 'p', t(registration.finding), 'registration-finding');
+        const list = append(section, 'dl');
+        for (const row of registration.cases) {
+            const group = append(list, 'div');
+            append(group, 'dt', t(row.label));
+            append(group, 'dd', t(row.result));
+        }
+        append(section, 'p', t(registration.scope), 'registration-scope');
+        append(section, 'a', zh ? '补充报告与复现方法' : 'Follow-up report and reproduction steps')
+            .href = repository + '/tree/' + commit + '/' + registration.report;
+        append(section, 'a', zh ? '补充数据' : 'Follow-up data').href = './' + registrationPath;
+        append(section, 'a', zh ? '补充验证链接' : 'Follow-up permalink').href = '#' + section.id;
     }
 
     function render() {
@@ -67,6 +113,10 @@
             const card = append(panel, 'article');
             card.id = 'device-' + row.number;
             append(card, 'h3', '#' + row.number + ' · ' + t(row.title));
+            if (row.number === 12316) {
+                const first = (zh ? '首轮实测' : 'Initial test') + ' · ' + row.head.slice(0, 8);
+                append(card, 'strong', first, 'initial-ascend-check');
+            }
             append(card, 'p', t(row.method));
             const pair = append(card, 'div', '', 'device-pair');
             for (const [label, sha, result] of [
@@ -81,6 +131,7 @@
             append(card, 'a', zh ? '查看 PR 正文' : 'Read the PR').href = 'https://github.com/vllm-project/vllm-ascend/pull/' + row.number;
             append(card, 'a', zh ? '回看评审和 CI' : 'Review and CI').href = '#followup-' + row.number;
             append(card, 'a', zh ? '本条链接' : 'Permalink').href = '#' + card.id;
+            if (row.number === 12316) renderRegistration(card, zh, t);
         }
     }
 
@@ -106,7 +157,7 @@
         }
 
         function onFragment() {
-            if (!/^#(?:ascend-checks|device-\d+)$/.test(location.hash)) return;
+            if (!fragment.test(location.hash)) return;
             if (!started) showChecks();
             else if (panel.getAttribute('aria-busy') === 'false') reveal();
         }

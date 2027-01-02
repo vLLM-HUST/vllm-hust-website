@@ -146,10 +146,12 @@ def main():
                     panel.scroll_into_view_if_needed()
                     page.wait_for_selector("#ascend-checks[aria-busy=false]")
                     assert panel.locator("article").count() == 3
+                    assert panel.locator("#op-registration-12316 dl dd").count() > 0
                     sources = page.evaluate(
                         "performance.getEntriesByType('resource').filter(e=>e.name.includes('/data/')).map(e=>e.name)"
                     )
                     assert sorted(sources) == [
+                        f"{args.url.rstrip('/')}/data/ascend-op-registration-v1.json",
                         f"{args.url.rstrip('/')}/data/ascend-pr-checks-v1.json",
                         f"{args.url.rstrip('/')}/data/benchmark-source-manifest.json",
                     ], sources

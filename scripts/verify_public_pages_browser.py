@@ -149,7 +149,7 @@ async def verify_ascend_checks(page, lang):
     await expect(panel.locator("h2")).to_have_text(
         "On-device checks on Ascend" if lang == "zh" else "昇腾实机验证"
     )
-    source = panel.locator('a[href*="/tree/"]')
+    source = panel.locator(':scope > a[href*="/tree/"]')
     await expect(source).to_have_attribute(
         "href",
         re.compile(
@@ -179,12 +179,42 @@ async def verify_ascend_checks(page, lang):
     await page.reload()
     await expect(card.locator("h3")).to_be_in_viewport()
 
+    section = card.locator("#op-registration-12316")
+    await expect(section.locator("h4")).to_contain_text("EZ1009")
+    await expect(section.locator("dd").first).not_to_be_empty()
+    await expect(section.locator(".registration-scope")).not_to_be_empty()
+    report = section.locator('a[href*="/tree/"]')
+    revision = (await source.get_attribute("href")).split("/tree/")[1].split("/")[0]
+    await expect(report).to_have_attribute(
+        "href",
+        re.compile(rf".*/tree/{revision}/reports/ascend-op-registration-\d{{8}}$"),
+    )
+    await section.locator('a[href="#op-registration-12316"]').click()
+    await page.reload()
+    await expect(section.locator("h4")).to_be_in_viewport()
+    before = await section.locator(".registration-finding").text_content()
+    await page.locator("#langToggle").click()
+    await expect(section.locator(".registration-finding")).not_to_have_text(before)
+    await expect(section.locator("h4")).to_be_in_viewport()
+
     async def altered(route):
         response = await route.fetch()
         raw = await response.body()
         # Keep a valid JSON document of identical length, but break its digest.
         assert raw.endswith(b"\n")
         await route.fulfill(response=response, body=raw[:-1] + b" ")
+
+    await page.route("**/data/ascend-op-registration-v1.json", altered)
+    await page.reload()
+    await expect(section).to_contain_text(
+        "Could not verify the follow-up source"
+        if lang == "en"
+        else "暂时无法核对补充验证的来源"
+    )
+    await expect(section.locator("dd")).to_have_count(0)
+    await expect(panel.locator("article")).to_have_count(3)
+    await expect(card.locator(".device-pair strong")).to_have_count(2)
+    await page.unroute_all()
 
     await page.route("**/data/ascend-pr-checks-v1.json", altered)
     await page.reload()
