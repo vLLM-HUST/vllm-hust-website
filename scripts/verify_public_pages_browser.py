@@ -734,6 +734,11 @@ async def run(args):
                         await expect(button).to_have_attribute("aria-expanded", "true")
                         await page.keyboard.press("Escape")
                         await expect(button).to_have_attribute("aria-expanded", "false")
+                    if filename == "achievements.html":
+                        checks = page.locator("#ascend-checks")
+                        await checks.scroll_into_view_if_needed()
+                        await expect(checks).to_have_attribute("aria-busy", "false")
+                        await expect(checks.locator("article")).to_have_count(3)
                     # Check current-page anchors without forcing closed evidence sections open.
                     record["missing_anchors"] = await page.locator(
                         "a[href]"
