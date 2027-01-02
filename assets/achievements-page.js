@@ -237,7 +237,7 @@
     // Refreshed from the GitHub Pull Request API. Keep merged history and
     // relevant open/draft work; exclude closed-unmerged, superseded, internal
     // synchronization, and legacy-source entries from this current list.
-    const UPSTREAM_VERIFIED_AT = '2027-01-02T03:49:35Z';
+    const UPSTREAM_VERIFIED_AT = '2027-01-02T06:06:04Z';
     const UPSTREAM_PULL_REQUESTS = [
         {
             repository: 'vLLM',
@@ -311,7 +311,7 @@
             title: '[BugFix] Fix packaged custom opapi lookup',
             status: 'draft',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2027-01-02T03:49:34Z',
+            updatedAt: '2027-01-02T06:05:50Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
             headSha: '14880cff',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12316',
@@ -766,6 +766,7 @@
                         <p class="followup-ci">${zh ? item.ciZh : item.ciEn}</p>
                         ${item.device ? `<a href="#device-${pr.number}">${zh ? '实机验证前后对照' : 'Before and after on Ascend'} ↓</a>` : ''}
                         ${pr.number === 12316 ? `<a href="#op-registration-12316">${zh ? 'EZ1009 补充验证' : 'EZ1009 follow-up'} ↓</a>` : ''}
+                        ${pr.number === 12316 ? `<a href="#op-startup-12316">${zh ? '启动开销实测' : 'Startup measurements'} ↓</a>` : ''}
                         ${item.replied ? link(pr.href + '#discussion_r' + item.replied, zh ? '我方回复' : 'Our reply') : ''}
                         ${item.gate ? link(pr.href + '#issuecomment-' + item.gate, zh ? '合并检查' : 'Merge gate') : ''}
                         ${item.requested ? link(pr.href + '#issuecomment-' + item.requested, zh ? 'CI 请求' : 'CI request') : ''}

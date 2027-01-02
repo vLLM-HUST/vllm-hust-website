@@ -4,7 +4,8 @@
     if (!panel) return;
     const path = 'data/ascend-pr-checks-v1.json';
     const registrationPath = 'data/ascend-op-registration-v1.json';
-    const fragment = /^#(?:ascend-checks|device-\d+|op-registration-12316)$/;
+    const startupPath = 'data/ascend-op-startup-v1.json';
+    const fragment = /^#(?:ascend-checks|device-\d+|op-(?:registration|startup)-12316)$/;
     const repository = 'https://github.com/vLLM-HUST/llm-workloads-and-benchmarks';
     let publication;
 
@@ -24,16 +25,28 @@
         return { data: JSON.parse(new TextDecoder().decode(raw)), hash };
     }
 
+    function validSupplement(item, kind, previous) {
+        return item?.schema === 'ascend-op-' + kind + '/v1' && item.category === 'supplementary' &&
+            item.number === 12316 && item.prior_sha256 === previous.hash && item.prior_head === previous.head &&
+            /^[a-f0-9]{40}$/.test(item.head) &&
+            new RegExp('^reports/ascend-op-' + kind + '-[0-9]{8}$').test(item.report) &&
+            /^\d{4}-\d{2}-\d{2}$/.test(item.date) && /^[a-f0-9]{64}$/.test(item.evidence_sha256) &&
+            [item.method, item.finding, item.scope].every(bilingual) &&
+            Array.isArray(item.cases) && item.cases.length > 0 &&
+            item.cases.every(row => bilingual(row?.label) && bilingual(row?.result));
+    }
+
     async function load() {
         const source = await fetch('./data/benchmark-source-manifest.json', { cache: 'no-cache' });
         if (!source.ok) throw Error('Missing manifest');
         const manifest = await source.json();
         if (manifest.repository !== 'vLLM-HUST/vllm-hust-benchmark' || manifest.status !== 'published-source' ||
             !/^[a-f0-9]{40}$/.test(manifest.commit)) throw Error('Unverified manifest');
-        // The original comparisons remain useful if the supplementary publication is unavailable.
-        const [{ data, hash }, extra] = await Promise.all([
+        // Verify each report against its predecessor. Retain earlier reports on a later failure.
+        const [{ data, hash }, second, third] = await Promise.all([
             readVerified(manifest, path),
-            readVerified(manifest, registrationPath).then(result => result.data).catch(() => null)
+            readVerified(manifest, registrationPath).catch(() => null),
+            readVerified(manifest, startupPath).catch(() => null)
         ]);
         if (data.schema !== 'ascend-pr-checks/v1' || data.category !== 'supplementary' ||
             !/^reports\/ascend-pr-checks-\d{8}$/.test(data.report) || !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
@@ -43,15 +56,12 @@
             throw Error('Incomplete comparison');
         }
         const prior = data.checks.find(row => row.number === 12316);
-        const valid = extra?.schema === 'ascend-op-registration/v1' && extra.category === 'supplementary' &&
-            extra.number === prior.number && extra.prior_sha256 === hash && extra.prior_head === prior.head &&
-            /^[a-f0-9]{40}$/.test(extra.head) && extra.head !== prior.head &&
-            /^reports\/ascend-op-registration-\d{8}$/.test(extra.report) && /^\d{4}-\d{2}-\d{2}$/.test(extra.date) &&
-            /^[a-f0-9]{64}$/.test(extra.evidence_sha256) &&
-            [extra.method, extra.finding, extra.scope].every(bilingual) &&
-            Array.isArray(extra.cases) && extra.cases.length > 0 &&
-            extra.cases.every(row => bilingual(row?.label) && bilingual(row?.result));
-        return { data, commit: manifest.commit, registration: valid ? extra : null };
+        const registration = validSupplement(second?.data, 'registration', { hash, head: prior.head }) &&
+            second.data.head !== prior.head ? second.data : null;
+        const startup = registration && validSupplement(third?.data, 'startup', {
+            hash: second.hash, head: registration.head
+        }) && validComparisons(third.data.comparisons) ? third.data : null;
+        return { data, commit: manifest.commit, registration, startup };
     }
 
     function append(parent, tag, text = '', cls = '') {
@@ -68,27 +78,88 @@
         target.scrollIntoView({ block: 'start' });
     }
 
-    function renderRegistration(card, zh, t) {
-        const section = append(card, 'section');
-        section.id = 'op-registration-12316';
-        append(section, 'h4', zh ? '补充验证 · 未设置算子路径时的 EZ1009' : 'Follow-up · EZ1009 without an operator path');
-        const { registration, commit } = publication;
-        if (!registration) {
+    const metrics = {
+        ready: ['启动至首次算子完成', 'Launch through first call'],
+        extension: ['导入扩展', 'Extension import'],
+        first: ['首次调用与同步', 'First call and synchronization'],
+        extension_plus_first: ['导入扩展和首次调用之和', 'Import plus first call'],
+        repeat_mean: ['后续逐次同步的单次均值', 'Later synchronized calls']
+    };
+    let selectedMetric = 'ready';
+
+    function validComparisons(rows) {
+        return Array.isArray(rows) && rows.length === 4 && rows.every(row =>
+            bilingual(row?.label) && Object.keys(metrics).every(key => {
+                const values = row.values?.[key];
+                return Array.isArray(values) && values.length === 3 &&
+                    values.every(Number.isFinite) && values[1] <= values[2];
+            })
+        );
+    }
+
+    function renderComparisons(section, rows, zh, t) {
+        const box = append(section, 'div', '', 'startup-comparisons');
+        const label = append(box, 'label', zh ? '查看计时项' : 'Timing metric');
+        const select = append(label, 'select');
+        for (const [value, names] of Object.entries(metrics)) {
+            append(select, 'option', names[zh ? 0 : 1]).value = value;
+        }
+        select.value = selectedMetric;
+        const table = append(box, 'table');
+        const caption = append(table, 'caption');
+        caption.setAttribute('aria-live', 'polite');
+        const head = append(append(table, 'thead'), 'tr');
+        const headings = zh ? ['比较', '配对中位差', '95% 置信区间'] : ['Comparison', 'Paired median', '95% interval'];
+        for (const title of headings) append(head, 'th', title).scope = 'col';
+        const body = append(table, 'tbody');
+        function update() {
+            selectedMetric = select.value;
+            const micros = selectedMetric === 'repeat_mean';
+            const unit = micros ? 'µs' : 'ms';
+            caption.textContent = metrics[selectedMetric][zh ? 0 : 1] + ' (' + unit + ')' +
+                (zh ? ' · 正值表示减号左侧耗时更长。' : ' · Positive means the left side took longer.');
+            const format = value => {
+                const n = micros ? value * 1000 : value;
+                const sign = n > 0 ? '+' : n < 0 ? '−' : '';
+                return sign + Math.abs(n).toLocaleString(zh ? 'zh-CN' : 'en', {
+                    maximumSignificantDigits: 4, useGrouping: false
+                });
+            };
+            body.replaceChildren();
+            for (const row of rows) {
+                const [change, lower, upper] = row.values[selectedMetric].map(format);
+                const group = append(body, 'tr');
+                append(group, 'th', t(row.label)).scope = 'row';
+                append(group, 'td', change);
+                append(group, 'td', '[' + lower + ', ' + upper + ']');
+            }
+        }
+        select.addEventListener('change', update);
+        update();
+    }
+
+    function renderSupplement(card, zh, t, kind, filePath, title) {
+        const section = append(card, 'section', '', 'ascend-supplement');
+        section.id = 'op-' + kind + '-12316';
+        append(section, 'h4', title);
+        const item = publication[kind];
+        if (!item) {
             append(section, 'p', zh ? '暂时无法核对补充验证的来源。' : 'Could not verify the follow-up source.');
             return;
         }
-        append(section, 'p', registration.date + ' · ' + t(registration.method));
-        append(section, 'p', t(registration.finding), 'registration-finding');
+        append(section, 'p', item.date + ' · ' + t(item.method));
+        append(section, 'p', t(item.finding), kind + '-finding');
+        if (kind === 'startup') renderComparisons(section, item.comparisons, zh, t);
         const list = append(section, 'dl');
-        for (const row of registration.cases) {
+        for (const row of item.cases) {
             const group = append(list, 'div');
             append(group, 'dt', t(row.label));
             append(group, 'dd', t(row.result));
         }
-        append(section, 'p', t(registration.scope), 'registration-scope');
+        append(section, 'p', t(item.scope), kind + '-scope');
         append(section, 'a', zh ? '补充报告与复现方法' : 'Follow-up report and reproduction steps')
-            .href = repository + '/tree/' + commit + '/' + registration.report;
-        append(section, 'a', zh ? '补充数据' : 'Follow-up data').href = './' + registrationPath;
+            .href = repository + '/tree/' + publication.commit + '/' + item.report;
+        append(section, 'a', zh ? '补充数据' : 'Follow-up data').href = './' + filePath;
         append(section, 'a', zh ? '补充验证链接' : 'Follow-up permalink').href = '#' + section.id;
     }
 
@@ -131,7 +202,12 @@
             append(card, 'a', zh ? '查看 PR 正文' : 'Read the PR').href = 'https://github.com/vllm-project/vllm-ascend/pull/' + row.number;
             append(card, 'a', zh ? '回看评审和 CI' : 'Review and CI').href = '#followup-' + row.number;
             append(card, 'a', zh ? '本条链接' : 'Permalink').href = '#' + card.id;
-            if (row.number === 12316) renderRegistration(card, zh, t);
+            if (row.number === 12316) {
+                renderSupplement(card, zh, t, 'registration', registrationPath,
+                    zh ? '第二轮 · 未设置算子路径时的 EZ1009' : 'Second check · EZ1009 without an operator path');
+                renderSupplement(card, zh, t, 'startup', startupPath,
+                    zh ? '第三轮 · 启动开销与默认厂商索引' : 'Third check · Startup cost and the default vendor index');
+            }
         }
     }
 

@@ -197,12 +197,56 @@ async def verify_ascend_checks(page, lang):
     await expect(section.locator(".registration-finding")).not_to_have_text(before)
     await expect(section.locator("h4")).to_be_in_viewport()
 
+    startup = card.locator("#op-startup-12316")
+    await expect(startup.locator("h4")).to_contain_text(re.compile("Startup|启动"))
+    await expect(startup.locator("dd").first).not_to_be_empty()
+    await expect(startup.locator(".startup-scope")).not_to_be_empty()
+    await expect(startup.locator('a[href*="/tree/"]')).to_have_attribute(
+        "href",
+        re.compile(rf".*/tree/{revision}/reports/ascend-op-startup-\d{{8}}$"),
+    )
+    await card.locator('a[href="#followup-12316"]').click()
+    await review.locator('a[href="#op-startup-12316"]').click()
+    await expect(startup.locator("h4")).to_be_in_viewport()
+    await page.reload()
+    await expect(startup.locator("h4")).to_be_in_viewport()
+    metrics = startup.locator("select")
+    await expect(metrics).to_have_value("ready")
+    await expect(startup.locator("tbody tr")).to_have_count(4)
+    for key in ("extension", "first", "extension_plus_first", "repeat_mean"):
+        await metrics.select_option(key)
+        await expect(startup.locator("tbody tr td").first).not_to_be_empty()
+    await expect(startup.locator("caption")).to_contain_text("µs")
+    before = await startup.locator(".startup-finding").text_content()
+    await page.locator("#langToggle").click()
+    await expect(startup.locator(".startup-finding")).not_to_have_text(before)
+    await expect(metrics).to_have_value("repeat_mean")
+    await expect(startup.locator("caption")).to_contain_text("µs")
+    await metrics.select_option("ready")
+    await expect(startup.locator("caption")).to_contain_text("ms")
+    await expect(startup.locator("h4")).to_be_in_viewport()
+    await page.locator("#langToggle").click()
+    await expect(startup.locator(".startup-finding")).to_have_text(before)
+    await expect(startup.locator('a[href="#op-startup-12316"]')).to_have_count(1)
+
     async def altered(route):
         response = await route.fetch()
         raw = await response.body()
         # Keep a valid JSON document of identical length, but break its digest.
         assert raw.endswith(b"\n")
         await route.fulfill(response=response, body=raw[:-1] + b" ")
+
+    await page.route("**/data/ascend-op-startup-v1.json", altered)
+    await page.reload()
+    await expect(startup).to_contain_text(
+        "Could not verify the follow-up source"
+        if lang == "en"
+        else "暂时无法核对补充验证的来源"
+    )
+    await expect(startup.locator("dd")).to_have_count(0)
+    await expect(section.locator("dd").first).not_to_be_empty()
+    await expect(card.locator(".device-pair strong")).to_have_count(2)
+    await page.unroute_all()
 
     await page.route("**/data/ascend-op-registration-v1.json", altered)
     await page.reload()
@@ -212,6 +256,7 @@ async def verify_ascend_checks(page, lang):
         else "暂时无法核对补充验证的来源"
     )
     await expect(section.locator("dd")).to_have_count(0)
+    await expect(startup.locator("dd")).to_have_count(0)
     await expect(panel.locator("article")).to_have_count(3)
     await expect(card.locator(".device-pair strong")).to_have_count(2)
     await page.unroute_all()
