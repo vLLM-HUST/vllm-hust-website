@@ -237,7 +237,7 @@
     // Refreshed from the GitHub Pull Request API. Keep merged history and
     // relevant open/draft work; exclude closed-unmerged, superseded, internal
     // synchronization, and legacy-source entries from this current list.
-    const UPSTREAM_VERIFIED_AT = '2027-01-02T00:59:48Z';
+    const UPSTREAM_VERIFIED_AT = '2027-01-02T03:49:35Z';
     const UPSTREAM_PULL_REQUESTS = [
         {
             repository: 'vLLM',
@@ -311,9 +311,9 @@
             title: '[BugFix] Fix packaged custom opapi lookup',
             status: 'draft',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2027-01-02T00:59:32Z',
+            updatedAt: '2027-01-02T03:49:34Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
-            headSha: '549103a0',
+            headSha: '14880cff',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12316',
         },
         {
@@ -639,14 +639,14 @@
         12316: {
             device: true,
             review: '3607816274',
-            requested: '8286559604',
+            requested: '8297627448',
             gate: '8286555851',
-            run: '53172282392',
+            run: '53240887973',
             job: 'PR CI',
-            zh: '按评审意见隔离各扩展的库路径。保留现有厂商优先级，在首次查找时补查安装包内的 custom_transformer。合成动态库的 49 次符号查找符合预期。',
-            en: 'Scoped library paths to each extension and added a packaged custom_transformer fallback at first lookup, preserving vendor order. All 49 lookups with synthetic shared libraries matched expectations.',
-            ciZh: '基础 CI 通过。vLLM 49130c54 与 v0.36.0 分别通过 32,040 和 31,951 项 CPU 测试。合并检查未通过，待维护者授权 NPU 精度测试及代码负责人批准。',
-            ciEn: 'Basic CI passed. The vLLM 49130c54 and v0.36.0 CPU suites passed 32,040 and 31,951 tests respectively. The merge gate still requires authorization for NPU precision tests and code owner approval.',
+            zh: '导入 Python 扩展时自动注册包内算子目录，保留已有非空配置和默认厂商顺序。',
+            en: 'Register the packaged vendor on Python extension import, retaining nonempty user settings and default vendor order.',
+            ciZh: '基础 CI 通过。vLLM 49130c54 的 CPU 测试通过 32,040 项，跳过 32 项。v0.36.0 通过 31,951 项，跳过 109 项。合并检查仍待维护者授权 NPU 精度测试及代码负责人批准。',
+            ciEn: 'Basic CI passed. CPU suites passed 32,040 tests with 32 skipped on vLLM 49130c54 and 31,951 with 109 skipped on v0.36.0. Merging requires maintainer authorization for NPU precision CI and approval from code owners.',
         },
         12342: {
             review: '4660692105',
@@ -690,8 +690,8 @@
             requested: '8286400084',
             run: '53171345487',
             job: 'E2E',
-            zh: '维护分支 releases/v0.30.0 的 MRV1 串行 MTP2 正确性修复。补丁可直接应用到 54fe3820，源码和测试文件均与本 PR 一致。CPU 隔离复核通过，拒绝 2、1、0 个位置时下一步长度分别为 1383、1384、1385，越界重置为 1。',
-            en: 'Serial MTP2 correctness backport for releases/v0.30.0 (MRV1). Applied cleanly to 54fe3820 with both files matching the PR. The isolated CPU check returned 1383, 1384 and 1385 after two, one and zero rejections. Overflow reset the length to 1.',
+            zh: '维护分支 releases/v0.30.0 的 MRV1 串行 MTP2 正确性修复。此前在 54fe3820 上核验了补丁，源码和测试文件均与本 PR 一致。CPU 隔离复核通过，拒绝 2、1、0 个位置时下一步长度分别为 1383、1384、1385，越界重置为 1。',
+            en: 'Serial MTP2 correctness backport for releases/v0.30.0 (MRV1). Previously tested on 54fe3820 with both files matching the PR. The isolated CPU check returned 1383, 1384 and 1385 after two, one and zero rejections. Overflow reset the length to 1.',
             ciZh: 'DCO 通过，无合并冲突。上游机器人已受理 CI 请求。新 E2E 与镜像工作流均为 action_required，尚无作业启动。本轮未重跑 NPU。',
             ciEn: 'DCO passed. No merge conflicts. The bot accepted the CI request. The new E2E and image workflows both report action_required with no jobs started. No new NPU run.',
         },
@@ -700,8 +700,8 @@
             job: 'PR title',
             zh: '将跳过重复容量检查的条件收窄至普通全注意力、当前步覆盖完整序列且两处预留量相等。保留推测解码预留不同、分块预填充和混合缓存组的检查。前缀缓存测试 326 项通过，2 项符合上游预期失败。',
             en: 'Skips a duplicate capacity check only for plain full attention, complete sequence coverage and matching token reserves. Unequal decode reserves, chunked prefill and hybrid groups retain the check. Prefix caching tests had 326 passes and two expected failures.',
-            ciZh: '已回复长期无更新提醒。合并冲突已解决，DCO 通过。pre-commit 和 PR title 显示 action_required，尚未启动作业。',
-            ciEn: 'Responded to the stale notice. Merge conflict resolved and DCO passed. The pre-commit and PR title workflows report action_required with no jobs started.',
+            ciZh: '已回复长期无更新提醒，stale 标签仍在。合并冲突已解决，DCO 通过。pre-commit 和 PR title 显示 action_required，尚未启动作业。',
+            ciEn: 'Replied to the stale notice. The stale label remains. Merge conflict resolved and DCO passed. The pre-commit and PR title workflows report action_required with no jobs started.',
         },
         49504: {
             run: '53168299576',
@@ -765,6 +765,7 @@
                         ${pr.number === 29416 ? review(pr) : ''}
                         <p class="followup-ci">${zh ? item.ciZh : item.ciEn}</p>
                         ${item.device ? `<a href="#device-${pr.number}">${zh ? '实机验证前后对照' : 'Before and after on Ascend'} ↓</a>` : ''}
+                        ${pr.number === 12316 ? `<a href="#op-registration-12316">${zh ? 'EZ1009 补充验证' : 'EZ1009 follow-up'} ↓</a>` : ''}
                         ${item.replied ? link(pr.href + '#discussion_r' + item.replied, zh ? '我方回复' : 'Our reply') : ''}
                         ${item.gate ? link(pr.href + '#issuecomment-' + item.gate, zh ? '合并检查' : 'Merge gate') : ''}
                         ${item.requested ? link(pr.href + '#issuecomment-' + item.requested, zh ? 'CI 请求' : 'CI request') : ''}
@@ -817,7 +818,8 @@
             <section class="followup-history" aria-labelledby="followup-legacy">
                 <h3 id="followup-legacy">${zh ? '已归档仓库的开放 PR' : 'Open PR from an archived fork'}</h3>
                 <p>${link('https://github.com/vllm-project/vllm/pull/47793', 'vLLM #47793')} <code>bf59c7b5</code> · ${stamp('2026-12-12T01:39:05Z')}</p>
-                <p>${zh ? '来源仓库已归档，PR 仍开放且有冲突。原 CI 在 pre-run-check 失败，未执行 pre-commit。已在主线 ed14e319复现缺少安装元数据时误禁用 Triton，候选补丁通过 14 项隔离检查，仅本地验证。' : 'The source fork is read-only. This open PR has conflicts. The original pre-run-check failed before pre-commit ran. We reproduced the missing-metadata case on ed14e319. A local candidate passed 14 isolated checks and has not been pushed.'}</p>
+                <p>${zh ? '来源仓库已归档，PR 仍开放。已在主线 ed14e319 复现缺少安装元数据时误禁用 Triton，候选补丁通过 14 项隔离检查，仅本地验证。' : 'The source fork is read-only. The PR remains open. We reproduced the missing-metadata case on ed14e319. A local candidate passed 14 isolated checks and has not been pushed.'}</p>
+                <p class="followup-ci">${zh ? 'DCO 通过。归档分支仍有合并冲突，pre-run-check 失败，未进入 pre-commit。' : 'DCO passed. The archived branch still conflicts. The pre-run check failed before pre-commit could run.'}</p>
                 ${link('https://github.com/intellistream/vllm-hust-legacy-20260831', zh ? '只读来源仓库' : 'Read-only source fork')}
                 ${link('https://github.com/vllm-project/vllm/actions/runs/30178135323', 'pre-commit')}
                 <h3>${zh ? '已关闭的提案 · 未合入' : 'Closed without merging'}</h3>

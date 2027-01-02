@@ -118,7 +118,7 @@ def dynamic(path, anchor, query):
         path == "/dataset-validation.html"
         or (
             path == "/achievements.html"
-            and bool(re.fullmatch(r"device-[0-9]+", anchor or ""))
+            and bool(re.fullmatch(r"device-[0-9]+|op-registration-12316", anchor or ""))
         )
         or (path == "/plugins.html" and bool(query))
         or (
@@ -146,6 +146,12 @@ async def routes(ctx, base, links, external):
             elif path == "/achievements.html":
                 # These cards load on demand. Open the real fragment and verify its contents.
                 card = page.locator(f"#ascend-checks[aria-busy=false] #{anchor}")
+                if anchor == "op-registration-12316":
+                    await expect(card.locator("h4")).to_contain_text("EZ1009")
+                    await expect(card.locator("h4")).to_be_in_viewport()
+                    await expect(card.locator("dl dd").first).not_to_be_empty()
+                    await expect(card.locator(f'a[href="#{anchor}"]')).to_have_count(1)
+                    continue
                 heading = card.locator("h3")
                 await expect(heading).to_contain_text(
                     "#" + anchor.removeprefix("device-") + " ·"
