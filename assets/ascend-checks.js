@@ -149,7 +149,14 @@
         }
         append(section, 'p', item.date + ' · ' + t(item.method));
         append(section, 'p', t(item.finding), kind + '-finding');
-        if (kind === 'startup') renderComparisons(section, item.comparisons, zh, t);
+        if (kind === 'startup') {
+            append(section, 'p', zh
+                ? '历史实验。下表中的去重库会跳过整次重复登记。厂商的 simplifiedKeyMode 不同时，这可能改变最后生效的模式。'
+                : 'Historical experiment. The deduplicated build below skipped repeated registration. This can change the final mode if vendors specify different simplifiedKeyMode values.',
+                'startup-context');
+            append(section, 'a', zh ? '查看 CANN 修订方案' : 'See the revised CANN approach').href = '#followup-cann-opbase';
+            renderComparisons(section, item.comparisons, zh, t);
+        }
         const list = append(section, 'dl');
         for (const row of item.cases) {
             const group = append(list, 'div');

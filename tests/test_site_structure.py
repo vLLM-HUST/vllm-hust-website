@@ -1712,6 +1712,12 @@ def test_upstream_followup_separates_our_active_prs_from_external_validation():
     assert "assets/ascend-checks.js?v=" in html and 'href="#device-${pr.number}"' in js
     assert 'href="#op-registration-12316"' in js
     assert 'href="#op-startup-12316"' in js
+    assert 'href="#followup-cann-opbase"' in js
+    assert 'id="followup-cann-opbase"' in js and "opbase=20270102" in html
+    assert "'#followup-cann-opbase'" in (root / "assets/ascend-checks.js").read_text(
+        encoding="utf8"
+    )
+    assert "#followup-cann-opbase" in css
     assert "FOLLOWUP_VERIFIED_AT = UPSTREAM_VERIFIED_AT" in js
     assert "prefers-color-scheme: dark" in css and ":focus-visible" in css
     assert "#followup-list" in css and "@media(max-width: 540px)" in css

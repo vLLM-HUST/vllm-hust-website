@@ -206,7 +206,42 @@ async def verify_ascend_checks(page, lang):
         re.compile(rf".*/tree/{revision}/reports/ascend-op-startup-\d{{8}}$"),
     )
     await card.locator('a[href="#followup-12316"]').click()
+    opbase = page.locator("#followup-cann-opbase")
+    await review.locator('a[href="#followup-cann-opbase"]').click()
+    await expect(opbase.locator("h3")).to_be_in_viewport()
+    await page.reload()
+    await expect(opbase.locator("h3")).to_be_in_viewport()
+    await expect(opbase.locator("strong")).not_to_be_empty()
+    await expect(
+        opbase.locator('a[href*="/reports/cann-opbase-index-"]')
+    ).to_have_attribute(
+        "href", re.compile(r"/tree/[a-f0-9]{40}/reports/cann-opbase-index-\d{8}$")
+    )
+    await expect(opbase.locator("dl dd")).to_have_count(3)
+    await expect(opbase.locator("dl dd").first).to_contain_text("JSON")
+    await expect(opbase.locator("dl dd").nth(1)).to_contain_text("acl_rt.h")
+    await expect(opbase.locator(".followup-ci")).to_contain_text("CANN 9.1.0")
+    await expect(opbase.locator(".followup-ci")).to_contain_text("simplifiedKeyMode")
+    await expect(
+        opbase.locator('a[href^="https://gitcode.com/cann/opbase/blob/"]')
+    ).to_have_count(1)
+    for name in ("README.md", "evidence.json", "probes/once.patch.source"):
+        await expect(
+            opbase.locator(f'a[href*="/reports/ascend-op-startup-"][href$="/{name}"]')
+        ).to_have_attribute(
+            "href", re.compile(r"/blob/[0-9a-f]{40}/reports/ascend-op-startup-\d{8}/")
+        )
+    state = await opbase.locator("strong").text_content()
+    await page.locator("#langToggle").click()
+    await expect(opbase.locator("strong")).not_to_have_text(state)
+    await expect(opbase.locator("h3")).to_be_in_viewport()
+    await page.locator("#langToggle").click()
+    await opbase.locator('a[href="#followup-12316"]').click()
+    await expect(review).to_have_attribute("open", "")
     await review.locator('a[href="#op-startup-12316"]').click()
+    await expect(startup.locator(".startup-context")).to_contain_text(
+        "simplifiedKeyMode"
+    )
     await expect(startup.locator("h4")).to_be_in_viewport()
     await page.reload()
     await expect(startup.locator("h4")).to_be_in_viewport()
@@ -228,6 +263,10 @@ async def verify_ascend_checks(page, lang):
     await page.locator("#langToggle").click()
     await expect(startup.locator(".startup-finding")).to_have_text(before)
     await expect(startup.locator('a[href="#op-startup-12316"]')).to_have_count(1)
+    await startup.locator('a[href="#followup-cann-opbase"]').click()
+    await expect(opbase.locator("h3")).to_be_in_viewport()
+    await opbase.locator('a[href="#op-startup-12316"]').click()
+    await expect(startup.locator("h4")).to_be_in_viewport()
 
     async def altered(route):
         response = await route.fetch()
@@ -268,6 +307,7 @@ async def verify_ascend_checks(page, lang):
     )
     await expect(panel.locator("article")).to_have_count(0)
     await expect(page.locator("#followup-list details")).to_have_count(7)
+    await expect(opbase.locator("h3")).to_contain_text("CANN opbase")
     await page.unroute_all()
 
 
@@ -305,6 +345,14 @@ async def verify_public_records(browser, base):
             await expect(followup.locator('[data-filter="conflict"]')).to_have_count(0)
             await followup.locator('[data-filter="draft"]').click()
             await expect(followup.locator("#followup-list details")).to_have_count(1)
+            await expect(followup.locator("#followup-cann-opbase")).to_have_count(1)
+            await followup.locator(':scope > p a[href="#followup-cann-opbase"]').click()
+            await expect(
+                followup.locator("#followup-cann-opbase h3")
+            ).to_be_in_viewport()
+            await expect(
+                followup.locator("#followup-list #followup-cann-opbase")
+            ).to_have_count(0)
             await page.evaluate("location.hash = 'followup-29416'")
             await expect(followup.locator("#followup-29416[open]")).to_be_visible()
             for repo, count in (("qwen-code", 2), ("vllm", 2)):
