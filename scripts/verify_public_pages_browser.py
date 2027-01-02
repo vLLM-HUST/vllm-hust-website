@@ -212,6 +212,17 @@ async def verify_ascend_checks(page, lang):
     await page.reload()
     await expect(opbase.locator("h3")).to_be_in_viewport()
     await expect(opbase.locator("strong")).not_to_be_empty()
+    for path, number in (("issues", "872"),):
+        entry = opbase.locator(f'a[href^="https://gitcode.com/cann/opbase/{path}/"]')
+        await expect(entry).to_have_count(1)
+        await expect(entry).to_have_attribute(
+            "href", f"https://gitcode.com/cann/opbase/{path}/{number}"
+        )
+        await expect(entry).to_have_attribute("rel", "noreferrer")
+        await expect(entry).to_contain_text(f"#{number}")
+    await expect(
+        opbase.locator('a[href^="https://gitcode.com/cann/opbase/pulls/"]')
+    ).to_have_count(0)
     await expect(
         opbase.locator('a[href*="/reports/cann-opbase-index-"]')
     ).to_have_attribute(
