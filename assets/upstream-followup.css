@@ -1,4 +1,4 @@
-#upstream-followup {
+#upstream-followup, #ascend-checks {
     --sub-ink: #152827;
     --sub-muted: #465d5d;
     --sub-line: #c9d8d5;
@@ -10,7 +10,7 @@
     overflow-wrap: anywhere;
 }
 @media (prefers-color-scheme: dark) {
-    #upstream-followup {
+    #upstream-followup, #ascend-checks {
         --sub-ink: #f5f9fa;
         --sub-muted: #bccecf;
         --sub-line: #365457;
@@ -21,11 +21,11 @@
         color-scheme: dark;
     }
 }
-#upstream-followup, #followup-list details { scroll-margin-top: 96px; }
+#upstream-followup, #followup-list details, #ascend-checks, #ascend-checks article { scroll-margin-top: 96px; }
 #upstream-followup .section-head { margin-bottom: 8px; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 #upstream-followup .section-head span, #upstream-followup time { font-size: 13px; color: var(--sub-muted); }
-#upstream-followup p { margin: 4px 0 8px; font-size: 14px; line-height: 1.7; }
-#upstream-followup a {
+#upstream-followup p, #ascend-checks p { margin: 4px 0 8px; font-size: 14px; line-height: 1.7; }
+#upstream-followup a, #ascend-checks a {
     display: inline-block;
     margin: 3px 14px 3px 0;
     color: var(--followup-accent);
@@ -33,7 +33,7 @@
     text-decoration: underline;
     text-underline-offset: 3px;
 }
-#upstream-followup :focus-visible { outline: 3px solid var(--followup-accent); outline-offset: 3px; }
+#upstream-followup :focus-visible, #ascend-checks :focus-visible { outline: 3px solid var(--followup-accent); outline-offset: 3px; }
 .followup-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 14px; }
 .followup-filters button {
     color: var(--sub-ink);
@@ -97,3 +97,15 @@
 .followup-history h3 { font-size: 16px; margin: 16px 0 6px; }
 .followup-history [id] { scroll-margin-top: 96px; }
 .followup-history div { border-top: 1px solid var(--sub-line); margin-top: 10px; padding-top: 10px; }
+
+#ascend-checks { color: var(--sub-ink); background: var(--sub-panel); }
+#ascend-checks h2 { margin: 0 0 8px; font-size: 22px; }
+#ascend-checks h3 { margin: 0 0 6px; font-size: 17px; }
+#ascend-checks article { border-top: 1px solid var(--sub-line); margin-top: 16px; padding-top: 14px; }
+#ascend-checks .device-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+#ascend-checks .device-pair p { min-width: 0; margin: 0; padding: 10px 14px; background: var(--followup-soft); border-radius: 6px; }
+#ascend-checks .device-pair strong { display: block; }
+#ascend-checks .device-scope { color: var(--sub-muted); }
+@media(max-width: 720px) {
+    #ascend-checks .device-pair { grid-template-columns: minmax(0, 1fr); }
+}
