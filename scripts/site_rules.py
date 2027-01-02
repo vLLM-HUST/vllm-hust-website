@@ -116,6 +116,10 @@ async def ready(page, name, lang):
 def dynamic(path, anchor, query):
     return (
         path == "/dataset-validation.html"
+        or (
+            path == "/achievements.html"
+            and bool(re.fullmatch(r"device-[0-9]+", anchor or ""))
+        )
         or (path == "/plugins.html" and bool(query))
         or (
             path == "/leaderboard-runs.html"
@@ -139,6 +143,16 @@ async def routes(ctx, base, links, external):
                 await expect(
                     page.locator('#matrix-breadcrumb a[href="#overview"]')
                 ).to_be_visible()
+            elif path == "/achievements.html":
+                # These cards load on demand. Open the real fragment and verify its contents.
+                card = page.locator(f"#ascend-checks[aria-busy=false] #{anchor}")
+                heading = card.locator("h3")
+                await expect(heading).to_contain_text(
+                    "#" + anchor.removeprefix("device-") + " ·"
+                )
+                await expect(heading).to_be_in_viewport()
+                await expect(card.locator(".device-pair strong")).to_have_count(2)
+                await expect(card.locator(f'a[href="#{anchor}"]')).to_have_count(1)
             elif path == "/plugins.html":
                 await page.wait_for_function(
                     "id=>!!document.getElementById(id)", arg=anchor
