@@ -141,6 +141,61 @@ async def verify_bonus_history(page, base):
     await expect(dialogs).to_have_count(0)
 
 
+async def verify_ascend_checks(page, lang):
+    await page.locator("#checks-jump").click()
+    panel = page.locator("#ascend-checks")
+    await expect(panel).to_have_attribute("aria-busy", "false")
+    await expect(panel.locator("article")).to_have_count(3)
+    await expect(panel.locator("h2")).to_have_text(
+        "On-device checks on Ascend" if lang == "zh" else "昇腾实机验证"
+    )
+    source = panel.locator('a[href*="/tree/"]')
+    await expect(source).to_have_attribute(
+        "href",
+        re.compile(
+            r"^https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/tree/[a-f0-9]{40}/reports/ascend-pr-checks-\d{8}$"
+        ),
+    )
+    for number in (15543, 15544, 12316):
+        review = page.locator(f"#followup-{number}")
+        card = panel.locator(f"#device-{number}")
+        await expect(card.locator(".device-pair strong")).to_have_count(2)
+        await expect(card.locator(".device-scope")).not_to_be_empty()
+        await expect(
+            card.locator(
+                f'a[href="https://github.com/vllm-project/vllm-ascend/pull/{number}"]'
+            )
+        ).to_have_count(1)
+        await card.locator(f'a[href="#followup-{number}"]').click()
+        await expect(review).to_have_attribute("open", "")
+        await review.locator(f'a[href="#device-{number}"]').click()
+        await expect(card.locator("h3")).to_be_in_viewport()
+    await page.locator("#langToggle").click()
+    await expect(panel.locator("h2")).to_have_text(
+        "昇腾实机验证" if lang == "zh" else "On-device checks on Ascend"
+    )
+    await expect(card.locator("h3")).to_be_in_viewport()
+    await page.locator("#langToggle").click()
+    await page.reload()
+    await expect(card.locator("h3")).to_be_in_viewport()
+
+    async def altered(route):
+        response = await route.fetch()
+        raw = await response.body()
+        # Keep a valid JSON document of identical length, but break its digest.
+        assert raw.endswith(b"\n")
+        await route.fulfill(response=response, body=raw[:-1] + b" ")
+
+    await page.route("**/data/ascend-pr-checks-v1.json", altered)
+    await page.reload()
+    await expect(panel).to_contain_text(
+        "Could not verify the source" if lang == "en" else "暂时无法核对实测来源"
+    )
+    await expect(panel.locator("article")).to_have_count(0)
+    await expect(page.locator("#followup-list details")).to_have_count(7)
+    await page.unroute_all()
+
+
 async def verify_public_records(browser, base):
     """Cover published links, archived reviews and failed requests across language switches."""
     for lang, width in (("zh", 390), ("en", 1366)):
@@ -180,6 +235,7 @@ async def verify_public_records(browser, base):
             for repo, count in (("qwen-code", 2), ("vllm", 2)):
                 await page.locator(f"#upstream-repository-{repo}").click()
                 await expect(section.locator(".upstream-pr-row")).to_have_count(count)
+            await verify_ascend_checks(page, lang)
             await page.goto(f"{base}/issues.html?from=archive#issues-135")
             await expect(page).to_have_url(
                 f"{base}/archive.html?from=archive#issues-135"
@@ -678,6 +734,11 @@ async def run(args):
                         await expect(button).to_have_attribute("aria-expanded", "true")
                         await page.keyboard.press("Escape")
                         await expect(button).to_have_attribute("aria-expanded", "false")
+                    if filename == "achievements.html":
+                        checks = page.locator("#ascend-checks")
+                        await checks.scroll_into_view_if_needed()
+                        await expect(checks).to_have_attribute("aria-busy", "false")
+                        await expect(checks.locator("article")).to_have_count(3)
                     # Check current-page anchors without forcing closed evidence sections open.
                     record["missing_anchors"] = await page.locator(
                         "a[href]"

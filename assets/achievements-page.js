@@ -237,7 +237,7 @@
     // Refreshed from the GitHub Pull Request API. Keep merged history and
     // relevant open/draft work; exclude closed-unmerged, superseded, internal
     // synchronization, and legacy-source entries from this current list.
-    const UPSTREAM_VERIFIED_AT = '2027-01-01T18:05:37Z';
+    const UPSTREAM_VERIFIED_AT = '2027-01-02T00:59:48Z';
     const UPSTREAM_PULL_REQUESTS = [
         {
             repository: 'vLLM',
@@ -278,7 +278,7 @@
             title: '[CI] Discover Torch in CMake without importing its backend',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2027-01-01T17:41:29Z',
+            updatedAt: '2027-01-02T00:59:39Z',
             headRepository: 'vLLM-HUST/vllm-ascend-hust',
             headSha: '76ecf3c4',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/15544',
@@ -289,7 +289,7 @@
             title: '[BugFix] Limit Gluon fallback to missing packages',
             status: 'open',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2027-01-01T18:05:36Z',
+            updatedAt: '2027-01-02T00:59:35Z',
             headRepository: 'vLLM-HUST/vllm-ascend-hust',
             headSha: '148473cb',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/15543',
@@ -311,7 +311,7 @@
             title: '[BugFix] Fix packaged custom opapi lookup',
             status: 'draft',
             author: 'ShuhaoZhangTony',
-            updatedAt: '2027-01-01T17:53:11Z',
+            updatedAt: '2027-01-02T00:59:32Z',
             headRepository: 'ShuhaoZhangTony/vllm-ascend',
             headSha: '549103a0',
             href: 'https://github.com/vllm-project/vllm-ascend/pull/12316',
@@ -637,13 +637,14 @@
     const FOLLOWUP_VERIFIED_AT = UPSTREAM_VERIFIED_AT;
     const FOLLOWUP_NOTES = {
         12316: {
+            device: true,
             review: '3607816274',
             requested: '8286559604',
             gate: '8286555851',
             run: '53172282392',
             job: 'PR CI',
-            zh: '按评审意见隔离各扩展的库路径。保留现有厂商优先级，在首次查找时补查安装包内的 custom_transformer。合成动态库的 49 次符号查找符合预期，仍待真实安装包和 NPU 验证。',
-            en: 'Scoped library paths to each extension and added a packaged custom_transformer fallback at first lookup, preserving vendor order. All 49 lookups with synthetic shared libraries matched expectations. Wheel and NPU verification remain pending.',
+            zh: '按评审意见隔离各扩展的库路径。保留现有厂商优先级，在首次查找时补查安装包内的 custom_transformer。合成动态库的 49 次符号查找符合预期。',
+            en: 'Scoped library paths to each extension and added a packaged custom_transformer fallback at first lookup, preserving vendor order. All 49 lookups with synthetic shared libraries matched expectations.',
             ciZh: '基础 CI 通过。vLLM 49130c54 与 v0.36.0 分别通过 32,040 和 31,951 项 CPU 测试。合并检查未通过，待维护者授权 NPU 精度测试及代码负责人批准。',
             ciEn: 'Basic CI passed. The vLLM 49130c54 and v0.36.0 CPU suites passed 32,040 and 31,951 tests respectively. The merge gate still requires authorization for NPU precision tests and code owner approval.',
         },
@@ -660,6 +661,7 @@
             ciEn: 'Test selection passed after rebasing. Both vLLM 49130c54 and v0.36.0 passed 218 CPU tests each. The ci-gate passed. The PR remains open.',
         },
         15543: {
+            device: true,
             replaced: '16767',
             review: '3911086625',
             requested: '8287098838',
@@ -672,6 +674,7 @@
             ciEn: 'Basic CI passed. The vLLM 49130c54 and v0.36.0 CPU suites passed 32,047 and 31,958 tests respectively. The merge gate still requires authorization for NPU precision tests and code owner approval.',
         },
         15544: {
+            device: true,
             review: '3911070156',
             requested: '8286559281',
             gate: '8286522397',
@@ -761,6 +764,7 @@
                         ${item.conflict ? link(pr.href + '#issuecomment-' + item.conflict, zh ? '冲突提示' : 'Conflict notice') : ''}
                         ${pr.number === 29416 ? review(pr) : ''}
                         <p class="followup-ci">${zh ? item.ciZh : item.ciEn}</p>
+                        ${item.device ? `<a href="#device-${pr.number}">${zh ? '实机验证前后对照' : 'Before and after on Ascend'} ↓</a>` : ''}
                         ${item.replied ? link(pr.href + '#discussion_r' + item.replied, zh ? '我方回复' : 'Our reply') : ''}
                         ${item.gate ? link(pr.href + '#issuecomment-' + item.gate, zh ? '合并检查' : 'Merge gate') : ''}
                         ${item.requested ? link(pr.href + '#issuecomment-' + item.requested, zh ? 'CI 请求' : 'CI request') : ''}
