@@ -797,16 +797,20 @@
                     <section id="followup-cann-opbase" aria-labelledby="opbase-title">
                         <header>
                             <h3 id="opbase-title">GitCode · CANN opbase</h3>
-                            <strong>${zh ? '优化需求与 PR 均未提交' : 'Request and PR not yet submitted'}</strong>
-                            ${stamp('2027-01-02T10:17:36Z')}
+                            <strong>${zh ? '需求已认领 · PR 待提交' : 'Request assigned · PR pending submission'}</strong>
+                            ${stamp('2027-01-02T15:52:22Z')}
                         </header>
+                        ${link('https://gitcode.com/cann/opbase/issues/872', zh ? '优化需求 #872' : 'Request #872')}
+                        <p>${zh
+                            ? '我们于 2027-01-02 15:46 UTC 提交并已认领这项优化需求。GitCode 显示需求仍开放，标签为 requirement。补丁和验证材料已备好，下方为提交前的独立测试。'
+                            : 'We filed the request on 2027-01-02 at 15:46 UTC and have since taken ownership. It remains open on GitCode with the requirement label. The patch and validation materials are ready. The checks below were run independently before submission.'}</p>
                         <p>${zh ? 'opbase 的 v9.2.5、9.3.0 分支和主线 fdff2eb7 的源码都保留了重复读取动态索引的路径。发布说明提及 v9.3.0，但本次未找到 opbase 同名正式标签，也未验证该版本成品。' : 'Source review found the repeated index read in opbase v9.2.5, the 9.3.0 branch and main at fdff2eb7. The release notes mention v9.3.0. We found no matching release tag for opbase and did not test a 9.3.0 binary.'}</p>
                         <dl>
                             <div>
                                 <dt>${zh ? '修订方案' : 'Revised approach'}</dt>
                                 <dd>${zh
-                                    ? '一次扫描内只复用已成功处理的 JSON，仍按原顺序逐次登记。按 CANN 贡献流程，优化须先提需求。'
-                                    : 'Reuse successfully processed JSON within one scan and keep every registration in its original order. CANN asks contributors to file an optimization request first.'}</dd>
+                                    ? '在一次扫描内复用已成功处理的 JSON，保留每次登记和原有顺序。'
+                                    : 'Reuse successfully processed JSON within one scan and keep every registration in its original order.'}</dd>
                             </div>
                             <div>
                                 <dt>${zh ? '主线单测' : 'Main branch tests'}</dt>
