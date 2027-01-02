@@ -797,13 +797,14 @@
                     <section id="followup-cann-opbase" aria-labelledby="opbase-title">
                         <header>
                             <h3 id="opbase-title">GitCode · CANN opbase</h3>
-                            <strong>${zh ? '需求已认领 · PR 待提交' : 'Request assigned · PR pending submission'}</strong>
-                            ${stamp('2027-01-02T15:52:22Z')}
+                            <strong>${zh ? '需求已认领 · PR 已提交 · CI 通过' : 'Request assigned · PR submitted · CI passed'}</strong>
+                            ${stamp('2027-01-02T16:49:50Z')}
                         </header>
                         ${link('https://gitcode.com/cann/opbase/issues/872', zh ? '优化需求 #872' : 'Request #872')}
+                        ${link('https://gitcode.com/cann/opbase/pull/1539', zh ? '补丁 PR #1539' : 'Pull request #1539')}
                         <p>${zh
-                            ? '我们于 2027-01-02 15:46 UTC 提交并已认领这项优化需求。GitCode 显示需求仍开放，标签为 requirement。补丁和验证材料已备好，下方为提交前的独立测试。'
-                            : 'We filed the request on 2027-01-02 at 15:46 UTC and have since taken ownership. It remains open on GitCode with the requirement label. The patch and validation materials are ready. The checks below were run independently before submission.'}</p>
+                            ? '我们于 2027-01-02 15:46 UTC 提交需求 #872，随后认领。关联的 PR #1539 正式开放（非草稿），等待上游人工评审。GitCode 显示所有流水线均已通过（ci-pipeline-passed），API 检查通过（api-check-pass），cann-robot 已确认 CLA 签署通过（cann-cla/yes）。自动评审未发现问题。下方列出我们在提交前独立完成的验证，与上游 CI 分开记录。'
+                            : 'We filed request #872 on 2027-01-02 at 15:46 UTC and later took ownership. The linked PR #1539 is open as a non-draft and awaiting human review upstream. GitCode reports that all pipelines passed (ci-pipeline-passed), the API check passed (api-check-pass) and cann-robot confirmed the CLA signature (cann-cla/yes). Automated review found no issues. The independent checks below preceded submission and are reported separately from upstream CI.'}</p>
                         <p>${zh ? 'opbase 的 v9.2.5、9.3.0 分支和主线 fdff2eb7 的源码都保留了重复读取动态索引的路径。发布说明提及 v9.3.0，但本次未找到 opbase 同名正式标签，也未验证该版本成品。' : 'Source review found the repeated index read in opbase v9.2.5, the 9.3.0 branch and main at fdff2eb7. The release notes mention v9.3.0. We found no matching release tag for opbase and did not test a 9.3.0 binary.'}</p>
                         <dl>
                             <div>

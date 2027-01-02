@@ -212,7 +212,7 @@ async def verify_ascend_checks(page, lang):
     await page.reload()
     await expect(opbase.locator("h3")).to_be_in_viewport()
     await expect(opbase.locator("strong")).not_to_be_empty()
-    for path, number in (("issues", "872"),):
+    for path, number in (("issues", "872"), ("pull", "1539")):
         entry = opbase.locator(f'a[href^="https://gitcode.com/cann/opbase/{path}/"]')
         await expect(entry).to_have_count(1)
         await expect(entry).to_have_attribute(
@@ -220,9 +220,23 @@ async def verify_ascend_checks(page, lang):
         )
         await expect(entry).to_have_attribute("rel", "noreferrer")
         await expect(entry).to_contain_text(f"#{number}")
-    await expect(
-        opbase.locator('a[href^="https://gitcode.com/cann/opbase/pulls/"]')
-    ).to_have_count(0)
+    await expect(opbase.locator("strong")).to_contain_text(
+        re.compile("PR 已提交|PR submitted")
+    )
+    await expect(opbase.locator("strong")).to_contain_text(
+        re.compile("CI 通过|CI passed")
+    )
+    for label in ("cann-cla/yes", "api-check-pass", "ci-pipeline-passed"):
+        await expect(opbase).to_contain_text(label)
+    await expect(opbase).to_contain_text(
+        re.compile("自动评审未发现问题|Automated review found no issues")
+    )
+    await expect(opbase).to_contain_text(
+        re.compile("等待上游人工评审|awaiting human review upstream")
+    )
+    await expect(opbase).to_contain_text(
+        re.compile("独立完成的验证|independent checks below")
+    )
     await expect(
         opbase.locator('a[href*="/reports/cann-opbase-index-"]')
     ).to_have_attribute(
