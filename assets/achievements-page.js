@@ -726,6 +726,8 @@
         const zh = lang === 'zh';
         const stamp = value => `<time datetime="${value}">${value.slice(0, 16).replace('T', ' ')} UTC</time>`;
         const link = (href, text) => `<a href="${href}" target="_blank" rel="noreferrer">${text} ↗</a>`;
+        // Keep the tested v9.1.0 artifact pinned independently of the upstream source revision.
+        const opbaseReport = 'https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/blob/a0ee082b7cae3d6e34e84488298d1f836f25a872/reports/ascend-op-startup-20270102';
         const labels = zh
             ? { all: '全部', open: '开放非草稿', draft: '草稿', conflict: '有合并冲突' }
             : { all: 'All', open: 'Open, non-draft', draft: 'Drafts', conflict: 'Merge conflicts' };
@@ -767,6 +769,7 @@
                         ${item.device ? `<a href="#device-${pr.number}">${zh ? '实机验证前后对照' : 'Before and after on Ascend'} ↓</a>` : ''}
                         ${pr.number === 12316 ? `<a href="#op-registration-12316">${zh ? 'EZ1009 补充验证' : 'EZ1009 follow-up'} ↓</a>` : ''}
                         ${pr.number === 12316 ? `<a href="#op-startup-12316">${zh ? '启动开销实测' : 'Startup measurements'} ↓</a>` : ''}
+                        ${pr.number === 12316 ? `<a href="#followup-cann-opbase">${zh ? 'CANN 索引去重跟进' : 'CANN index deduplication'} ↓</a>` : ''}
                         ${item.replied ? link(pr.href + '#discussion_r' + item.replied, zh ? '我方回复' : 'Our reply') : ''}
                         ${item.gate ? link(pr.href + '#issuecomment-' + item.gate, zh ? '合并检查' : 'Merge gate') : ''}
                         ${item.requested ? link(pr.href + '#issuecomment-' + item.requested, zh ? 'CI 请求' : 'CI request') : ''}
@@ -785,11 +788,52 @@
                 <span>GitHub API · ${stamp(FOLLOWUP_VERIFIED_AT)}</span>
             </div>
             <p>${zh
-                ? `本次核对官网收录的 ${followups.length} 条我方开放 PR。其中 ${followups.filter(pr => matches(pr, 'conflict')).length} 条有合并冲突。展开可查看评审处理、验证范围和 CI 记录。已归档仓库的 1 条开放 PR 和 3 条已关闭提案另列。`
-                : `This snapshot covers ${followups.length} open PRs from our team listed on this site. Merge conflicts affect ${followups.filter(pr => matches(pr, 'conflict')).length} of them. Expand for review follow-up, test scope and CI records. One open PR from an archived fork and three closed proposals are listed separately.`}</p>
+                ? `本次核对官网收录的 ${followups.length} 条我方 GitHub 开放 PR。其中 ${followups.filter(pr => matches(pr, 'conflict')).length} 条有合并冲突。展开可查看评审处理、验证范围和 CI 记录。已归档仓库的 1 条开放 PR 和 3 条已关闭提案另列。另见 <a href="#followup-cann-opbase">GitCode · CANN opbase ↓</a>`
+                : `This snapshot covers ${followups.length} open GitHub PRs from our team listed on this site. Merge conflicts affect ${followups.filter(pr => matches(pr, 'conflict')).length} of them. Expand for review follow-up, test scope and CI records. One open PR from an archived fork and three closed proposals are listed separately. See also <a href="#followup-cann-opbase">GitCode · CANN opbase ↓</a>`}</p>
             <div class="followup-filters" role="group" aria-label="${zh ? '按状态筛选' : 'Filter by status'}">${filters}</div>
             <div class="followup-grid">
-                <div id="followup-list">${rows.map(entry).join('')}</div>
+                <div class="followup-projects">
+                    <div id="followup-list">${rows.map(entry).join('')}</div>
+                    <section id="followup-cann-opbase" aria-labelledby="opbase-title">
+                        <header>
+                            <h3 id="opbase-title">GitCode · CANN opbase</h3>
+                            <strong>${zh ? '优化需求与 PR 均未提交' : 'Request and PR not yet submitted'}</strong>
+                            ${stamp('2027-01-02T10:17:36Z')}
+                        </header>
+                        <p>${zh ? 'opbase 的 v9.2.5、9.3.0 分支和主线 fdff2eb7 的源码都保留了重复读取动态索引的路径。发布说明提及 v9.3.0，但本次未找到 opbase 同名正式标签，也未验证该版本成品。' : 'Source review found the repeated index read in opbase v9.2.5, the 9.3.0 branch and main at fdff2eb7. The release notes mention v9.3.0. We found no matching release tag for opbase and did not test a 9.3.0 binary.'}</p>
+                        <dl>
+                            <div>
+                                <dt>${zh ? '修订方案' : 'Revised approach'}</dt>
+                                <dd>${zh
+                                    ? '一次扫描内只复用已成功处理的 JSON，仍按原顺序逐次登记。按 CANN 贡献流程，优化须先提需求。'
+                                    : 'Reuse successfully processed JSON within one scan and keep every registration in its original order. CANN asks contributors to file an optimization request first.'}</dd>
+                            </div>
+                            <div>
+                                <dt>${zh ? '主线单测' : 'Main branch tests'}</dt>
+                                <dd>${zh
+                                    ? '新增 7 项均通过。原有 1,357 项结果不变，两版各有 3 项 Profiling 属性测试失败、3 项跳过。测试使用 9.1 SDK 和单独引入的主线 acl_rt.h。'
+                                    : 'All 7 new tests passed. The 1,357 existing outcomes were unchanged, with 3 profiling attribute failures and 3 skips on each build. The test environment used the 9.1 SDK with a separate copy of acl_rt.h from main.'}</dd>
+                            </div>
+                            <div>
+                                <dt>${zh ? '9.1.0 实机复测' : '9.1.0 device checks'}</dt>
+                                <dd>${zh
+                                    ? '9 组厂商选择均符合预期，39 份输出逐位一致。修订后减少了重复读取。对 12 对独立进程进行比较，启动、首次算子调用和连续调用的配对差值 95% 区间均跨零，尚不能确认稳定提速或性能等效。'
+                                    : 'The revised build reduced repeated reads. All nine vendor checks selected the expected provider, and all 39 outputs matched bit for bit. Across 12 pairs of independent processes, the 95% intervals for paired differences in launch, first call and repeated calls all included zero. A consistent speedup and performance equivalence both remain unproven.'}</dd>
+                            </div>
+                        </dl>
+                        ${link('https://gitcode.com/cann/opbase/blob/fdff2eb78d9c96c8f40017f556548750cf22ffde/src/nnopbase/individual_op/executor/indv_collector.cpp#L1269', zh ? '主线源码 fdff2eb7' : 'Source at fdff2eb7')}
+                        ${link('https://github.com/vLLM-HUST/llm-workloads-and-benchmarks/tree/a60825b3ccd830e19190b582ca21fe50d4652e41/reports/cann-opbase-index-20270102', zh ? '修订补丁与复测报告' : 'Revised patch and test report')}
+                        <p class="followup-ci">${zh
+                            ? '旧实验在 CANN 9.1.0 上跳过了整次重复登记。若多个厂商为同一算子配置不同的 simplifiedKeyMode，最后生效的模式可能改变，不再建议直接跳过登记。CANN 的去重改动未包含在 vLLM-Ascend #12316 中。'
+                            : 'The earlier CANN 9.1.0 experiment skipped duplicate registrations. This can change the final simplifiedKeyMode when vendors specify different modes for the same operator. We no longer recommend skipping registration. vLLM-Ascend #12316 does not include CANN deduplication.'}</p>
+                        <a href="#followup-12316">vLLM-Ascend #12316 ↑</a>
+                        <a href="#op-startup-12316">${zh ? '启动开销与厂商顺序' : 'Startup cost and vendor order'} ↓</a>
+                        ${link(opbaseReport + '/README.md', zh ? '9.1.0 旧实验报告' : 'Earlier 9.1.0 report')}
+                        ${link(opbaseReport + '/evidence.json', zh ? '旧实验记录' : 'Earlier measurements')}
+                        ${link(opbaseReport + '/probes/once.patch.source', zh ? '旧实验补丁（仅存档）' : 'Archived experimental patch')}
+                        <a href="#followup-cann-opbase">${zh ? '本条链接' : 'Permalink'}</a>
+                    </section>
+                </div>
                 <aside aria-labelledby="followup-others">
                     <h3 id="followup-others">${zh ? '其他贡献者的 PR' : 'PRs from other contributors'}</h3>
                     <p>${zh ? '以下记录仅说明我方实测和跟踪情况，单独列出，不计入我方提交。' : 'These validation and tracking notes are excluded from our submission counts.'}</p>
@@ -856,7 +900,7 @@
 
     function revealFollowup() {
         const pr = followups.find(item => '#followup-' + item.number === location.hash);
-        if (/^#followup-(?:legacy|15545|12344|12661)$/.test(location.hash)) {
+        if (/^#followup-(?:legacy|15545|12344|12661|cann-opbase)$/.test(location.hash)) {
             document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
             return;
         }
@@ -972,7 +1016,8 @@
     }
 
     window.addEventListener('hashchange', revealFollowup);
-    window.addEventListener('load', revealFollowup);
+    // Reapply the fragment after the browser restores scroll on a reload.
+    window.addEventListener('load', () => requestAnimationFrame(revealFollowup));
     window.addEventListener('hashchange', revealRepository);
     window.addEventListener('load', revealRepository);
 
@@ -1006,5 +1051,6 @@
     document.addEventListener('DOMContentLoaded', init);
     window.addEventListener('vllm-hust:langchange', (event) => {
         renderDynamic(event.detail?.lang || currentLang());
+        if (location.hash === '#followup-cann-opbase') revealFollowup();
     });
 })();
