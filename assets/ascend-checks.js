@@ -84,19 +84,43 @@
         }
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-        try {
-            publication = await load();
-        } catch {
-            publication = null;
-        }
-        render();
-        panel.setAttribute('aria-busy', 'false');
-        reveal();
-        window.addEventListener('hashchange', reveal);
-        window.addEventListener('vllm-hust:langchange', () => {
+    document.addEventListener('DOMContentLoaded', () => {
+        let started = false;
+        let observer;
+        async function showChecks() {
+            if (started) return;
+            started = true;
+            observer?.disconnect();
+            try {
+                publication = await load();
+            } catch {
+                publication = null;
+            }
             render();
+            panel.setAttribute('aria-busy', 'false');
             reveal();
-        });
+            window.addEventListener('vllm-hust:langchange', () => {
+                render();
+                reveal();
+            });
+        }
+
+        function onFragment() {
+            if (!/^#(?:ascend-checks|device-\d+)$/.test(location.hash)) return;
+            if (!started) showChecks();
+            else if (panel.getAttribute('aria-busy') === 'false') reveal();
+        }
+
+        // Keep the rest of the achievements page usable without data requests.
+        window.addEventListener('hashchange', onFragment);
+        onFragment();
+        if (!started && 'IntersectionObserver' in window) {
+            observer = new IntersectionObserver(entries => {
+                if (entries.some(entry => entry.isIntersecting)) showChecks();
+            });
+            observer.observe(panel);
+        } else if (!started) {
+            showChecks();
+        }
     });
 })();

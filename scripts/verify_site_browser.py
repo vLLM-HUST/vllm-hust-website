@@ -34,7 +34,9 @@ def main():
             (390, 844, "light"),
         ]:
             context = browser.new_context(
-                viewport={"width": width, "height": height}, color_scheme=scheme
+                viewport={"width": width, "height": height},
+                color_scheme=scheme,
+                locale="en-US",
             )
             page = context.new_page()
             page.set_default_timeout(12000)
@@ -140,6 +142,17 @@ def main():
                     )
                     assert not data, data
                     assert page.locator("#achievements-content").is_visible()
+                    panel = page.locator("#ascend-checks")
+                    panel.scroll_into_view_if_needed()
+                    page.wait_for_selector("#ascend-checks[aria-busy=false]")
+                    assert panel.locator("article").count() == 3
+                    sources = page.evaluate(
+                        "performance.getEntriesByType('resource').filter(e=>e.name.includes('/data/')).map(e=>e.name)"
+                    )
+                    assert sorted(sources) == [
+                        f"{args.url.rstrip('/')}/data/ascend-pr-checks-v1.json",
+                        f"{args.url.rstrip('/')}/data/benchmark-source-manifest.json",
+                    ], sources
                     page.screenshot(
                         path=str(args.output / f"{suffix}.png"), full_page=True
                     )

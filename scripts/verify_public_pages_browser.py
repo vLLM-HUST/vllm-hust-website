@@ -142,6 +142,7 @@ async def verify_bonus_history(page, base):
 
 
 async def verify_ascend_checks(page, lang):
+    await page.locator("#checks-jump").click()
     panel = page.locator("#ascend-checks")
     await expect(panel).to_have_attribute("aria-busy", "false")
     await expect(panel.locator("article")).to_have_count(3)
