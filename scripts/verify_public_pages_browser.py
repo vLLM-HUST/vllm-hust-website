@@ -223,9 +223,19 @@ async def verify_ascend_checks(page, lang):
     await expect(opbase.locator("strong")).to_contain_text(
         re.compile("PR 已提交|PR submitted")
     )
-    await expect(opbase).to_contain_text("cann-cla/yes")
+    await expect(opbase.locator("strong")).to_contain_text(
+        re.compile("CI 通过|CI passed")
+    )
+    for label in ("cann-cla/yes", "api-check-pass", "ci-pipeline-passed"):
+        await expect(opbase).to_contain_text(label)
     await expect(opbase).to_contain_text(
-        re.compile("等待上游评审|awaiting upstream review")
+        re.compile("自动评审未发现问题|Automated review found no issues")
+    )
+    await expect(opbase).to_contain_text(
+        re.compile("等待上游人工评审|awaiting human review upstream")
+    )
+    await expect(opbase).to_contain_text(
+        re.compile("独立完成的验证|independent checks below")
     )
     await expect(
         opbase.locator('a[href*="/reports/cann-opbase-index-"]')
